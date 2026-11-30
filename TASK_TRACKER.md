@@ -1,19 +1,21 @@
 # Task tracker
 
-Status legend: reported = owner or prior read-only observation; prepared = patch deliverable, not local verification; pending = not done. Dependencies are task IDs. Dates follow ROADMAP, subject to start approval.
+Status legend: verified = supported by owner checks and/or connector evidence; approved = owner direction, not implemented; prepared = patch deliverable, not local verification; pending = not done. Dependencies are task IDs. Dates follow ROADMAP, subject to start approval.
 
 | ID | Task | Status | Depends on | Acceptance |
 |---|---|---|---|---|
-| F-01 | Tooling, local folder and Git | reported | — | Owner output matches macOS ARM64, Node/npm/Git; no install needed |
-| F-02 | GitHub repository | reported | F-01 | Repo exists; actual local origin and main verified locally |
-| F-03 | Approved creative choices and content inventory | prepared | — | Latest decisions and unresolved approvals recorded |
-| F-07 | Privacy remediation | pending | F-02 | Remote private; private assets excluded from index; reviewed clean replacement history and guarded publication; residual exposure considered |
-| F-04 | Documentation patch | prepared | F-03 | All 22 target docs populated; archive and checks supplied |
-| F-05 | Apply and verify locally | pending | F-04 | Preflight, worktree-only apply, post-check; index unchanged, privacy probes pass |
-| F-06 | Owner foundation sign-off | pending | F-05,F-07 | Owner explicitly starts Day 1 |
-| D1-01 | Compare Yokohama A/B, outfit, avatar and spiral concepts | pending | F-06 | Approved candidate visuals; realistic likeness vs alias decision based on samples |
-| D1-02 | Content, rights, design tokens and Canva frames | pending | F-06 | Desktop/mobile frames and storyboard approved; missing content marked |
-| D1-03 | MVP and final visual scope | pending | D1-01,D1-02 | Approval recorded and release scope feasible |
+| F-01 | Tooling, local folder and Git | verified | — | Owner output matches macOS ARM64, Node/npm/Git; no install needed |
+| F-02 | GitHub repository | verified | F-01 | Repo exists; actual local origin and main verified locally |
+| F-03 | Approved creative choices and content inventory | verified | — | Latest decisions and unresolved approvals recorded |
+| F-07 | Residual privacy remediation | pending | F-02 | Current root verified clean; old object still resolvable at prior check; privacy/support follow-up before public release |
+| F-04 | Documentation patch | verified | F-03 | All 22 target docs populated; archive and checks supplied |
+| F-05 | Apply and verify locally | verified | F-04 | Preflight, worktree-only apply, post-check; index unchanged, privacy probes pass |
+| F-06 | Owner foundation sign-off | verified | F-05 | Owner explicitly starts Day 1 |
+| D1-01 | Sessions 1–4 city, character, outfit, brain | approved | F-06 | Sakura-dori photorealism; realistic likeness gate; particle dissolve; helix approved; actual meshes pending |
+| D1-02 | Sessions 5–6 typography/palettes and layouts | approved | F-06 | Hybrid type, palettes, layout direction approved; 11-page Canva schematic import verified, owner visual review pending |
+| D1-03 | Session 7 scope and Change-02 | prepared | D1-01,D1-02 | Consolidated storyboard and docs; owner applies, reviews and approves Day 2 |
+| D1-04 | Owner logo and animation | pending | D1-02 | Owner supplies final A/clover asset and revised motion; not a Day 2 prototype blocker |
+| D1-05 | Canva review | pending | D1-02 | Review actual board fidelity and editable elements; final asset frames later |
 | D2-01 | Initialize web app and baseline checks | pending | D1-03 | Locked compatible deps, lint/typecheck/build pass |
 | D2-02 | HTML routes, nav, recruiter flow and animation prototype | pending | D2-01 | Direct routes, intro skip, fallback and focused smoke tests pass |
 | D3-01 | City and avatar | pending | D2-02 | Approved asset pipeline, walk-stop-face sequence, mobile framing |
@@ -27,4 +29,4 @@ Status legend: reported = owner or prior read-only observation; prepared = patch
 | D6-02 | Vercel preview and production | pending | D6-01 | Owner authorizes deploy; preview/live smoke pass; rollback documented |
 | D7-01 | Friends' feedback and triage | pending | D6-02 | Reproducible issues prioritized; no unapproved production changes |
 
-No application tests exist at Day -1. Do not mark F-05/F-06 complete before owner supplies evidence.
+No application tests exist yet. Change-02 verification and Day 2 approval pending; do not mark implementation tasks completed without evidence.

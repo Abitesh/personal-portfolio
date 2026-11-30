@@ -1,26 +1,31 @@
-# Visual decision register
+# Visual decision register — Day 1
 
-Approved means direction, not a final render/model. Proposed and pending items require owner sign-off; do not promote them automatically.
+Approved means art direction or behaviour, not a final mesh, image or implementation. Latest owner decisions supersede earlier candidates. Session 7 consolidates; owner must review Change-02 before Day 2.
 
 | ID | Decision | Status | Notes |
 |---|---|---|---|
-| V-01 | Title: Abitesh — The World Within | approved | Exact casing as supplied |
-| V-02 | One mind. Four worlds. | proposed | Tagline not explicitly approved |
-| V-03 | Spring Yokohama, sakura, bright afternoon | approved | 4 PM interpretation; no sunset/golden hour |
-| V-04 | Kishamichi Promenade (A) | preferred | Compare with Sakura-dori (B), especially nearby tall buildings; exact city assets pending |
-| V-05 | Aerial-to-walking-character cinematic | approved | Scroll descend, follow, stop, face approach and dissolve |
-| V-06 | Recognizable realistic digital human | approved target | Owner wants high likeness; sample close-up required; no guarantee from photos alone |
-| V-07 | Original anime alias fallback | approved option | Match supplied style, only adopt after owner approves actual concept |
-| V-08 | Navy overshirt, T-shirt, hanging silver chain, stylish casual pants | approved direction | No formal trousers; exact shirt/pants colors, cut and accessories pending |
-| V-09 | Anatomical brain with realistic depth/shadows | approved | Mesh, lighting and shading review pending |
-| V-10 | Continuous architectural spiral, very light sakura tint | approved direction | Lighter than earlier blush proposal; exact swatch pending |
-| V-11 | Four miniature versions of same avatar and visible names | approved | Role-specific outfits, poses, props need review |
-| V-12 | Japanese text alongside English | approved | Chapter labels and accents, not critical navigation alone |
-| V-13 | Sound design | deferred | Owner selects per section after visual completion |
-| V-14 | Four distinct world palettes | approved principle | Exact swatches/fonts not approved |
-| V-15 | Reference-inspired transitions, smoothness, fallback | approved direction | Implementation validated later |
-| V-16 | Space, sunset/golden-hour intro, formal pants, generic templates | rejected | Do not reintroduce |
-| V-17 | Bio and leadership copy | proposed | Verify before publication |
-| V-18 | Final visual assets and artwork | pending | City, meshes, rig, scene renders, licenses, character likeness, typography |
+| V-01 | Abitesh — The World Within | approved | Display name ABITESH; large title appears only at portrait reveal |
+| V-02 | One mind. Four worlds. | approved | Main tagline |
+| V-03 | Spring, bright 4 PM afternoon | approved | No golden hour, sunset, space theme |
+| V-04 | Sakura-dori, Yokohama; photorealistic | approved | Kishamichi/composite not selected; exact licensed geometry and composition pending |
+| V-05 | Igloo-inspired city formation | approved | Luminous particles and geometric boundary reveal actual shaded city, not just a circular image mask |
+| V-06 | Realistic digital human | approved target | Owner likeness and photographic frontal close-up are quality gates; real mesh pending |
+| V-07 | Original anime alias or layered cinematic fallback | conditional only | No automatic substitution; actual alternative needs owner approval |
+| V-08 | Navy open overshirt, white tee, silver chain, relaxed light-wash denim, white sneakers | approved direction | Exact fabric/model subject to visual review; no formal trousers |
+| V-09 | Camera moves ahead, rises shoes-to-face; stops at realistic frontal portrait | approved | Keep city background with cinematic depth of field; no large title before portrait |
+| V-10 | Orbit to side profile; fine particle dissolve of face, body and city | approved | Brain aligns with head then emerges; non-graphic, reversible |
+| V-11 | Natural anatomical brain with real depth/shadows | approved | Final mesh and lighting pending |
+| V-12 | Continuous solid satin ceramic helix, #FFF5F7 | approved | White editorial exhibition with original subtle contour lines; realistic occlusion |
+| V-13 | Helical camera along four levels | approved | Scroll-driven, reversible; no forced scroll |
+| V-14 | Four miniature versions of same person, visible role names | approved | Different outfits, props and continuous subtle animations; actual jersey pending |
+| V-15 | Zentry-inspired tilted-frame expansion | approved | Enter selected world; return to hub position; keyboard/touch equivalents |
+| V-16 | Custom hybrid type and all five palettes | approved | Exact tokens in DESIGN_SYSTEM; contrast testing required |
+| V-17 | Balanced Japanese accents alongside English; editorial navigation | approved | Japanese phonetic name remains optional; English critical content |
+| V-18 | A integrated four-leaf clover, crossbar concept | approved concept only | Owner will supply final logo; do not refine independently. Secondary signature also pending owner asset |
+| V-19 | Logo animation | deferred/revision requested | Previous circle → clover → A proposal is not approved for implementation. Await owner's revised motion instructions |
+| V-20 | Desktop/mobile layout direction | provisionally approved | Session 6 chat compositions approved; new Canva import still requires visual review |
+| V-21 | Audio | deferred | Owner selects each section after visuals complete |
+| V-22 | Bio, responsibilities and public content | pending | Confirm real evidence before publication |
+| V-23 | Final assets, rights and exact implementations | pending | Owner approves city mesh, avatar/likeness, brain, miniature props, jersey, final renders and motion samples |
 
-Record date, evidence and owner approval for future decisions. Do not use a reference image as a public asset merely because it was supplied privately.
+Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environmental-effects form was submitted; clouds, petals, trees and pedestrian ambience are proposed details, not an approved exhaustive effects list. Initial formation background/color, exact timing, camera angles, and fonts in real browser remain prototype review items. No private reference assets are authorized for external transfer or publication.

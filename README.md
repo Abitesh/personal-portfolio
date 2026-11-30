@@ -2,10 +2,10 @@
 
 An original cinematic personal portfolio for Abitesh Pabbulate, a CSE student at NIT Rourkela (expected 2028), exploring four identities: video editor, designer, developer and volleyball player.
 
-The proposed experience begins above springtime Yokohama, descends to a walking character, transitions through the face into an anatomical brain and presents four miniature identities on a pale-sakura architectural spiral. Each opens into its own interactive world. Recruiters can access a fast HTML-first resume and project index without replaying the cinematic.
+The approved direction begins with a particle-driven formation of photorealistic Sakura-dori, descends to a walking character, rises from shoes to a realistic portrait, then orbits to a side-profile particle dissolve into an anatomical brain. A satin ceramic sakura-white spiral presents four animated miniature identities. Each opens into its own interactive world. Recruiters can access a fast HTML-first resume and project index without replaying the cinematic.
 
 ## Status
-Day -1 documentation foundation. No application, dependencies, generated 3D assets, Canva designs or deployment in this patch. `web/` is reserved for the future Next.js application; no start/build commands are available yet. Day 1 requires owner approval.
+Day 1 design specification (Change-02); Change-01 foundation verified. An 11-page hand-authored schematic Canva review board exists; owner review and final assets are pending. No application, dependency installs, 3D models or deployment. `web/` is reserved for Next.js; no start/build commands yet. Day 2 requires explicit owner approval.
 
 ## Repository guide
 - `docs/design/`: creative brief, decisions, reference map, system, wireframes and animation storyboard.

@@ -6,6 +6,10 @@
 | E-02 | Local remote previously printed `YOUR_USERNAME` example URL | Placeholder copied into remote setup | `git remote set-url origin https://github.com/Abitesh/personal-portfolio.git`; confirm `git remote -v` | Corrected origin verified in uploaded archive |
 | E-03 | `gh` command not found | GitHub CLI not installed | No action needed for Git workflow | Non-blocking |
 
-| E-04 | Prior preflight rejected tracked private-assets/ | Ignore rules do not untrack existing entries; initial root committed 15 private paths | Make remote private, untrack locally without deleting originals; owner-approved root amendment and guarded remote update; review residual exposure | Confirmed in archive and remote commit; remediation pending |
+| E-04 | Prior preflight rejected tracked private-assets/ | Ignore rules do not untrack existing entries; initial root committed 15 private paths | Make remote private, untrack locally without deleting originals; owner-approved root amendment and guarded remote update; review residual exposure | Current root corrected and verified; old object still resolvable through connected account at prior check; residual exposure pending |
 
 No application bugs or test failures yet: application not initialized. If patch baseline differs, stop; record offending files and obtain a context-aware patch rather than forcing application.
+
+| ID | Observation | Cause | Suggested fix | Status |
+|---|---|---|---|---|
+| E-05 | Canva design creation returned quota_exceeded | Canva AI credit quota | Do not retry AI generation; author layout manually and import | Manual import succeeded, 11 pages; visual review pending |

@@ -10,4 +10,9 @@
 - [ ] Confirm Vercel target/root `web`, authorized Git ref, preview deployment and preview smoke checks; no production without explicit owner approval.
 - [ ] Production smoke checks, deployment URL/commit, known limitations, rollback and follow-up documented.
 
-If a release gate fails, keep an explicitly labelled preview or defer release. Day 7 feedback triage after approved release/preview. No deployment or application tests at Day -1.
+If a release gate fails, keep an explicitly labelled preview or defer release. Day 7 feedback triage after approved release/preview. No deployment or application tests at Day 1.
+
+- [ ] Final owner-supplied logo/signature and revised animation reviewed, or explicit owner-approved no-logo alternative; no unapproved morph.
+- [ ] Photoreal Sakura-dori and realistic portrait quality approved; any fallback explicitly authorized.
+- [ ] Verify final intro particle formation, shoes-to-face and side-profile dissolve, helix and all role interactions on representative devices.
+- [ ] Review Canva board fidelity; separately approve final runtime visuals. Static board is not evidence of working animation.

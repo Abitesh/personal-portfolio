@@ -1,14 +1,14 @@
 # Creative brief
 
-**Abitesh — The World Within** (approved title). Proposed tagline: One mind. Four worlds. A cinematic anime-inspired, recruiter-ready autobiography. The visitor travels from the outside world into the mind; every world is a distinct creative discipline. No space theme or generic AI dashboard.
+**Abitesh — The World Within**. **One mind. Four worlds.** An original cinematic personal portfolio combining photorealistic city and character art direction, Japanese editorial storytelling and recruiter-ready content. No space, golden-hour intro, generic dashboard, or copied reference assets.
 
 ## Main story
-Circular aperture opens above a living spring Yokohama. Prefer Kishamichi Promenade with visible tall buildings, compare Sakura-dori before selection. Bright 4 PM daylight, sakura petals and water. Scroll descends to a walking protagonist; character stops and looks toward the viewer, oversized ABITESH appears, face dissolves into a shaded anatomical brain. One continuous pale-sakura architectural spiral carries four miniature versions of the approved character, each labelled and selectable. Zentry-inspired expansion enters each world; Back returns to the correct scroll position.
+A luminous particle/geometry formation reveals photorealistic Sakura-dori in Yokohama during bright spring afternoon. The camera descends between tall buildings toward the walking protagonist, moves ahead and rises from shoes to face. The character stops; an authentic photographic-quality frontal portrait and oversized ABITESH appear with blurred city behind. Camera orbits to side profile; face, body and city independently dissolve into fine particles as a natural anatomical brain emerges from the head position. A continuous satin ceramic #FFF5F7 spiral forms around the brain in a white editorial exhibition with subtle original contour lines. A helical camera presents four labelled miniature versions, wearing different outfits and subtly animated. An angled preview expands into the chosen world; Back restores hub position.
 
 ## Worlds
-- Editor / 映像: creative desk, monitor, camera, timeline, showreel and editing case studies. Proposed lavender/violet editorial palette.
-- Designer / 創造: black/white/red manga publication, chapters for real posters and interfaces, leadership and original artwork.
-- Developer / 開発: bright blue technical studio, laptop, project case studies, architecture and evidence; career focus backend and LLM/RAG.
-- Volleyball / 挑戦: floating ball, interactive court roles, outside hitter #1, athlete photography and Haikyu inspirations with rights-aware treatment. Proposed orange/navy/cream.
+- Editor / 映像: violet/lavender motion studio; desk, monitor, camera, timeline, showreel and film strips.
+- Designer / 創造: paper/ink/red manga publication; original poster/UI chapters and leadership story.
+- Developer / 開発: bright ice blue/cobalt studio; laptop, verified engineering cases, backend and LLM/RAG.
+- Volleyball / 挑戦: cream/orange/navy court, floating ball, role selectors, outside hitter #1, authentic athlete profile. Haikyu references are rights-aware.
 
-About, real-life photo fan, contact and recruiter mode connect the worlds. Navigation and actual professional information stay in English; Japanese accents are meaningful, selective and readable. Sound selection later. Distinct palettes with shared editorial hierarchy, accessible controls and responsive composition. Approve every major visual before asset selection or implementation.
+About, personal photo fan, contact, recruiter mode and direct routes connect the worlds. English is primary; selective Japanese accent text. Approved hybrid typography, shared editorial navigation, distinct palettes. Logo supplied by owner, A/clover crossbar concept only; animation deferred. Audio deferred. Final assets and exact visual fidelity remain approval gates.

@@ -6,19 +6,19 @@ Status: references supplied in chat do not establish local presence or public ri
 |---|---|---|
 | Website screenshot ZIP, spiral poster, anime portrait | supplied reference only | Keep private; original adaptations |
 | Front/side/rear hair and body photographs | supplied privately | Verify local copy; no external transfer or publication without permission |
-| Yokohama city | A preferred/B alternative | Compare skyline/walk path; source or create original rights-cleared geometry after approval |
-| Main avatar | pending | Compare likeness and original anime alias concept; owner chooses before final mesh |
-| Outfit | direction approved | Navy overshirt, T-shirt, silver chain, casual pants; exact design pending |
-| Anatomical brain/spiral | pending mesh | Realistic folds/shadows, very light sakura ribbon; approve sample and rights |
+| Yokohama city | Sakura-dori photorealistic direction approved | Source/approve exact geometry, textures, daylight and walking path |
+| Main avatar | pending | Realistic digital human selected; validate actual likeness and rig; any fallback requires explicit owner approval |
+| Outfit | direction approved | Navy open overshirt, white tee, silver chain, relaxed light-wash denim, white sneakers; exact mesh/fabric pending |
+| Anatomical brain/spiral | pending mesh | Natural anatomy and shadows, satin ceramic #FFF5F7 helix; approve actual model, material and rights |
 | Four miniatures and props | pending | Reuse approved base, separate role outfits/poses/labels |
 | Developer screenshots/case studies | pending | Real project evidence; preview mockups labelled |
 | Designer posters/UI | pending | Owner-supplied approved originals |
 | Editor clips/showreel | pending | Confirm video/music rights, compress and caption |
 | Volleyball jersey/photos/role art | pending | Actual jersey #1 and rights; original role art by default |
-| Resume/contact/photos/signature | pending | Public approval, redact private details |
+| Resume/contact/photos/signature/logo | pending | Owner supplies final logo and revised motion; public approval, redact private details |
 | Audio | deferred | Owner chooses after visual completion; rights and opt-in |
 
 Do not commit raw photos, archives, downloaded copyrighted art, secrets or original model working files. Use private local paths only; no automatic uploads. Missing assets are blockers or labelled preview placeholders, not invented public evidence.
 
 ## Foundation privacy gate
-The supplied baseline included private source assets in its first commit despite correct ignore rules. Keep the raw originals locally; do not package them with patches. Before further publication, remove their tracking and review replacement Git history with the owner. Previously exposed copies cannot be guaranteed erased.
+Owner removed private assets from tracking and replaced the root commit; verified Change-01 tree contains no private assets. Keep raw originals local and out of patches. Old Git object remained resolvable in prior connected-account check; review repository privacy and contact GitHub Support before public release. Previously exposed copies cannot be guaranteed erased.

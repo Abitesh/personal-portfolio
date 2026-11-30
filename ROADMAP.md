@@ -1,18 +1,18 @@
 # Abitesh — The World Within | Portfolio Development Roadmap
 
-**Version:** 0.2 — Day -1 foundation, pending local verification and Day 1 approval
+**Version:** 0.3 — Day 1 visual direction, Change-02 review pending
 **Sprint:** November 30–December 5, 2026
 **Feedback day:** December 6, 2026
 **Goal:** A distinctive, recruiter-ready, cinematic anime-inspired personal portfolio with four explorable worlds.
-**Status:** Repository created; Day -1 documentation patch prepared. No Canva design, application, 3D model or deployment delivered. Dates are original targets, subject to Day -1 sign-off.
+**Status:** Change-01 verified on main; Day 1 Sessions 1–6 direction approved, manual Canva review board imported; Session 7 consolidated specification pending owner review. No app, final mesh or deployment. Dates remain target dates.
 
 ## 1. Creative contract
 
-- Approved title: Abitesh — The World Within. Proposed tagline: One mind. Four worlds (pending approval).
-- Start with an Igloo-inspired circular reveal into a bright springtime Yokohama, not outer space. Kishamichi Promenade (A) is the preferred candidate, with Sakura-dori (B) as alternative; exact scene and tall-building composition require visual review. Bright 4 PM daylight, not golden hour.
-- Descend from an aerial view toward the walking character; follow, stop and turn toward camera. Pursue a highly recognizable realistic digital human only if likeness meets owner approval; otherwise use an approved original anime alias in the supplied art direction. Navy open overshirt, T-shirt, silver chain and stylish casual trousers (not formal pants).
-- Present the owner's name and concise professional introduction with oversized editorial typography.
-- Zoom into the face and dissolve into a shaded anatomical 3D brain. Reveal a continuous architectural spiral, very pale sakura, with four miniature identity versions of the approved avatar and visible names. Scroll orbits the spiral; exact tint/mesh await review.
+- Approved title: Abitesh — The World Within. Approved tagline: One mind. Four worlds.
+- Start with an Igloo-inspired luminous particle/geometry scene formation into photorealistic Sakura-dori, Yokohama, not outer space. Exact city mesh and tall-building camera composition require review. Bright 4 PM daylight, not golden hour.
+- Descend from an aerial view toward the walking character, move ahead and rise shoes-to-face; stop at photographic-quality frontal portrait with city backdrop. Pursue a highly recognizable realistic digital human only if likeness meets owner approval; otherwise use an approved original anime alias in the supplied art direction. Navy open overshirt, white T-shirt, silver chain, relaxed light-wash denim and white sneakers.
+- Present the owner's name and concise professional introduction with oversized editorial typography only at the portrait reveal.
+- Orbit to side profile; face, body and city independently dissolve with fine particles into a natural anatomical brain. Reveal a continuous satin ceramic #FFF5F7 helix in a white editorial contour environment, with four differently dressed animated miniatures and visible names. Helical camera traverses levels; actual mesh awaits approval.
 - Reveal Editor, Designer, Developer and Volleyball worlds. Use a Zentry-inspired geometric zoom transition into each.
 - Each world must have its own palette and visual language, yet share consistent navigation, typography hierarchy and accessibility.
 - Make real projects and verified achievements central; no invented experience, skill scores, clients or statistics.
@@ -28,17 +28,17 @@ All 23 provided screenshots (November 30, 2026; times below are PM) were visuall
 | [Lando Norris](https://landonorris.com/) | 2:36:24, 2:36:36, 2:36:41, 2:36:45, 2:36:51, 2:36:59, 2:37:04, 2:37:14 | Contrasting identities, staggered galleries, achievement editorial, signature, organization strip, fanned photo collection, character-led footer |
 | [Dennis Snellenberg](https://dennissnellenberg.com/) | 2:38:08 | Oversized personal name, portrait hero, minimal navigation, readable project listing |
 | [Lusion About](https://lusion.co/about) | 3:10:51, 3:10:55 | Atmospheric scene, white display typography and split text composition |
-| [Igloo Inc.](https://www.igloo.inc/) | 3:13:15, 3:13:20, 3:13:23, 3:13:28 | Circular aperture, camera push-through, opening city reveal |
+| [Igloo Inc.](https://www.igloo.inc/) | 3:13:15, 3:13:20, 3:13:23, 3:13:28 | Luminous particle/geometry formation and progressive shaded city reveal |
 | [Igloo Inc.](https://www.igloo.inc/) | 3:13:34, 3:13:41, 3:13:47, 3:13:49 | Rotating object display, skill/brain selection and smooth orbital motion |
 | [Zentry](https://zentry.com/) | 3:16:20, 3:16:51, 3:17:43 | Tilted-frame-to-full-screen transition, condensed typography, selective highlight |
 | [Ponpon Mania](https://ponpon-mania.com/) | 3:18:46 | Layered illustrations, comic storytelling, character-to-mind sequence |
 
 ## 3. Information architecture and scene specification
 
-| Route | Content and interactions | Proposed palette |
+| Route | Content and interactions | Palette direction |
 |---|---|---|
-| `/` | Opening reveal → city → character/name → brain → four worlds → personal journey → contact | Sky blue #BBDFF4, ink #17283D, white #FFFFFF |
-| `/editor` | 3D editing desk, monitor, camera, timeline, showreel, selected edits, project detail | Lavender #D9D2F5, violet #7254C6, charcoal #201C32 |
+| `/` | Opening reveal → city → character/name → brain → four worlds → personal journey → contact | Sakura #FFF5F7, porcelain #FAF9F6, ink #20242D, sky #83C9F4, rose #C49BAA |
+| `/editor` | 3D editing desk, monitor, camera, timeline, showreel, selected edits, project detail | Lavender #F0EBFF, violet #7651D4, midnight #241B36, lilac #B8A1FF, white #FFFFFF |
 | `/designer` | Manga chapters for posters, branding, UI/UX, club leadership; motion panels, gallery, case studies | Paper #F7F3EA, ink #171717, red #D62937 |
 | `/developer` | Bright technical studio, laptop/screens, flagship project, project index, stack, code and demo links | Ice #EAF4FF, cobalt #2459D3, navy #152848 |
 | `/volleyball` | Court fly-in, six-position formation diagram, outside-hitter profile, role selection, match/achievement photos | Cream #FFF4DF, orange #F47721, navy #182E4E |
@@ -47,12 +47,12 @@ All 23 provided screenshots (November 30, 2026; times below are PM) were visuall
 | `/contact` | Email, GitHub, LinkedIn, selected creative links, resume, return to top | Sky/ink or cream/ink |
 
 ### Home timeline
-1. Circular reveal with skip control; short, replay optional.
-2. Yokohama aerial-to-street traversal with sakura, waterfront/urban skyline, pedestrians, clouds and wind.
-3. Follow the walking character, stop, turn toward camera; reveal name, role statement and CV button.
-4. Non-graphic stylized face-to-mind transition (mask, match cut or camera move).
-5. Rotating anatomical brain surrounded by a pale-sakura spiral with four miniature characters; no anatomical localization claims.
-6. Scroll orbits each spiral level, revealing miniature, title and preview; route preview expands into chosen world.
+1. Particle-driven geometry and material formation with skip control; short, replay optional.
+2. Photoreal Sakura-dori aerial-to-street traversal past tall buildings and sakura; environmental loops subject to review.
+3. Move ahead of walking character and rise shoes-to-face; stop, reveal photographic portrait and name, role statement and CV button.
+4. Side orbit and independent non-graphic fine-particle dissolve of face/body/city, anatomically aligned brain emerges.
+5. Natural anatomical brain surrounded by continuous satin ceramic #FFF5F7 helix in white editorial environment; no anatomical localization claims.
+6. Helical scroll camera traverses four levels, revealing different miniature outfits and ambient animations, labels and preview; expanding frame enters chosen world.
 7. Photo/achievement editorial, education and contact. Direct navigation always available.
 
 ### Editor
@@ -90,8 +90,8 @@ Fanned personal photos inspired by Lando Norris, original signature/monogram, cl
 - [x] Owner reports installed tooling, local Git initialization, structure and public GitHub repository creation; GitHub repository previously inspected read-only.
 - [x] Owner supplied photo references, anime style, spiral reference, profile and latest visual choices.
 - [x] Prepare documentation patch and verification procedure; this is not evidence of local application.
-- [ ] Owner verifies actual remote, index safety, ignored private assets and patch applicability; applies patch to worktree only.
-- [ ] Review documentation and unresolved visual choices; explicitly approve start of Day 1.
+- [x] Owner preflight, apply, post-check and corrected-root checks passed; remote main synchronized.
+- [x] Owner explicitly started Day 1; Change-01 local/remote verification passed. Residual privacy issue remains separate.
 
 Assistant prepares each ZIP patch directly; owner applies it locally. Preserve the existing index. No external coding agent, commits or remote writes without authorization. Documentation-only checks now; focused tests once behavior exists.
 
@@ -99,15 +99,15 @@ Assistant prepares each ZIP patch directly; owner applies it locally. Preserve t
 ### Day 1 — Monday, November 30: Direction, content and Canva
 **Goal:** Approve a coherent visual/storyboard system and realistic MVP.
 - [ ] Collect name, bio, resume, approved links, availability and privacy choices.
-- [ ] Collect photos for character (front, 3/4, side, optional full body; outfit preference).
+- [x] Owner supplied front, side, rear hair and body references and approved outfit direction; actual mesh pending.
 - [ ] Collect representative developer projects, design assets, editor reel, volleyball photos/details; record rights.
-- [ ] Finalize title/tagline, original city art direction, typography, palettes, routes, navigation and intro skip.
-- [ ] Create Canva editable desktop/mobile layout frames and transition storyboard: intro, city, portrait, brain, identity hub, four worlds, about, footer, resume.
-- [ ] Agree on asset quality tier: stylized custom avatar and limited low-poly/baked scenes are MVP; detailed likeness requires more time.
-- [ ] Approve reference-to-feature mapping and decide which optional features to defer.
+- [x] Approve title/tagline, Sakura-dori art direction, typography, palettes and navigation; exact assets and prototype timings pending.
+- [x] Import 11-page hand-authored schematic Canva review board after AI quota failure; owner visual/element review and detailed final frames pending.
+- [x] Approve photorealistic city and realistic digital human as quality targets; proxy/optimized assets for engineering only; final fallback requires owner approval.
+- [x] Approve reference mapping and defer audio, final logo and revised logo motion.
 - [ ] Confirm GitHub repository name, visibility and Vercel deployment destination (no writes until authorized).
 
-**Deliverables:** approved design brief, Canva design link when created, content inventory, asset register, final MVP backlog and wireframes.
+**Deliverables:** approved design brief, Canva review link delivered in chat, content inventory, asset register, final MVP backlog and wireframes.
 **Acceptance gate:** user approves visual direction before implementation. Missing assets get clearly marked placeholders in preview only.
 
 ### Day 2 — Tuesday, December 1: Engineering foundation and prototype
@@ -116,7 +116,7 @@ Assistant prepares each ZIP patch directly; owner applies it locally. Preserve t
 - [ ] Implement shared semantic layout, navigation/world switcher, theme tokens, responsive type, focus states and skip links.
 - [ ] Build HTML-first resume, about, contact and project-data foundation from approved content.
 - [ ] Set up R3F canvas, client-only loading, quality tiers, reduced-motion and WebGL fallback.
-- [ ] Prototype aperture shader/mask, GSAP camera track and route-frame expansion with placeholder assets.
+- [ ] Prototype particle/spatial formation shader, GSAP aerial/front/vertical/orbit camera tracks and route-frame expansion with placeholder assets.
 - [ ] Integrate Lenis with GSAP without duplicate tick loops; validate keyboard, wheel and touch behavior.
 - [ ] Add first smoke tests; check direct routes, navigation and resume access.
 - [ ] Commit reviewable changes only with repository authorization.
@@ -126,10 +126,10 @@ Assistant prepares each ZIP patch directly; owner applies it locally. Preserve t
 
 ### Day 3 — Wednesday, December 2: Main cinematic experience
 **Goal:** Build the opening story and four-world hub.
-- [ ] Prepare original modular Japanese-inspired city assets (baked lighting, low-poly or layered depth).
-- [ ] Prepare stylized character mesh from approved reference photos, or clearly approved substitute; test GLB and likeness.
+- [ ] Prepare approved photoreal Sakura-dori assets (crop licensed geometry, baked lighting and optimized distant detail).
+- [ ] Prepare realistic digital human from approved reference workflow; test GLB, close-up likeness and rig. Any substitute requires explicit approval.
 - [ ] Create intro reveal, city path, character composition and name animation.
-- [ ] Implement non-graphic face-to-mind match cut; optimize anatomical brain and pale-sakura spiral, including four miniatures and labels.
+- [ ] Implement side orbit and progressive face/body/city particle dissolve; optimize natural brain and satin ceramic helix, four miniature animations and labels.
 - [ ] Build four identity previews and Zentry-inspired route transition with back navigation.
 - [ ] Add static fallback, skip/replay controls and mobile camera framing.
 - [ ] Test reversible scrolling, refresh, browser Back, no duplicate canvas and asset disposal.
@@ -213,10 +213,13 @@ Six days is an ambitious MVP target, not a guarantee of award-studio production 
 
 ## 9. Latest owner decisions and remaining approvals
 
-- Preferred location A (Kishamichi); B (Sakura-dori) remains a comparison candidate if tall-building composition is stronger. Do not select/download a final scene yet.
+- Sakura-dori and photorealism approved; final exact city mesh not selected.
 - Realistic likeness is a quality gate, not a promise. Original anime alias only with owner approval; use the same base for four miniatures.
-- Navy overshirt, casual stylish pants (no formal trousers), silver chain. Exact fabric/cut and T-shirt/pants colors pending.
-- Very light sakura spiral (not ivory). Exact swatch pending render review.
+- Navy open overshirt, white tee, light-wash relaxed denim, silver chain, sneakers; final material samples pending.
+- Satin ceramic sakura white #FFF5F7 approved; final rendered material pending.
 - Sound selection deferred until the project is visually complete.
 - Resume, contact, designs, video work, volleyball details and final project selection remain pending; use labelled preview placeholders only.
-- No tests or application implementation during Day -1. Local status must be verified after patch application.
+- No application implementation or unit tests during Day 1. Change-02 local application and owner review pending.
+
+- Logo: A/clover crossbar concept, owner supplies actual asset and revised motion; previous morph not approved. Audio deferred. Do not block Day 2 proxy work on logo.
+- Manual Canva review board created, not final photoreal art. Session 7 specification in ANIMATION_STORYBOARD and CANVA_REVIEW; owner review pending. The six-day target is ambitious; do not silently reduce approved visuals. Proceed to Day 2 only when authorized.

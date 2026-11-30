@@ -1,18 +1,15 @@
-# Handoff — Day -1
+# Handoff — Day 1 Session 7
 
-Current stage: revised documentation patch prepared against uploaded project archive, clean single-root commit `66730ff1f36e04a87d4871b525e7245ab4c56787` on main. GitHub read-only inspection confirmed that commit includes 15 private-assets paths; origin is correct. Owner applies ZIP patches directly. Prior patch stopped at its privacy guard, before modifying documentation. Do not publish further until privacy remediation and owner review.
+Verified Change-01 baseline: `6c7348ae5f43db0b824f6086429f360e54b819e8` on main; owner pre/post and clean-commit checks passed, branch synchronized and clean. Remote root contains 23 tracked files (22 docs + .gitignore); no private assets in current tree. Old object remained resolvable via connected account at prior verification; residual exposure/visibility follow-up remains open. Do not claim erasure.
 
-## Approved
-- Title: Abitesh — The World Within. Four worlds in order: Editor, Designer, Developer, Volleyball.
-- Bright spring Yokohama, 4 PM daylight, sakura; A Kishamichi preferred, B Sakura-dori alternate if skyline composition better. Final environment/model approval pending.
-- Aerial reveal → walking avatar → stop/face → anatomical brain with shadows → very light sakura architectural spiral → four miniature versions and visible titles → geometric world transitions.
-- Likeness must be convincing; otherwise use an owner-approved original anime alias matching supplied art style. Navy open overshirt, T-shirt, silver chain, casual stylish trousers, not formal pants.
-- Selective Japanese + English; defer audio until visual project complete. Owner approves major visuals.
+Change-02 is documentation-only, prepared against this baseline. Owner applies patch, verifies, reviews and commits; next baseline only after actual verification. No app, package installs, 3D mesh, runtime animation or deployment yet.
 
-## Next actions
-1. Make repository private; stop any ongoing push. Remove private assets from the index only, preserve local originals, then run revised ZIP preflight/apply/post. Review and stage documentation; owner may explicitly amend the single root and update the remote only after checking refs and exposure. Verify history, not just the latest tree.
-2. Owner approves Day -1 and explicitly starts Day 1.
-3. Compare A/B city visuals and final composition; compare avatar creation paths and likeness sample; test pale sakura swatch. Do not select or transfer assets without approval.
-4. Confirm title/tagline and bio (title approved; tagline/bio drafts), typography, palettes and Canva wireframes; collect missing work at respective sessions.
+## Approved art direction
+Sakura-dori photorealistic, bright spring 4 PM; Igloo particle geometry formation, aerial descent, front camera rises shoes-to-face, realistic photographic portrait with city backdrop and large name only here, side orbit, independent fine-particle dissolve into natural anatomical brain, satin ceramic #FFF5F7 helix in white editorial contour environment, helical camera, four individually dressed animated miniatures and role names, Zentry entry and restored return. Hybrid typography, five palettes, tagline, balanced Japanese, editorial nav approved; see decision register.
 
-Pending: final scene/mesh, outfit details, swatch, asset licenses, font choices, resume/contact, actual projects/designs/video/volleyball assets, Vercel target. No application, models, Canva or deployment yet. Original dates are targets, not guarantees.
+## Current blockers and next steps
+- Canva manual import created 11-page schematic review board; owner visual/element review pending, not final photoreal design. See CANVA_REVIEW.md. AI generation quota failed; no retries.
+- Owner will supply final integrated A/clover logo and revised animation. Do not implement previous morph. Signature/audio deferred; use neutral text in previews.
+- Final model/asset selection, licences, likeness approval, actual tools/cost/consent, exact camera timing and environmental detail pending. No external photo transfers authorized.
+- Resume, contact, design work, showreel, volleyball jersey/details and public project evidence pending. Label preview proxies, remove before release.
+- Review and apply Change-02, review Canva and confirm scope. Day 2 only on owner authorization; start semantic routes/recruiter shell and proxy animation prototype. Do not block technical prototype on final owner logo. No production deploy before release gates, including privacy follow-up.

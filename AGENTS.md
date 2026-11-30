@@ -13,3 +13,7 @@ This project is Abitesh — The World Within. The assistant produces reviewed un
 - Private reference photos/raw assets remain in ignored `private-assets/`. Check the index and reachable history before publishing, not only `.gitignore`. Never include private binary data or Git objects in delivery ZIPs. Do not transfer photos externally or publish unapproved likeness. Track license and attribution for all public assets; no proprietary reference code, unlicensed anime art, or copyrighted audio without permission.
 - Use honest project evidence. Preview placeholders/concept renders must be labelled and removed or replaced before production. Respect existing third-party attribution; do not claim AI-assisted code is entirely human-written.
 - Update project logs and handoff with real evidence. Do not log intended work as completed. No secrets, local private paths or raw photos in public docs/assets. Stop at the current phase boundary until owner approves next phase.
+
+## Day 1 owner refinements
+- Owner supplies the final A/four-leaf-clover logo and revised animation. Treat earlier morph as deferred. No unapproved logo generation or replacement.
+- Canva: prefer directly authored/imported layouts rather than Canva AI generation; no quota retry or external private asset transfer without permission. Keep private share links out of public docs. Distinguish schematic review from approved high-fidelity output.

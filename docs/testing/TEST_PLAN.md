@@ -11,3 +11,5 @@ Day -1 is documentation-only: external ZIP preflight, unified patch application 
 | Day 6 | Chrome/Safari, desktop/mobile, slow network, accessibility/contrast, performance and asset sizes, deployed smoke tests |
 
 Test visual composition manually with owner-approved screenshots; do not assert pixel-exact dynamic WebGL frames unnecessarily. Use targeted unit tests for logic (e.g., scroll segment mapping or route restoration) if worthwhile. Never claim tests passed without running them. Record command, environment, result, failure and scope; distinguish emulator from physical devices. Production verification requires actual deployment authorization.
+
+Day 1 Change-02: docs-only patch integrity, exact baseline and worktree/index checks. Canva import page count and sampled text/dimensions verified, visual review remains pending. Future Day 2/3 tests: deterministic camera progress and reverse path, no title before portrait, walk-stop blend, non-graphic side dissolve alignment, helix role access, no motion lockout, direct route/back restoration. Logo animation test only after owner supplies requirements.
