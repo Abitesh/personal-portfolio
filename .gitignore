@@ -27,3 +27,8 @@ test-results/
 .vscode/
 .idea/
 *.local
+
+# Next.js generated types, caches and deployment metadata.
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
