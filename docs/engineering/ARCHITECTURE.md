@@ -1,6 +1,6 @@
-# Proposed architecture
+# Architecture
 
-No implementation yet. `web/` is Next.js App Router root; Vercel root directory later set to `web` after authorization. Use semantic server-rendered route content with lazy client-only 3D scene islands. Core content remains navigable with JavaScript/WebGL restrictions where feasible.
+`web/` now contains the prepared Next.js App Router foundation; Vercel root directory later set to `web` after authorization. Use semantic server-rendered route content with lazy client-only 3D scene islands. Core content remains navigable with JavaScript/WebGL restrictions where feasible.
 
 Proposed paths (create only at implementation): `web/src/app/` for routes; `components/navigation`, `components/sections`, `components/ui`; `experience/scenes`, `experience/camera`, `experience/materials`, `experience/transitions`; `content/` typed data; `styles/` tokens; `public/` approved optimized assets. Avoid empty abstractions and split only when useful.
 
@@ -10,3 +10,6 @@ Routes: `/`, `/editor`, `/designer`, `/developer`, `/volleyball`, `/about`, `/re
 
 ## Day 1 design implications
 Home scene phases: particle formation, aerial camera, walking character, frontal vertical camera, side orbit/dissolve, brain and helix. Use deterministic normalized scroll progress and a small scene-specific track module; no duplicate animation ticker. Keep camera/pose transitions independent from ambient time loops. Use lazy scene boundaries and proxy geometry first; select final meshes only after owner review. Identity route entry preserves prior hub location with accessible direct links. Logo uses neutral text until owner provides asset; do not implement unapproved morph. Canva review board is not runtime source.
+
+## Change-03 boundaries
+`src/app/` contains server route shells, `[world]` statically enumerates four identities. `content/portfolio.ts` holds typed, sourced content; `components/` has navigation, world index and project rows. `experience/` has a client boundary, dynamically loaded proxy canvas, pure timeline and CSS module. No final content assets. Native scroll is the only scroll authority for now; ScrollTrigger updates the normalized ref, camera and proxy geometry read it in R3F frames. React state changes only by shot. Reduced motion or unavailable/lost WebGL keeps the HTML path. Lenis, offscreen render suspension, world-entry animation and restoration require subsequent implementation and testing. No claim of working browser execution until local checks pass.

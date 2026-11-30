@@ -13,3 +13,10 @@
 - Recorded owner-supplied final logo and revised motion as pending; previous morph not approved.
 - Authored original schematic UI review HTML and imported 11 pages into Canva without AI design generation; connector confirmed page count and sampled text/dimensions. Owner visual review pending; source board not application code.
 - Updated storyboard, asset pipeline, wireframes, design system and release gates. Documentation-only; patch application and new baseline pending owner verification. No app, model, audio or deployment.
+
+## Day 2 — application foundation (Change-03)
+- Verified Change-02 remote baseline and owner approval; matched reconstructed tree exactly.
+- Added Next.js App Router scaffold, approved design tokens and font declarations, semantic world/about/resume/contact routes, direct navigation and truthful pending-content notices. Review metadata is noindex, not access control.
+- Added client-only R3F proxy scene: spatial particle formation, city blocks, walking proxy, deterministic aerial/front/orbit camera and brain/helix study with WebGL/reduced-motion fallback. Not final photoreal art, not a complete dissolve/transition engine.
+- Ran 4 pure timeline tests and syntax parsing of 17 TypeScript/TSX files. Browser tests authored, not executed. Registry DNS failed; lockfile, lint, dependency-aware typecheck and build pending locally.
+- Native scroll + ScrollTrigger first; Lenis, angled route entry/return, final meshes, audio and owner logo deferred. No remote writes or deployment.

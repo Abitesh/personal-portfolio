@@ -1,0 +1,16 @@
+.opening { background: var(--sakura); min-height: 72vh; }
+.stage { position: relative; min-height: 72vh; display: grid; align-content: space-between; padding: 1.5rem var(--edge); isolation: isolate; overflow: hidden; }
+.enhanced { height: 600vh; }
+.enhanced .stage { position: sticky; top: 64px; height: calc(100svh - 64px); min-height: 0; }
+.canvas { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.loading { display: grid; place-items: center; height: 100%; font-size: .8rem; }
+.hud, .bottom { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: .75rem; font-weight: 700; }
+.hud a, .bottom a { background: var(--paper); padding: .55rem .75rem; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.caption { max-width: 48rem; align-self: end; pointer-events: none; }
+.caption a { pointer-events: auto; }
+.caption h1 { margin: 0; }
+.caption :global(.editorial) { margin: .3rem 0; }
+.enhanced .caption { background: rgb(250 249 246 / 91%); padding: .7rem 1rem; width: fit-content; }
+.bottom span { background: var(--paper); padding: .4rem .65rem; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .enhanced { height: auto; } .enhanced .stage { position: relative; top: 0; height: auto; min-height: 72vh; } }

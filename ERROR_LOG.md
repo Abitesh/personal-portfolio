@@ -8,8 +8,10 @@
 
 | E-04 | Prior preflight rejected tracked private-assets/ | Ignore rules do not untrack existing entries; initial root committed 15 private paths | Make remote private, untrack locally without deleting originals; owner-approved root amendment and guarded remote update; review residual exposure | Current root corrected and verified; old object still resolvable through connected account at prior check; residual exposure pending |
 
-No application bugs or test failures yet: application not initialized. If patch baseline differs, stop; record offending files and obtain a context-aware patch rather than forcing application.
+At Change-01, application was not initialized. If patch baseline differs, stop; record offending files and obtain a context-aware patch rather than forcing application.
 
 | ID | Observation | Cause | Suggested fix | Status |
 |---|---|---|---|---|
 | E-05 | Canva design creation returned quota_exceeded | Canva AI credit quota | Do not retry AI generation; author layout manually and import | Manual import succeeded, 11 pages; visual review pending |
+
+| E-06 | npm registry request failed with EAI_AGAIN in patch environment | DNS/network access unavailable | Run npm install on owner Mac; review lockfile, lint/typecheck/build and browser tests | Open; no claim of dependency-aware verification |

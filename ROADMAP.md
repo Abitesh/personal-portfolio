@@ -1,10 +1,10 @@
 # Abitesh — The World Within | Portfolio Development Roadmap
 
-**Version:** 0.3 — Day 1 visual direction, Change-02 review pending
+**Version:** 0.4 — Day 2 engineering foundation, Change-03 prepared
 **Sprint:** November 30–December 5, 2026
 **Feedback day:** December 6, 2026
 **Goal:** A distinctive, recruiter-ready, cinematic anime-inspired personal portfolio with four explorable worlds.
-**Status:** Change-01 verified on main; Day 1 Sessions 1–6 direction approved, manual Canva review board imported; Session 7 consolidated specification pending owner review. No app, final mesh or deployment. Dates remain target dates.
+**Status:** Change-02 verified on main; owner authorized Day 2. Change-03 provides application source and proxy motion study; local dependency resolution and browser/build verification pending. No final meshes or deployment. Dates remain target dates.
 
 ## 1. Creative contract
 
@@ -223,3 +223,8 @@ Six days is an ambitious MVP target, not a guarantee of award-studio production 
 
 - Logo: A/clover crossbar concept, owner supplies actual asset and revised motion; previous morph not approved. Audio deferred. Do not block Day 2 proxy work on logo.
 - Manual Canva review board created, not final photoreal art. Session 7 specification in ANIMATION_STORYBOARD and CANVA_REVIEW; owner review pending. The six-day target is ambitious; do not silently reduce approved visuals. Proceed to Day 2 only when authorized.
+
+## Change-03 implementation checkpoint
+- Semantic routes, direct world links, recruiter shell, approved palette tokens and font declarations implemented in source.
+- Native scroll + ScrollTrigger drives deterministic proxy city formation, camera keys, walking proxy and helix orbit. No final meshes or production-quality dissolve. No Lenis or animated world-entry/restoration yet; validate baseline first.
+- Dependency-free timeline tests passed (4); 17 TS/TSX files parsed without syntax errors. Package registry DNS failure prevented install/lock/build/lint/typecheck/browser execution. Owner runs these checks and supplies output before Day 2 sign-off.

@@ -13,11 +13,11 @@ Status legend: verified = supported by owner checks and/or connector evidence; a
 | F-06 | Owner foundation sign-off | verified | F-05 | Owner explicitly starts Day 1 |
 | D1-01 | Sessions 1–4 city, character, outfit, brain | approved | F-06 | Sakura-dori photorealism; realistic likeness gate; particle dissolve; helix approved; actual meshes pending |
 | D1-02 | Sessions 5–6 typography/palettes and layouts | approved | F-06 | Hybrid type, palettes, layout direction approved; 11-page Canva schematic import verified, owner visual review pending |
-| D1-03 | Session 7 scope and Change-02 | prepared | D1-01,D1-02 | Consolidated storyboard and docs; owner applies, reviews and approves Day 2 |
+| D1-03 | Session 7 scope and Change-02 | verified | D1-01,D1-02 | Consolidated storyboard and docs; owner applies, reviews and approves Day 2 |
 | D1-04 | Owner logo and animation | pending | D1-02 | Owner supplies final A/clover asset and revised motion; not a Day 2 prototype blocker |
 | D1-05 | Canva review | pending | D1-02 | Review actual board fidelity and editable elements; final asset frames later |
-| D2-01 | Initialize web app and baseline checks | pending | D1-03 | Locked compatible deps, lint/typecheck/build pass |
-| D2-02 | HTML routes, nav, recruiter flow and animation prototype | pending | D2-01 | Direct routes, intro skip, fallback and focused smoke tests pass |
+| D2-01 | Initialize web app and baseline checks | prepared | D1-03 | Locked compatible deps, lint/typecheck/build pass |
+| D2-02 | HTML routes, nav, recruiter flow and animation prototype | prepared | D2-01 | Direct routes, intro skip, fallback and focused smoke tests pass |
 | D3-01 | City and avatar | pending | D2-02 | Approved asset pipeline, walk-stop-face sequence, mobile framing |
 | D3-02 | Brain and spiral hub | pending | D3-01 | Four accessible identities, reversible timeline, route entry and restoration |
 | D4-01 | Developer world | pending | D3-02 | Approved project evidence, real case studies, accessible index |
@@ -29,4 +29,4 @@ Status legend: verified = supported by owner checks and/or connector evidence; a
 | D6-02 | Vercel preview and production | pending | D6-01 | Owner authorizes deploy; preview/live smoke pass; rollback documented |
 | D7-01 | Friends' feedback and triage | pending | D6-02 | Reproducible issues prioritized; no unapproved production changes |
 
-No application tests exist yet. Change-02 verification and Day 2 approval pending; do not mark implementation tasks completed without evidence.
+Change-02 verified; owner approved Day 2. Change-03 includes 4 passing pure timeline tests and browser test source; npm DNS failure prevented dependency resolution, lint/typecheck/build/e2e. Do not mark Day 2 complete until local gates pass. Follow-up: Lenis integration, geometric entry and hub restoration remain pending.
