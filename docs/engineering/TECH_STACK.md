@@ -1,0 +1,5 @@
+# Technology stack
+
+Approved direction, versions to be resolved at initialization: Next.js App Router, React, TypeScript, Three.js, React Three Fiber, Drei, GSAP/ScrollTrigger, Lenis, CSS Modules; GLSL only for justified custom effects. Use one animation pipeline and no redundant libraries. Blender for asset preparation; GLB/glTF, glTF-Transform, Meshopt/Draco and KTX2/Basis where measured beneficial. WebP/AVIF and optimized MP4/WebM for media. Canva for editable design frames/storyboard, not mesh or runtime code. GitHub source, Vercel preview/production. Playwright for important behavior, Lighthouse for performance; lint/typecheck/build as baseline. Optional postprocessing only if quality/cost justified.
+
+Owner-reported macOS ARM64: Node 22.18.0, npm 10.9.3, Git 2.50.1, VS Code 1.148.0, Python 3.13.7, Homebrew 6.0.21. GitHub CLI absent and optional. Confirm compatible versions and lock dependencies on Day 2; no installs in Day -1. Exact tool availability for Blender/asset creation and Vercel target remains pending. No package manager change unless justified.
