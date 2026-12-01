@@ -37,7 +37,7 @@ def fetch(url, limit):
         raise ValueError('File exceeds download budget')
     return data
 
-def select(kind, payload):
+def select(kind, payload, asset_id=None):
     # API map keys are not texture filename suffixes. Prefer the published
     # catalog names, while retaining the earlier exact aliases for cached fixtures.
     maps = {'hdri': ('hdri',)} if kind == 'sky' else {
@@ -54,7 +54,7 @@ def select(kind, payload):
             size = record.get('size')
             if size is not None and (not isinstance(size,int) or size < 1 or size > LIMIT):
                 raise ValueError('Unexpected asset size')
-            result.append({'name': f'{kind}-{name}.{fmt}', 'url':url, 'size':size, 'md5':record.get('md5'), 'asset':ASSETS[kind]})
+            result.append({'name': f'{kind}-{name}.{fmt}', 'url':url, 'size':size, 'md5':record.get('md5'), 'asset':asset_id if asset_id is not None else ASSETS[kind]})
         except (KeyError,StopIteration,TypeError) as e:
             raise ValueError(f'Missing {kind}/{name} 1k asset; expected keys: {keys}; available maps: {list(payload)}') from e
     return result
@@ -101,15 +101,16 @@ def cache_dir(root):
     if subprocess.run(['git','check-ignore','-q',str(p/'manifest.json')],cwd=root).returncode: raise ValueError('Private directory not ignored')
     return p
 
-def acquire(p, download=False):
-    records=[r for kind,asset in ASSETS.items() for r in select(kind,json.loads(fetch(API+asset,1024**2)))]
+def acquire(p, download=False, assets=None):
+    assets = ASSETS if assets is None else assets
+    records=[r for kind,asset in assets.items() for r in select(kind,json.loads(fetch(API+asset,1024**2)),asset)]
     print(json.dumps(records,indent=2))
     if not download: return
     if sum(r['size'] or 0 for r in records)>TOTAL: raise ValueError('Catalog exceeds total budget')
     p.mkdir(parents=True,exist_ok=True); total=0
     for r in records:
         dst=p/r['name']
-        if dst.is_symlink(): raise ValueError('Symlink asset')
+        if dst.is_symlink() or (dst.exists() and (not dst.is_file() or dst.stat().st_size>LIMIT)): raise ValueError('Unsafe or oversized cached asset')
         data=dst.read_bytes() if dst.exists() else fetch(r['url'],min(LIMIT,TOTAL-total))
         total+=len(data)
         if len(data)>LIMIT or total>TOTAL or not image_valid(data,dst.suffix[1:]): raise ValueError('Invalid or oversized asset')
@@ -125,12 +126,12 @@ def acquire(p, download=False):
         with dst.open('xb') as f:f.write(body)
     print('Private materials verified:',len(records),'files;',total,'bytes')
 
-def material_payload(p):
+def material_payload(p, kinds=('asphalt','pavement'), include_sky=True):
     manifest=p/'manifest.json'
     if manifest.resolve()!=manifest: raise ValueError('Unsafe manifest')
     rows=json.loads(manifest.read_text())['files']; result={}; total=0
     for r in rows:
-        name=r['name']; match=re.fullmatch(r'(asphalt|pavement)-(base|normal|rough)\.(jpg|png)|sky-hdri\.hdr',name)
+        name=r['name']; match=re.fullmatch(r'(asphalt|pavement|grass|bark)-(base|normal|rough)\.(jpg|png)|sky-hdri\.hdr',name)
         if not match: raise ValueError('Unexpected material filename')
         dst=p/name
         if dst.resolve()!=dst or dst.stat().st_size>LIMIT: raise ValueError('Unsafe material file')
@@ -142,7 +143,9 @@ def material_payload(p):
             w,h,rgba=decode_hdr(data);result[key]={'width':w,'height':h,'rgbe':base64.b64encode(rgba).decode()}
         else:
             mime='jpeg' if dst.suffix=='.jpg' else 'png';result[key]='data:image/'+mime+';base64,'+base64.b64encode(data).decode()
-    if set(result)!={'sky-hdri',*(f'{kind}-{role}' for kind in ('asphalt','pavement') for role in ('base','normal','rough'))}: raise ValueError('Incomplete material set')
+    expected={f'{kind}-{role}' for kind in kinds for role in ('base','normal','rough')}
+    if include_sky: expected.add('sky-hdri')
+    if set(result)!=expected: raise ValueError('Incomplete or unexpected material set')
     return result
 
 if __name__=='__main__':
