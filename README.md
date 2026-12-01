@@ -5,7 +5,7 @@ An original cinematic personal portfolio for Abitesh Pabbulate, a CSE student at
 The approved direction begins with a particle-driven formation of photorealistic Sakura-dori, descends to a walking character, rises from shoes to a realistic portrait, then orbits to a side-profile particle dissolve into an anatomical brain. A satin ceramic sakura-white spiral presents four animated miniature identities. Each opens into its own interactive world. Recruiters can access a fast HTML-first resume and project index without replaying the cinematic.
 
 ## Status
-Day 1 Change-02 verified at `895d21565e45e026779bbb381cf3bcc75b494869`; owner authorized Day 2. Change-03 introduces the Next.js application and a labelled proxy-motion study. Final 3D assets, logo, audio and content remain pending. Canva visual review remains separate. Application install, lint, dependency-aware typecheck, build and browser verification are pending on the owner's Mac; no deployment.
+Day 1 Change-02 verified at `895d21565e45e026779bbb381cf3bcc75b494869`; owner authorized Day 2. Change-03 introduces the Next.js application and a labelled proxy-motion study. Final 3D assets, logo, audio and content remain pending. Canva visual review remains separate. Day 2 install, lint, typecheck, build and Chromium navigation tests passed on the owner's Mac; no deployment. Day 3 Session 1 introduces an original Sakura-dori composition study and private acquisition tool; final geographic meshes and visual approval remain pending (see docs/engineering/SAKURA_DORI.md).
 
 ## Local development
 Use Node 22 and npm. From the repository root:

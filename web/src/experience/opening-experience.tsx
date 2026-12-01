@@ -58,7 +58,7 @@ export function OpeningExperience() {
           {portrait ? <><h1 className="display">ABITESH</h1><p className="editorial">The World Within.</p><p>One mind. Four worlds.</p></> : <><h1 className={styles.srOnly}>Abitesh — The World Within</h1><p className="eyebrow">{shot >= 8 ? '内なる世界 / THE INNER WORLD' : '横浜 / YOKOHAMA'}</p></>}
           {!active && <Link className="button" href="/#worlds">Explore worlds ↗</Link>}
         </div>
-        <div className={styles.bottom}><span>{active ? '3D motion study · proxy geometry, not final assets' : 'Direct access · no WebGL required'}</span><Link href="/resume">Recruiter mode ↗</Link></div>
+        <div className={styles.bottom}><span>{active ? 'Sakura-dori composition study · original proxy geometry' : 'Direct access · no WebGL required'}</span><Link href="/resume">Recruiter mode ↗</Link></div>
       </div>
     </section>
   );

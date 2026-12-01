@@ -16,9 +16,9 @@ Status legend: verified = supported by owner checks and/or connector evidence; a
 | D1-03 | Session 7 scope and Change-02 | verified | D1-01,D1-02 | Consolidated storyboard and docs; owner applies, reviews and approves Day 2 |
 | D1-04 | Owner logo and animation | pending | D1-02 | Owner supplies final A/clover asset and revised motion; not a Day 2 prototype blocker |
 | D1-05 | Canva review | pending | D1-02 | Review actual board fidelity and editable elements; final asset frames later |
-| D2-01 | Initialize web app and baseline checks | prepared | D1-03 | Locked compatible deps, lint/typecheck/build pass |
-| D2-02 | HTML routes, nav, recruiter flow and animation prototype | prepared | D2-01 | Direct routes, intro skip, fallback and focused smoke tests pass |
-| D3-01 | City and avatar | pending | D2-02 | Approved asset pipeline, walk-stop-face sequence, mobile framing |
+| D2-01 | Initialize web app and baseline checks | verified | D1-03 | Locked compatible deps, lint/typecheck/build pass |
+| D2-02 | HTML routes, nav, recruiter flow and animation prototype | verified | D2-01 | Direct routes, intro skip, fallback and focused smoke tests pass |
+| D3-01 | City and avatar | in progress | D2-02 | Approved asset pipeline, walk-stop-face sequence, mobile framing |
 | D3-02 | Brain and spiral hub | pending | D3-01 | Four accessible identities, reversible timeline, route entry and restoration |
 | D4-01 | Developer world | pending | D3-02 | Approved project evidence, real case studies, accessible index |
 | D4-02 | Designer world | pending | D3-02 | Approved artwork, manga chapters, keyboard/touch support |
@@ -29,4 +29,4 @@ Status legend: verified = supported by owner checks and/or connector evidence; a
 | D6-02 | Vercel preview and production | pending | D6-01 | Owner authorizes deploy; preview/live smoke pass; rollback documented |
 | D7-01 | Friends' feedback and triage | pending | D6-02 | Reproducible issues prioritized; no unapproved production changes |
 
-Change-02 verified; owner approved Day 2. Change-03 includes 4 passing pure timeline tests and browser test source; npm DNS failure prevented dependency resolution, lint/typecheck/build/e2e. Do not mark Day 2 complete until local gates pass. Follow-up: Lenis integration, geometric entry and hub restoration remain pending.
+Day 2 owner terminal evidence: npm installation, audit (0 reported vulnerabilities), 4 timeline tests, ESLint, typecheck, build and 4 Playwright runs passed after Change-03A. GitHub main confirmed b35fc2a, then ad43c2f (ignore rules). Day 3 Session 1 approved for work: composition study and private acquisition/conversion tool prepared; actual GML/HDR download, rights, browser render and final city approval pending. Follow-up: Lenis, directional brain reveal, geometric entry and hub restoration remain pending.

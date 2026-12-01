@@ -1,0 +1,16 @@
+# Day 3 — Change-04E private environment review
+
+Owner confirmed Change-04D preflight/post, all 16 Python tests, matching camera report and approved the preliminary composition. Owner requested descent into the road, travel along it before approaching the character, a character walking beneath sakura trees, other people walking and falling petals. Keep approved camera framing, outfit, typography, particle formation, right-to-left brain formation and interactive world entry; no final logo decisions.
+
+## Implemented in the independent private review
+
+- Preserve the first three aerial keys, final portrait key and 8 m walking segment of 04D. Eight keys now include an intermediate descent, road-level travel at 1.6 m for 10 m and a turn toward the provisional tree-lined path. Actual uploaded building/road hashes are checked through the existing review utility. Minimum continuous horizontal building-envelope clearance 9.729 m; original walking clearance 11.526 m. Road-level keys are inside the projected road polygons. This is not a 3D collision or walkability guarantee.
+- Actual 3,128 LOD1 building triangles and 1,608 projected road triangles. WebGL2 fragment shader supplies original world-space window/panel patterns, approximate sky reflections, asphalt variation, pavement seams, daylight shading and distance fog. This is procedural shading, not a physically based texture set or surveyed facade. No claim of LOD2, actual reflections, photorealism or verified 4 PM solar position. No new third-party assets.
+- Four provisional branched cherry trees with blossom clusters, five stylized background pedestrians, main proxy walking the approved path and 120 moving petals. Background actors and petals use local elapsed time, with a pause control and initial reduced-motion preference. Slider and play controls keep camera review independent of ambient movement. Geometry is low-detail, not final rigged humans or botanically accurate trees. No private photos used.
+- Self-contained HTML rendered from the existing private geometry. WebGL2 shader is unverified on the target Mac. Software fallback shows geometry and ambient motion without facade shader, approximate painter depth ordering. No application routes, package files, final model, original camera review, or published assets changed.
+
+## Run and review
+
+`python3 -B -m unittest discover -s tools/city -v` and `python3 -B tools/city/review_environment.py`. Open `private-assets/raw-3d-models/sakura-dori-2024/environment-review/environment-review.html` in Chrome. Inspect Down the road, Street level, Turn toward sakura, Shoes, Face framing; use Play approach and pause ambient motion. Keep prior review outputs. Report renderer label, visual feedback and any console errors. No network or npm changes.
+
+Remaining gates: named street, actual terrain/sidewalk, full 3D collisions with props, genuine detailed architecture/PBR materials, high-quality vegetation and human assets, dataset-specific licensing, camera/lighting visual approval, integration and performance testing. Current geographic data and generated previews stay ignored/private; do not publish or treat as final. Owner-supplied logo/animation remain deferred. No remote writes or deployment.

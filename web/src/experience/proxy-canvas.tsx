@@ -4,6 +4,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Component, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import * as THREE from 'three';
 import { cameraAt, ramp, smooth } from './timeline';
+import { blocks } from './city-layout';
+import { SakuraCity } from './sakura-city';
 
 type Props = { progress: RefObject<number>; onFailure: () => void };
 
@@ -26,43 +28,15 @@ function ContextGuard({ onFailure }: Pick<Props, 'onFailure'>) {
 }
 
 function CameraTrack({ progress }: Pick<Props, 'progress'>) {
-  useFrame(({ camera }) => {
+  const sky=useMemo(()=>new THREE.Color('#b5d8ec'),[]);
+  const exhibition=useMemo(()=>new THREE.Color('#faf9f6'),[]);
+  useFrame(({ camera, scene }) => {
     const frame = cameraAt(progress.current);
+    if(scene.background instanceof THREE.Color) scene.background.copy(sky).lerp(exhibition,smooth(ramp(progress.current,.70,.77)));
     camera.position.set(...frame.position);
     camera.lookAt(...frame.target);
   });
   return null;
-}
-
-// Original simple proxy buildings. Spatial reveal order is determined by position, not randomness.
-const blocks = Array.from({ length: 24 }, (_, i) => {
-  const side = i % 2 === 0 ? -1 : 1;
-  const z = Math.floor(i / 2) * 3 - 14;
-  const x = side * (5 + (i % 3) * 1.2);
-  return { x, z, height: 4 + (i * 7 % 11), threshold: Math.min(.9, Math.hypot(x,z)/24) };
-});
-
-function City({ progress }: Pick<Props, 'progress'>) {
-  const group = useRef<THREE.Group>(null);
-  const buildings = useRef<(THREE.Mesh | null)[]>([]);
-  useFrame(() => {
-    const p = progress.current;
-    const formation = ramp(p, 0, .1);
-    const collapse = 1 - smooth(ramp(p, .70, .77));
-    if (group.current) group.current.visible = collapse > 0;
-    blocks.forEach((b, i) => {
-      const mesh = buildings.current[i];
-      if (!mesh) return;
-      const scale = Math.max(.001, smooth(ramp(formation, b.threshold*.75, b.threshold*.75+.25)) * collapse);
-      mesh.scale.y = scale;
-      mesh.position.y = b.height * scale / 2;
-    });
-  });
-  return <group ref={group}>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.015,0]} receiveShadow><planeGeometry args={[60,60]} /><meshStandardMaterial color="#e8e5df" /></mesh>
-    {blocks.map((b,i) => <mesh key={i} ref={node => { buildings.current[i] = node; }} position={[b.x,b.height/2,b.z]} castShadow receiveShadow><boxGeometry args={[2.6,b.height,2.5]}/><meshStandardMaterial color={i%2 ? '#a9bac6':'#d4dde2'} roughness={.6} /></mesh>)}
-    {Array.from({length:12},(_,i)=><group key={i} position={[i%2 ? -2.9:2.9,0,Math.floor(i/2)*5-12]}><mesh position={[0,1,0]}><cylinderGeometry args={[.08,.13,2,8]}/><meshStandardMaterial color="#806d62"/></mesh><mesh position={[0,2.3,0]} castShadow><icosahedronGeometry args={[1.25,1]}/><meshStandardMaterial color="#e9b6c9"/></mesh></group>)}
-  </group>;
 }
 
 function FormationParticles({ progress }: Pick<Props, 'progress'>) {
@@ -72,9 +46,9 @@ function FormationParticles({ progress }: Pick<Props, 'progress'>) {
     const data = new Float32Array(1800*3);
     for(let i=0;i<1800;i++) {
       const b = blocks[i%blocks.length];
-      data[i*3]=b.x+Math.sin(i*37.19)*1.5;
+      data[i*3]=b.x+Math.sin(i*37.19)*b.width/2;
       data[i*3+1]=(Math.sin(i*19.7)*.5+.5)*b.height;
-      data[i*3+2]=b.z+Math.cos(i*51.2)*1.5;
+      data[i*3+2]=b.z+Math.cos(i*51.2)*b.depth/2;
     }
     return data;
   }, []);
@@ -90,7 +64,7 @@ function FormationParticles({ progress }: Pick<Props, 'progress'>) {
   return <points ref={points}>
     <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions,3]}/></bufferGeometry>
     <shaderMaterial ref={material} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending}
-      vertexShader={`uniform float uFormation; varying float vEdge; void main(){float r=length(position.xz)/25.; float d=abs(r-uFormation); vEdge=1.-smoothstep(.035,.2,d); vec3 p=mix(position*.08,position,smoothstep(0.,1.,uFormation)); vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(45./max(1.,-mv.z),1.,5.);}`}
+      vertexShader={`uniform float uFormation; varying float vEdge; void main(){float r=length(position.xz)/40.; float d=abs(r-uFormation); vEdge=1.-smoothstep(.035,.2,d); vec3 p=mix(position*.08,position,smoothstep(0.,1.,uFormation)); vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(45./max(1.,-mv.z),1.,5.);}`}
       fragmentShader={`uniform float uOpacity; varying float vEdge; void main(){float a=1.-smoothstep(.15,.5,length(gl_PointCoord-.5)); gl_FragColor=vec4(.98,.79,.88,a*vEdge*uOpacity);}`}/>
   </points>;
 }
@@ -135,8 +109,8 @@ function BrainAndHelixProxy({ progress }: Pick<Props, 'progress'>) {
 export default function ProxyCanvas({ progress, onFailure }: Props) {
   return <SceneBoundary onFailure={onFailure}>
     <Canvas dpr={[1,1.5]} shadows camera={{position:[25,28,30],fov:42,near:.05,far:100}} gl={{antialias:true,powerPreference:'high-performance'}}>
-      <color attach="background" args={['#e6eff4']}/><ambientLight intensity={1.4}/><directionalLight position={[8,14,6]} intensity={2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024}/>
-      <ContextGuard onFailure={onFailure}/><CameraTrack progress={progress}/><City progress={progress}/><FormationParticles progress={progress}/><CharacterProxy progress={progress}/><BrainAndHelixProxy progress={progress}/>
+      <color attach="background" args={['#b5d8ec']}/><hemisphereLight args={['#e6f4ff','#c1b7a7',1.8]}/><directionalLight position={[-14,19,10]} color="#fff6e9" intensity={2.2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={25} shadow-camera-bottom={-25} shadow-normalBias={.025}/>
+      <ContextGuard onFailure={onFailure}/><CameraTrack progress={progress}/><SakuraCity progress={progress}/><FormationParticles progress={progress}/><CharacterProxy progress={progress}/><BrainAndHelixProxy progress={progress}/>
     </Canvas>
   </SceneBoundary>;
 }

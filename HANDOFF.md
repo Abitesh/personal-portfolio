@@ -13,3 +13,8 @@ Sakura-dori photorealistic, bright spring 4 PM; Igloo particle geometry formatio
 - Final model/asset selection, licences, likeness approval, actual tools/cost/consent, exact camera timing and environmental detail pending. No external photo transfers authorized.
 - Resume, contact, design work, showreel, volleyball jersey/details and public project evidence pending. Label preview proxies, remove before release.
 - Apply Change-03 and run owner-side dependency resolution, lint, typecheck, build and browser checks. Inspect native scroll/portrait/particle proxy and mobile fallback. Resolve failures before marking Day 2 complete. Lenis, angled route transition, hub scroll restoration, final pose/dissolve/geometry are pending follow-up after baseline works. Review Canva. Do not block technical prototype on final owner logo. No production deploy before release gates, including privacy follow-up.
+
+## Day 3 Session 1 update
+- Verified GitHub main `ad43c2f36fe7c6f2f5b304557ec13d6928661338`; prior Day 2 owner logs confirm install, lint, typecheck, build, 4 timeline and 4 Playwright checks. Earlier pending statements above are historical. Current GitHub tree has no private-assets. Residual historical exposure remains unresolved.
+- Change-04A adds an original Sakura-dori composition study and a bounded private PLATEAU acquisition/LOD1 OBJ preparation script; see docs/engineering/SAKURA_DORI.md. Live asset download blocked by DNS in the patch environment. No final assets approved, acquired or published. Owner runs local checks and optional acquisition; review actual output before selecting assets.
+- Preserve approved R-01/R-02 from docs/design/DAY2_REVIEW.md; no completed character or brain transformation, no final hover route entry. No logo/audio change.

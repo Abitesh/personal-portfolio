@@ -21,3 +21,16 @@ test('camera track stays finite, deterministic and reversible', () => {
     if(i>0) assert.ok(Math.hypot(...frame.position.map((x,j)=>x-frames[i-1].position[j]))<.5);
   }
 });
+
+test('city preview building envelopes keep the sampled camera path clear', async () => {
+  const { blocks, treePositions, seeded } = await import('../src/experience/city-layout.ts');
+  assert.equal(blocks.length, 20);
+  assert.equal(treePositions.length, 16);
+  assert.equal(seeded(27, 2), seeded(27, 2));
+  for (let i=0;i<=700;i++) {
+    const [x,y,z]=cameraAt(i/1000).position;
+    for (const b of blocks) {
+      assert.ok(!(Math.abs(x-b.x)<b.width/2+.12 && Math.abs(z-b.z)<b.depth/2+.12 && y<b.height+.12 && y>0));
+    }
+  }
+});

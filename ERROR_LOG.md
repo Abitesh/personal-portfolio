@@ -15,3 +15,6 @@ At Change-01, application was not initialized. If patch baseline differs, stop; 
 | E-05 | Canva design creation returned quota_exceeded | Canva AI credit quota | Do not retry AI generation; author layout manually and import | Manual import succeeded, 11 pages; visual review pending |
 
 | E-06 | npm registry request failed with EAI_AGAIN in patch environment | DNS/network access unavailable | Run npm install on owner Mac; review lockfile, lint/typecheck/build and browser tests | Open; no claim of dependency-aware verification |
+
+| E-07 | Change-03 footer anchor lint violations | Internal anchors instead of Next Link | Change-03A footer correction | Owner lint and build passed; corrected commit verified |
+| E-08 | PLATEAU and Poly Haven asset host DNS errors | Patch environment network unavailable | Run bounded local acquisition script; retain failed cache; do not bypass limits | Open; real model and license review pending |

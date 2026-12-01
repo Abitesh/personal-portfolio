@@ -12,3 +12,5 @@ Canva and rendered 2D concepts do not produce a rigged 3D mesh. Blender or an ap
 
 ## Asset source and quality gates
 Candidate brain sources: NIH 3D entries 3765 and 3DPX-021161, or Innerscene CC0 candidate (verify source licence, topology and provenance before use). No candidate downloaded or selected. Character gate: front/side concept, actual rotatable mesh, silhouette and close-up comparison, walk/idle/turn clips, scene lighting and mobile export. Use no source photo wrapped onto generic mesh as substitute for verified likeness. Main outfit and four miniature variants share rig/geometry where feasible. Logo supplied by owner; do not generate or finalize animation independently.
+
+Day 3 Session 1: see [Sakura-dori preparation](SAKURA_DORI.md) for the exact candidate register, bounded acquisition script, LOD1 review OBJ limitations and final asset gates. No live dataset download succeeded in the patch environment; do not publish the private derivative before verifying license and visual approval.

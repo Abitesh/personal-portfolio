@@ -20,3 +20,8 @@
 - Added client-only R3F proxy scene: spatial particle formation, city blocks, walking proxy, deterministic aerial/front/orbit camera and brain/helix study with WebGL/reduced-motion fallback. Not final photoreal art, not a complete dissolve/transition engine.
 - Ran 4 pure timeline tests and syntax parsing of 17 TypeScript/TSX files. Browser tests authored, not executed. Registry DNS failed; lockfile, lint, dependency-aware typecheck and build pending locally.
 - Native scroll + ScrollTrigger first; Lenis, angled route entry/return, final meshes, audio and owner logo deferred. No remote writes or deployment.
+
+## Day 3 — Session 1 city composition (Change-04A)
+- Recorded owner Day 2 checks (4 timeline and 4 Playwright runs, lint, typecheck, build) and verified remote baseline ad43c2f.
+- Added original material/composition study with batched façades, roads, tree branches, blossom clusters and petals; retained camera keys and fallback. Temporary city fade, not final particle dissolve.
+- Documented official PLATEAU candidates and CC0 material/sky candidates, bounded private acquisition and LOD1 OBJ converter; no source assets acquired because DNS failed. Tested 4 offline converter fixtures and 5 dependency-free timeline tests. Dependency-aware build and rendering await owner verification. No remote writes or deployment.

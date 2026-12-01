@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakura-dori | Private camera review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f6;color:#20242d;font:15px system-ui,sans-serif}
+header,main,footer{max-width:1320px;margin:auto;padding:18px 24px}h1{font-size:clamp(28px,5vw,54px);margin:4px 0;letter-spacing:-.04em}
+p{line-height:1.5;margin:6px 0;color:#52606a}.tag{color:#785467;font-weight:700;letter-spacing:.13em;font-size:11px}
+.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}section{background:white;border:1px solid #d9d8d5;border-radius:12px;padding:12px;min-width:0}
+canvas{display:block;width:100%;height:min(62vh,560px);background:#e6eff4;border-radius:6px}
+.plan{position:relative;width:100%;aspect-ratio:704.74/807.92}.plan img,.plan svg{position:absolute;inset:0;width:100%;height:100%}
+input{width:100%;accent-color:#785467}button{font:inherit;border:1px solid #aaa;background:#fff;color:#20242d;padding:7px 10px;border-radius:5px;margin:3px;cursor:pointer}
+#status{font-variant-numeric:tabular-nums}footer{font-size:12px} @media(max-width:800px){.grid{grid-template-columns:1fr}canvas{height:48vh}}
+</style></head><body>
+<header><div class="tag">THE WORLD WITHIN / PRIVATE REVIEW ONLY</div><h1>Sakura-dori · camera study</h1>
+<p>Real geographic LOD1 buildings. Provisional road-side corridor, flat reference plane, simplified marker. Not a final cinematic render or verified sidewalk.</p></header>
+<main><div class="grid"><section><canvas id="view" aria-label="3D city camera study"></canvas><p id="status" role="status"></p><label for="scrub">Scrub opening camera (0–58% of cinematic)</label><input id="scrub" type="range" min="0" max="580" value="0" step="1"><div id="buttons"></div><p id="error" role="alert"></p></section>
+<section><div class="plan"><img id="map" alt="Actual road/building plan"><svg id="overlay" viewBox="-35 -70 704.74 807.92" aria-label="Proposed camera route"></svg></div><p id="clearance"></p></section></div></main>
+<footer>Source: Project PLATEAU, Yokohama 2024 (processed). <a href="https://www.geospatial.jp/ckan/dataset/plateau-14100-yokohama-shi-2024">Dataset</a> · <a href="https://www.mlit.go.jp/plateau/site-policy/">Policy</a>. Private review only. No final likeness, asset publication, texture or terrain approval.</footer>
+<script>
+'use strict';
+const D=/*__REVIEW_DATA__*/;
+const canvas=document.getElementById('view'), slider=document.getElementById('scrub'), status=document.getElementById('status'), error=document.getElementById('error');
+document.getElementById('map').src='data:image/svg+xml;base64,'+D.plan;
+document.getElementById('clearance').textContent=`Minimum horizontal projected clearance: ${D.clearance.toFixed(2)} m (camera), ${D.walkClearance.toFixed(2)} m (walk). Not a 3D collision proof.`;
+const sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),
+ cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], unit=a=>{const n=Math.hypot(...a);return a.map(x=>x/n)},
+ lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t), clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{const t=clamp(x);return t*t*(3-2*t)};
+const labels=['Formation framing','Aerial city','Descent','Finding the character','Shoes','Face framing'];
+D.keys.forEach((k,i)=>{const b=document.createElement('button');b.textContent=labels[i];b.onclick=()=>{slider.value=Math.round(k.at*1000);render()};document.getElementById('buttons').append(b)});
+function frame(t){
+ const i=Math.max(0,D.keys.findIndex(k=>k.at>t)-1), a=D.keys[i], b=D.keys[i+1];
+ if(t>=D.keys.at(-1).at)return D.keys.at(-1);
+ const f=smooth((t-a.at)/(b.at-a.at));return {position:lerp(a.position,b.position,f),target:lerp(a.target,b.target,f)};
+}
+const svg=document.getElementById('overlay'), ns='http://www.w3.org/2000/svg';
+const px=p=>[p[0]-D.bounds[0],p[2]-D.bounds[2]];
+function addSvg(name,attrs){const e=document.createElementNS(ns,name);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));svg.append(e);return e}
+addSvg('polyline',{points:D.keys.map(k=>px(k.position).join(',')).join(' '),fill:'none',stroke:'#2459d3','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'});
+addSvg('polyline',{points:D.walk.map(k=>px(k).join(',')).join(' '),fill:'none',stroke:'#257747','stroke-width':4});
+const marker=addSvg('circle',{r:6,fill:'#2459d3',stroke:'white','stroke-width':1.5});
+function softwareRenderer(){
+ const replacement=document.createElement('canvas');replacement.id='view';replacement.setAttribute('aria-label','Software-rendered city camera study');canvas.replaceWith(replacement);
+ const ctx=replacement.getContext('2d');if(!ctx)return null;
+ const light=unit([.55,1,.35]);
+ function draw(fr,t){
+  const w=Math.max(1,Math.round(replacement.clientWidth)),h=Math.max(1,Math.round(replacement.clientHeight));
+  if(replacement.width!==w||replacement.height!==h){replacement.width=w;replacement.height=h}
+  ctx.fillStyle='#e3eff7';ctx.fillRect(0,0,w,h);
+  const f=unit(sub(fr.target,fr.position)),r=unit(cross(f,[0,1,0])),u=cross(r,f),zoom=h*2.605089/2;
+  function view(p){const d=sub(p,fr.position);return [dot(d,r),dot(d,u),dot(d,f)]}
+  function project(p){return [w/2+zoom*p[0]/p[2],h/2-zoom*p[1]/p[2]]}
+  function clip(poly){const out=[];for(let i=0;i<poly.length;i++){
+    const a=poly[i],b=poly[(i+1)%poly.length],aa=a[2]>=.05,bb=b[2]>=.05;
+    if(aa)out.push(a);if(aa!==bb)out.push(lerp(a,b,(.05-a[2])/(b[2]-a[2])));
+  }return out}
+  function fill(poly,color){if(poly.length<3)return;ctx.beginPath();poly.forEach((p,i)=>{const q=project(p);if(i===0)ctx.moveTo(...q);else ctx.lineTo(...q)});ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+  const [west,east,north,south]=D.bounds,g=D.ground;
+  fill(clip([[west,g,north],[east,g,north],[east,g,south],[west,g,south]].map(view)),'#d6d4cc');
+  ctx.strokeStyle='#b56e89';ctx.lineWidth=1;
+  for(let i=0;i<D.roadLines.length;i+=6){const a=view(D.roadLines.slice(i,i+3)),b=view(D.roadLines.slice(i+3,i+6));if(a[2]<.05&&b[2]<.05)continue;
+   const c=a[2]<.05?lerp(a,b,(.05-a[2])/(b[2]-a[2])):a,d=b[2]<.05?lerp(b,a,(.05-b[2])/(a[2]-b[2])):b;
+   ctx.beginPath();ctx.moveTo(...project(c));ctx.lineTo(...project(d));ctx.stroke();}
+  const tris=[];
+  for(let i=0;i<D.vertices.length;i+=9){
+   const poly=clip([D.vertices.slice(i,i+3),D.vertices.slice(i+3,i+6),D.vertices.slice(i+6,i+9)].map(view));
+   if(poly.length<3)continue;
+   const depth=poly.reduce((a,p)=>a+p[2],0)/poly.length,shade=.58+.42*Math.abs(dot(D.normals.slice(i,i+3),light));
+   const fog=smooth((depth-230)/720);const rgb=lerp([168*shade,189*shade,204*shade],[227,240,247],fog).map(Math.round);
+   tris.push({poly,depth,color:`rgb(${rgb.join(',')})`});
+  }
+  tris.sort((a,b)=>b.depth-a.depth);for(const tri of tris)fill(tri.poly,tri.color);
+  const pos=lerp(D.walk[0],D.walk[1],smooth((t-.37)/.21)),feet=view(pos),head=view([pos[0],pos[1]+1.75,pos[2]]);
+  if(feet[2]>.05&&head[2]>.05){ctx.strokeStyle='#182d49';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(...project(feet));ctx.lineTo(...project(head));ctx.stroke()}
+ }
+ return draw;
+}
+
+let drawScene=null;
+try{
+ const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
+ if(!gl)throw Error('WebGL 2 unavailable. The plan and camera controls remain usable.');
+ const vertex=`#version 300 es
+ in vec3 position; in vec3 normal; uniform vec3 eye,right,up,forward; uniform float aspect;
+ out float shade; out float depth; uniform float shaded;
+ void main(){vec3 p=position-eye; float z=dot(p,forward); depth=z; float f=2.605089; float n=.05,far=1500.; gl_Position=vec4(dot(p,right)*f/aspect,dot(p,up)*f,((far+n)/(far-n))*z-2.*far*n/(far-n),z);shade=mix(1.,.58+.42*abs(dot(normalize(normal),normalize(vec3(.55,1.,.35)))),shaded);}`;
+ const fragment=`#version 300 es
+ precision mediump float; in float shade; in float depth; uniform vec3 tint; out vec4 color;
+ void main(){float fog=smoothstep(230.,950.,depth); color=vec4(mix(tint*shade,vec3(.89,.94,.97),fog),1.);}`;
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+ const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
+ const u=Object.fromEntries(['eye','right','up','forward','aspect','tint','shaded'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+ const pLoc=gl.getAttribLocation(prog,'position'),nLoc=gl.getAttribLocation(prog,'normal');
+ function mesh(v,n,mode,dynamic=false){
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  const p=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,p);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);gl.enableVertexAttribArray(pLoc);gl.vertexAttribPointer(pLoc,3,gl.FLOAT,false,0,0);
+  const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(n),gl.STATIC_DRAW);gl.enableVertexAttribArray(nLoc);gl.vertexAttribPointer(nLoc,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
+  return {vao,p,count:v.length/3,mode};
+ }
+ const normals=v=>Array.from({length:v.length/3},()=>[0,1,0]).flat();
+ const [w,e,n,s]=D.bounds,g=D.ground;
+ const ground=[w,g,n,e,g,n,w,g,s,e,g,n,e,g,s,w,g,s];
+ const land=mesh(ground,normals(ground),gl.TRIANGLES), buildings=mesh(D.vertices,D.normals,gl.TRIANGLES), roads=mesh(D.roadLines,normals(D.roadLines),gl.LINES);
+ const person=mesh([0,0,0,0,1,0],[0,1,0,0,1,0],gl.LINES,true);
+ gl.enable(gl.DEPTH_TEST);
+ function paint(m,tint,shaded){gl.uniform3fv(u.tint,tint);gl.uniform1f(u.shaded,shaded);gl.bindVertexArray(m.vao);gl.drawArrays(m.mode,0,m.count)}
+ drawScene=(fr,t)=>{
+  const dpr=Math.min(window.devicePixelRatio||1,1.5), w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  gl.viewport(0,0,w,h);gl.clearColor(.89,.94,.97,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const forward=unit(sub(fr.target,fr.position)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
+  for(const [k,v] of Object.entries({eye:fr.position,right,up,forward}))gl.uniform3fv(u[k],v);gl.uniform1f(u.aspect,w/h);
+  paint(land,[.84,.83,.80],0);paint(buildings,[.66,.74,.80],1);paint(roads,[.71,.43,.55],0);
+  const pos=lerp(D.walk[0],D.walk[1],smooth((t-.37)/.21));
+  gl.bindBuffer(gl.ARRAY_BUFFER,person.p);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array([...pos,pos[0],pos[1]+1.75,pos[2]]));paint(person,[.1,.2,.35],0);
+ };
+}catch(e){drawScene=softwareRenderer();error.textContent=drawScene?'Software preview (approximate depth ordering); WebGL unavailable.':String(e);}
+function render(){
+ const t=Number(slider.value)/1000, fr=frame(t), p=px(fr.position);
+ marker.setAttribute('cx',p[0]);marker.setAttribute('cy',p[1]);
+ status.textContent=`${(t*100).toFixed(1)}% · Camera ${(fr.position[1]-D.ground).toFixed(2)} m above assumed review plane`;
+ if(drawScene)drawScene(fr,t);
+}
+slider.addEventListener('input',render);window.addEventListener('resize',render);render();
+</script></body></html>
