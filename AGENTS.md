@@ -17,3 +17,6 @@ This project is Abitesh — The World Within. The assistant produces reviewed un
 ## Day 1 owner refinements
 - Owner supplies the final A/four-leaf-clover logo and revised animation. Treat earlier morph as deferred. No unapproved logo generation or replacement.
 - Canva: prefer directly authored/imported layouts rather than Canva AI generation; no quota retry or external private asset transfer without permission. Keep private share links out of public docs. Distinguish schematic review from approved high-fidelity output.
+
+## Milestone commits (owner requirement)
+- Deliver one meaningful, tested milestone at a time. The owner stages, commits and pushes approved work; verify the exact new GitHub baseline before preparing the next milestone. Do not accumulate multiple approved milestones without a commit or perform Git writes on the owner's behalf.
