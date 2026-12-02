@@ -29,3 +29,11 @@ Give each renderer owned assets. When attaching externally loaded GLTFs, clone o
 | Branding and close | Replace or augment the typographic `PortfolioFooter` brand only when the final A/clover, signature and revised animation are approved. |
 
 Use the existing restricted local review workflow for approved private intake. Register explicit files and hashes if future preview routes are added. All present Day 5 geometry and illustrated gallery studies are created locally at runtime. The private asset service rules carry forward.
+
+## Day 5.1 background characters
+
+The nine supplied masters live in ignored `private-assets/day3-assets/npc-characters/`. The reviewed runtime copies and checksums live in the separate ignored `private-assets/day3-assets/npc-runtime/`. Each derivative must be self-contained and carry the exact basename matching its ID in `tools/city/npc_preview.py`. Manifest version 1 records the nine IDs, filenames, byte counts, runtime SHA-256 and source SHA-256. Prepare new files separately and update their manifest together. The launcher validates the pack as a unit. An absent or rejected pack keeps the original preview background available.
+
+Use `npc-placement.ts` for scene positions, height, heading, grade and walk paths. Preserve Y-up, forward +Z and even scale. For any rig replacement, check the visible sole contact and update the mapped bone names, neutral rotations and step settings in `npc-motion.ts`. Ryuk's crouch fits the separate pole crown. The original apple attaches to the mapped wrist. Preserve enough space for both feet, wings and the nearest bench or tree. Keep `cinematic.ts` and the existing city payload fixed during refinements.
+
+Run the local launcher and use `?day3debug=1` for camera-space NPC diagnostics. Add `&day3npc=off` for the original preview pedestrians on the same track. Actual visible staging, source attribution, limitations and evidence are in the [NPC review](../testing/NPC_ASSET_REVIEW.md).

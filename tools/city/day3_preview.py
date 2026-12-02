@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from detailed_city_review import ROOT, prepare_routes, safe_read
+from npc_preview import npc_review_routes
 
 HOST = "127.0.0.1:3310"
 ORIGINS = {"http://127.0.0.1:3000", "http://127.0.0.1:3100"}
@@ -31,6 +33,11 @@ def review_routes():
     for folder, names in DECODERS.items():
         for name in names:
             routes[f"/decoders/{folder}/{name}"] = safe_read(base / folder / name, 4 * 1024**2)
+    try:
+        routes.update(npc_review_routes(ROOT))
+    except (OSError, ValueError, KeyError, TypeError):
+        print("Private NPC pack rejected. The city preview can continue with its legacy background.", file=sys.stderr)
+        routes["/npc/index.json"] = b'{"models":[]}'
     return routes
 
 

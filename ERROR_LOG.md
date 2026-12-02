@@ -33,3 +33,9 @@ The committed Day 3 reveal used disconnected approach poses, separate head and b
 The first Chrome pass showed low contrast between painted markings and the pale court surface. The revised floor finish and camera reveal make the lines and court geometry easier to read. Chrome logged the existing favicon 404 on desktop. Actual console evidence is in the [Day 5 review](docs/testing/DAY5_REVIEW.md).
 
 Cross-world destinations previously offered a spiral return only when their slug matched the launch role. Return now uses the validated remembered hub position anywhere in the world navigation chain. Initial direct navigation without a remembered entry still leads to the HTML world index.
+
+## 2026-12-02 — Supplied NPC asset corrections
+
+Gojo's source export uses zero RGB on skin and uniform materials. Individual colours and compatible materials were applied to the derivative. The supplied Sailor Moon file actually identifies Haruka Tenou. Its colours were restored by converting its archived material extension. Goku, Doraemon and Jotaro had strided animation accessors that were repaired by repacking.
+
+The first approved-camera inspection showed Jotaro and All Might outside the useful view and distorted sleeve weights in Naruto's first walk. Repositioning and a corrected arm weight band addressed those issues. Ryuk's perch was moved after inspecting canopy and avatar occlusion. A missing or rejected local pack now leaves the baseline city review available.

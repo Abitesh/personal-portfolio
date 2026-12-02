@@ -63,3 +63,14 @@ Owner acceptance of the earlier environment is recorded on the `c9aa5fc` baselin
 | D5-03 | About, journey, printable resume, contact, shared footer and world return | Implemented and browser-reviewed. Personal media and public contact approvals pending |
 
 See the [Day 5 review](docs/testing/DAY5_REVIEW.md) for verification and the [asset register](docs/content/ASSET_REQUIREMENTS.md) for outstanding inputs.
+
+## Day 5.1 private city NPC review
+
+| Task | Status |
+|---|---|
+| Inspect and prepare nine owner-supplied GLBs | Prepared and rendered from source and reviewed derivatives |
+| Integrate the nine character placements and remove duplicate background pedestrians | Prepared against the verified Day 5 commit |
+| Naruto and Gojo walk, Doraemon idle, Ryuk wrist-bound fruit gesture | Prepared for owner animation review |
+| Approve the supplied appearances and resolve public character rights | Owner review pending |
+
+See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).

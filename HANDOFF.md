@@ -30,3 +30,7 @@ Baseline `c9aa5fc544ef82c17713b982841502a782c904ae` was verified locally and on 
 ## Day 5 handoff
 
 Verified owner-applied main at `4e68ccfe64aa43bd80f43215902222c819f44005`. This milestone adds the remaining two worlds plus shared profile and navigation changes. Apply the review ZIP with the included preflight and post-apply verifier. Start the local preview with `python3 tools/city/launch_day3.py`. Use the [Day 5 review](docs/testing/DAY5_REVIEW.md) for the owner checklist and the [asset replacement guide](docs/engineering/ASSET_REPLACEMENT.md) for the next asset intake.
+
+## Day 5.1 private NPC handoff
+
+Local and GitHub main matched `b1f98fc52e793349a879de3a64c95ef5574fa429` before work. The private review pack lives under ignored `private-assets/day3-assets/npc-runtime/`. Apply the ZIP using the included verifier, then run `python3 tools/city/launch_day3.py`. Refer to the [NPC review](docs/testing/NPC_ASSET_REVIEW.md) for role-specific rigging, placements, source inventory and evidence. Public character rights and the earlier historical private Git object concern remain open.

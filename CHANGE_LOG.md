@@ -43,3 +43,9 @@
 - Added Volleyball's ball and court, six-position 5–1 lineup, one-for-one libero replacement, No. 1 editorial treatment and sports gallery.
 - Refined About, Resume, Contact, the homepage journey and shared footer. A world reached from another world keeps the tab’s original remembered hub position.
 - Tested the patch as an isolated milestone. See [Day 5 review](docs/testing/DAY5_REVIEW.md).
+
+## 2026-12-02 — Private city NPC review
+
+- Integrated the supplied background models via an exact local allowlist and a separate checked runtime pack. The main portrait, previous city track, traffic, brain, spiral and four worlds carry forward.
+- Added character-specific scale and staging, two grounded walking paths, Doraemon's idle, and a supported Ryuk perch with a wrist-bound apple.
+- Recorded source, rigging, changes and owner review evidence in the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).

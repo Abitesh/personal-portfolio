@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { approvedCamera, beat, between, cityTime, hubOrbitStart, hubStart, mindFrame, mindTiming, mix, portrait, spiral, spiralPoint } from './cinematic';
 import { loadDetailedEnvironment } from './detailed-environment';
 import { createCityActors } from './review-actors';
+import type { loadReviewNpcs } from './review-npcs';
 import { makeInnerWorld } from './inner-world';
 import { cityParticles, dissolveMaterial, sampleTriangles } from './scene-particles';
 import { disposeScene } from './scene-resources';
@@ -85,7 +86,9 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
     let release: (() => void) | undefined;
     let clock = 0, last = 0, frames = 0, frameTotal = 0;
     const targetRatio = renderer.getPixelRatio();
-    const diagnostics = new URLSearchParams(location.search).has('day3debug');
+    const query = new URLSearchParams(location.search);
+    const diagnostics = query.has('day3debug');
+    const reviewNpcs = query.get('day3npc') !== 'off';
     let draw: (() => void) | undefined;
     const animated = (now: number) => {
       if (last) {
@@ -140,6 +143,22 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       scene.add(sky.mesh);
       const actors = createCityActors(city.data);
       scene.add(actors.root);
+      let npcs: Awaited<ReturnType<typeof loadReviewNpcs>>;
+      let npcRequested = false;
+      async function loadNpcs() {
+        try {
+          const { loadReviewNpcs: load } = await import('./review-npcs');
+          if (signal.aborted) return;
+          npcs = await load(city.data, signal, compact);
+          if (signal.aborted) { npcs?.dispose(); return; }
+          if (npcs) {
+            actors.hideBackground();
+            scene.add(npcs.root);
+          }
+        } catch (error) {
+          if (!signal.aborted) console.warn('Private NPC review assets are unavailable.', error);
+        }
+      }
 
       const build = { value: 0 }, dissolve = { value: 0 };
       const materials = new Set<THREE.Material>();
@@ -190,6 +209,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       let lastFov = 60;
 
       release = () => {
+        npcs?.dispose();
         actors.dispose();
         city.root.removeFromParent();
         city.dispose();
@@ -275,6 +295,11 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         city.root.visible = transition.exterior < 1;
         city.update(camera, target, p, time, clock);
         actors.update(time, p, transition, clock);
+        if (reviewNpcs && !npcRequested && p >= .27 && p < .78) {
+          npcRequested = true;
+          void loadNpcs();
+        }
+        npcs?.update(camera, p, transition.exterior, clock);
         mind.update(p, transition, clock, selected.current);
         sky.mesh.position.copy(camera.position);
         sky.blend.value = transition.sky;
@@ -287,7 +312,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
           const brainInView = projected.z > -1 && projected.z < 1 &&
             Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1;
           Object.assign(window, { __day3Stats: { progress: p, calls: renderer.info.render.calls,
-            triangles: renderer.info.render.triangles, buildings: city.districts.buildings,
+            triangles: renderer.info.render.triangles, npcs: npcs?.diagnostics(camera), buildings: city.districts.buildings,
             mind: transition, brainVisible: mind.brain.visible && brainInView,
             cameraDistance: camera.position.distanceTo(origin), movingVehicles: city.traffic.count, traffic: city.traffic.positions?.(), dpr: renderer.getPixelRatio() } });
         }

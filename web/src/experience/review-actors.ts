@@ -248,6 +248,7 @@ export function createCityActors(city: CityData, rigs: {
     return { person, actor, rig: localRig };
   });
 
+  let backgroundVisible = true;
   function update(time: number, progress: number, frame: MindFrame, seconds: number) {
     root.visible = progress >= .17 && frame.exterior < 1;
     face.value = frame.face;
@@ -266,6 +267,7 @@ export function createCityActors(city: CityData, rigs: {
     headDust.update(beat(progress, .701, .770));
     bodyDust.update(body.value);
 
+    if (!backgroundVisible) return;
     for (const [i, { person, actor, rig }] of extras.entries()) {
       const idle = i === 3 || i === 7;
       const travel = (seconds * .084 + person.phase * .19) % 2;
@@ -278,7 +280,11 @@ export function createCityActors(city: CityData, rigs: {
       rig?.update(seconds * 7.6 + i, idle ? 0 : .66, seconds + i);
     }
   }
-  return { root, yaw, update, dispose: () => {
+  function hideBackground() {
+    backgroundVisible = false;
+    extras.forEach(({ actor }) => { actor.root.visible = false; });
+  }
+  return { root, yaw, update, hideBackground, dispose: () => {
     rig?.dispose();
     extras.forEach(extra => extra.rig?.dispose());
   } };
