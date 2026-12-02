@@ -50,3 +50,11 @@ Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environment
 - Editor uses a frontal, dark lavender studio with two different screens, physical equipment and a light editorial reel section. The sequence interface is an original site study. Await approved footage and owner visual review.
 - Volleyball uses an original indoor hall with navy surroundings, warm timber and cream markings. The unbranded 18-panel ball uses a close foreground perspective. The No. 1 jersey graphic is provisional. Text-only anime inspiration appears beside tactical role descriptions.
 - The shared pages use warm paper, oversized editorial typography, a personal milestone list and a quiet print layout. The final logo, signature and photographs remain owner inputs.
+
+## Day 5.1B
+
+- The supplied Hachiman is the approved personal model choice. Its staged lighting, body walk and portrait are pending visual sign-off.
+- Rathalos and rooftop Mega Wyvern use the two outward-facing surveyed corners from S-2. The separate flying Wyvern uses a banked out-and-back loop over the vehicle road beside the sakura path.
+- The anatomical brain uses internal branches and outward formation. The crossing shot widens slightly for the moving figures. The four-position ceramic helix follows the existing arrangement. See [Day 5.1B](../testing/DAY5_1B_REVIEW.md).
+
+- The owner placed Totoro camera-left of the bench facing Hachiman and requested that nearby actors and the red machine remain staged. The owner set the neural and surface milestones and the brain-to-head sizing. The approved visual review still determines final acceptance.

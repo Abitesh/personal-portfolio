@@ -74,3 +74,9 @@ See the [Day 5 review](docs/testing/DAY5_REVIEW.md) for verification and the [as
 | Approve the supplied appearances and resolve public character rights | Owner review pending |
 
 See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
+
+## Day 5.1B review
+
+- [x] Inspect and prepare the supplied city, cast and brain GLBs for private preview.
+- [x] Integrate the outfitted Hachiman rig and the outward-facing rooftop corner perches.
+- [ ] Owner approves the Day 5.1B appearance, animation and asset rights. See [the review record](docs/testing/DAY5_1B_REVIEW.md).

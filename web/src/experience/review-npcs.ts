@@ -3,11 +3,14 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { assetsOrigin, beat, type CityData } from './cinematic';
 import { npcAnchor, npcIds, perchHeight, type NpcId } from './npc-placement';
-import { doraemonIdle, ryukMotion, standingPose, walker } from './npc-motion';
+import { doraemonIdle, jotaroIdle, ryukMotion, seatedPose, standingPose, walker } from './npc-motion';
 import { benchSidePerch, reviewApple } from './npc-props';
 import { withReviewObjectURL } from './review-asset-cache';
 import { dissolveMaterial } from './scene-particles';
 import { disposeScene } from './scene-resources';
+import type { LivingAssets } from './living-assets';
+import { crossingStep } from './living-crossings';
+import { ryukLocation } from './living-layout';
 
 type Entry = { id: NpcId; path: string };
 
@@ -31,8 +34,8 @@ function shadowTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
-function stageModel(id: NpcId, asset: GLTF, city: CityData, shadow: THREE.Texture) {
-  const config = npcAnchor(city, id);
+function stageModel(id: NpcId, asset: GLTF, city: CityData, shadow: THREE.Texture, living?: LivingAssets) {
+  const config = npcAnchor(city, id, !!living);
   const dissolve = { value: 0 };
   const root = new THREE.Group();
   root.name = 'Review NPC / ' + id;
@@ -52,28 +55,30 @@ function stageModel(id: NpcId, asset: GLTF, city: CityData, shadow: THREE.Textur
   const scale = config.height / size.y;
   let elevation = 0;
   if (id === 'ryuk') {
-    const perch = benchSidePerch();
-    heading.add(perch);
-    elevation = perchHeight;
+    if (!living) heading.add(benchSidePerch());
+    elevation = living ? ryukLocation.height : perchHeight;
   }
   normalized.scale.setScalar(scale);
-  normalized.position.set(-center.x * scale, elevation - box.min.y * scale, -center.z * scale);
+  const sit = config.seat !== undefined && (id === 'jotaro' || id === 'doraemon')
+    ? config.seat - seatedPose(model, id, scale) * scale : undefined;
+  normalized.position.set(-center.x * scale, sit ?? elevation - box.min.y * scale, -center.z * scale);
+  if (config.seat !== undefined) elevation = config.seat - config.height * .44;
   heading.add(normalized);
   normalized.add(model);
   root.updateMatrixWorld(true);
 
-  const walk = (id === 'naruto' || id === 'gojo') && config.stride
+  const walk = config.stride
     ? walker(model, heading, id, config.stride) : undefined;
   const apple = id === 'ryuk' ? reviewApple() : undefined;
-  const gesture = apple ? ryukMotion(model, heading, apple) : id === 'doraemon' ? doraemonIdle(model) : undefined;
+  const gesture = apple ? ryukMotion(model, heading, apple) : id === 'doraemon' ? doraemonIdle(model) : id === 'jotaro' && living ? jotaroIdle(model) : undefined;
   if (apple && !gesture) disposeScene(apple);
 
   const coefficients = id === 'totoro' ? [1.52, 1.43] : id === 'ryuk' ? [.84, .82] : [.71, .58];
-  const contact = new THREE.Mesh(new THREE.PlaneGeometry(...coefficients), new THREE.MeshBasicMaterial({
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(coefficients[0] * config.height / 1.8, coefficients[1] * config.height / 1.8), new THREE.MeshBasicMaterial({
     map: shadow, transparent: true, opacity: .82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
   }));
   contact.rotation.x = -Math.PI / 2;
-  contact.position.y = .009;
+  contact.position.y = config.seat && id === 'doraemon' ? config.seat + .004 : .009;
   root.add(contact);
 
   const materials = new Set<THREE.Material>();
@@ -106,9 +111,16 @@ function stageModel(id: NpcId, asset: GLTF, city: CityData, shadow: THREE.Textur
     range: config.range ?? 44,
     leaveBy: config.leaveBy,
     apple: gesture ? apple : undefined,
-    place(clock: number) {
+    place(clock: number, lap: number) {
+      if (walk && config.crossing !== undefined && lap > 0) {
+        const step = crossingStep(clock, lap, config.crossing);
+        root.position.set(x + step.t * delta.x, config.ground, z + step.t * delta.y);
+        heading.rotation.y = facing + (step.reverse ? Math.PI : 0);
+        position.copy(root.position).addScaledVector(THREE.Object3D.DEFAULT_UP, midpoint);
+        return { stepping: step.motion, cycle: (step.distanceFactor * distance / config.stride!) % 1 };
+      }
       // Advance through forward walk, stationary turn, reverse walk, stationary turn.
-      const elapsed = (clock + (id === 'gojo' ? 1.12 : 0)) % (2 * (duration + turn));
+      const elapsed = (clock + (config.phase ?? (id === 'gojo' ? 1.12 : 0))) % (2 * (duration + turn));
       const outbound = elapsed < duration + turn;
       const leg = outbound ? elapsed : elapsed - duration - turn;
       const progress = Math.min(leg / (duration || 1), 1);
@@ -130,7 +142,7 @@ function stageModel(id: NpcId, asset: GLTF, city: CityData, shadow: THREE.Textur
   };
 }
 
-export async function loadReviewNpcs(city: CityData, signal: AbortSignal, compact: boolean) {
+export async function loadReviewNpcs(city: CityData, signal: AbortSignal, compact: boolean, living?: LivingAssets, lap = 0) {
   const response = await fetch(assetsOrigin + '/npc/index.json', { signal });
   if (!response.ok) return;
   const index: unknown = await response.json();
@@ -143,13 +155,15 @@ export async function loadReviewNpcs(city: CityData, signal: AbortSignal, compac
     const entries = [...index.models];
     while (entries.length && !signal.aborted) {
       const decoded = await Promise.allSettled(entries.splice(0, 3).map(async ({ id, path }) => {
-        const asset = await withReviewObjectURL(path, url => loader.loadAsync(url));
+        const replacement = id === 'sailor-moon' ? living?.get('haruka') : undefined;
+        const asset = replacement ?? await withReviewObjectURL(path, url => loader.loadAsync(url));
+        if (replacement) living!.delete('haruka');
         try {
           if (signal.aborted) {
             disposeScene(asset.scene);
             return;
           }
-          const actor = stageModel(id, asset, city, shadow);
+          const actor = stageModel(id, asset, city, shadow, living);
           root.add(actor.root);
           actors.push(actor);
         } catch (error) {
@@ -158,6 +172,13 @@ export async function loadReviewNpcs(city: CityData, signal: AbortSignal, compac
         }
       }));
       if (decoded.some(result => result.status === 'rejected')) throw new Error('A private NPC failed to decode');
+    }
+    if (living && !signal.aborted) for (const id of ['chainsaw', 'conan', 'yugi', 'ichigo', 'eva'] as const) {
+      const asset = living.get(id)!;
+      const actor = stageModel(id, asset, city, shadow, living);
+      living.delete(id);
+      root.add(actor.root);
+      actors.push(actor);
     }
     if (signal.aborted) {
       disposeScene(root, new Set([shadow]));
@@ -177,12 +198,12 @@ export async function loadReviewNpcs(city: CityData, signal: AbortSignal, compac
   return {
     root,
     update(camera: THREE.PerspectiveCamera, progress: number, exterior: number, clock: number) {
-      root.visible = progress >= .27 && exterior < 1;
+      root.visible = progress >= (living ? .21 : .27) && exterior < 1;
       if (!root.visible) return;
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const actor of actors) {
-        const { stepping, cycle } = actor.place(clock);
-        const range = Math.min(maxDistance, actor.range);
+        const { stepping, cycle } = actor.place(clock, lap);
+        const range = actor.id === 'eva' ? actor.range : Math.min(maxDistance, actor.range);
         const distance = actor.sphere.center.distanceTo(camera.position);
         const portraitExit = actor.leaveBy ? beat(progress, actor.leaveBy - .018, actor.leaveBy) : 0;
         actor.root.visible = distance < range && portraitExit < 1 && frustum.intersectsSphere(actor.sphere);

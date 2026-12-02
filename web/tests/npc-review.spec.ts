@@ -22,7 +22,7 @@ test('private actors load once, move only on their walks and restore with the ci
     if (response.url().includes(':3310/npc/') && response.ok()) requests.push(new URL(response.url()).pathname);
   });
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/?day3debug=1');
+  await page.goto('/?day3debug=1&living=off');
   await expect(page.locator('[data-cinematic-state]')).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 75_000 });
   expect(requests).toEqual([]);
   await seek(page, .392);
@@ -67,7 +67,7 @@ test('an incomplete NPC pack keeps the cinematic available', async ({ page }) =>
   }));
   const modelRequests: string[] = [];
   page.on('request', request => { if (request.url().includes('/npc/') && request.url().endsWith('.glb')) modelRequests.push(request.url()); });
-  await page.goto('/?day3debug=1');
+  await page.goto('/?day3debug=1&living=off');
   await expect(page.locator('[data-cinematic-state]')).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 75_000 });
   const requested = page.waitForResponse('**/npc/index.json');
   await seek(page, .53);

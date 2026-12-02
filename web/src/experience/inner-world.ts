@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { beat, mix, seeded, spiral, spiralPoint, type MindFrame } from './cinematic';
 import { actorMesh, previewActor } from './review-actors';
 import type { Vec3 } from './timeline';
+import { brainSurfacePercentiles, neuralGraph } from './brain-neurons';
 
 const ball = new THREE.SphereGeometry(1, 20, 14);
 const box = new THREE.BoxGeometry(1, 1, 1);
@@ -51,11 +52,16 @@ function previewBrain() {
 
 // A replacement brain is an owned, metre-scale model in head-local space.
 // The reveal uses that space even when imported submeshes have transforms.
-function makeBrain(model: THREE.Object3D = previewBrain()) {
+function makeBrain(source?: THREE.Object3D) {
+  const model = source ?? previewBrain();
   const group = new THREE.Group();
   const stage = { value: 0 };
+  const threshold = { value: 0 };
   group.add(model);
   model.updateWorldMatrix(true, true);
+  const anatomy = Boolean(source);
+  const graph = neuralGraph(model, anatomy);
+  const surfaceCut = anatomy ? brainSurfacePercentiles(model) : undefined;
   model.traverse(mesh => {
     if (!(mesh instanceof THREE.Mesh)) return;
     const toHead = mesh.matrixWorld.clone();
@@ -63,70 +69,101 @@ function makeBrain(model: THREE.Object3D = previewBrain()) {
       const mat = source.clone();
       mat.onBeforeCompile = shader => {
         shader.uniforms.stage = stage;
+        shader.uniforms.threshold = threshold;
         shader.uniforms.toHead = { value: toHead };
         shader.vertexShader = shader.vertexShader.replace('#include <common>',
           '#include <common>\nvarying vec3 vBrain;\nuniform mat4 toHead;').replace('#include <project_vertex>',
           '#include <project_vertex>\nvBrain = (toHead * vec4(transformed, 1.)).xyz;');
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
-          '#include <common>\nvarying vec3 vBrain;\nuniform float stage;')
+          '#include <common>\nvarying vec3 vBrain;\nuniform float stage, threshold;')
           .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
             float edge = -.078 + stage * .156;
             float pixel = fract(sin(dot(floor(gl_FragCoord.xy), vec2(41.73, 71.39))) * 43758.54);
-            float coverage = 1. - smoothstep(edge - .004, edge + .011, vBrain.x);
+            float coverage = ${anatomy ? `
+              1. - smoothstep(threshold - .023, threshold + .023,
+                .63 * clamp(length(vBrain / vec3(.063,.069,.08)), 0., 1.) + .37 * ((vBrain.x+.068)/.136))
+            ` : '1. - smoothstep(edge - .004, edge + .011, vBrain.x)'};
             if (stage <= 0. || (stage < 1. && pixel > coverage)) discard;`);
       };
-      mat.customProgramCacheKey = () => 'day3-directional-brain';
+      mat.customProgramCacheKey = () => anatomy ? 'day51b-outward-brain' : 'day3-directional-brain';
       return mat;
     };
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(prepare) : prepare(mesh.material);
   });
-  const positions: number[] = [], segments: number[] = [];
-  for (let i = 0; i < 195; i++) {
-    const angle = seeded(i + 124) * Math.PI * 2;
-    const height = seeded(i + 79) * 2 - 1;
-    const radial = Math.sqrt(1 - height ** 2) * (.8 + seeded(i + 913) * .34);
-    positions.push(Math.cos(angle) * radial * .067, height * .054, Math.sin(angle) * radial * .079);
-  }
+  const { positions, segments, phases } = graph;
+  // Use node ranks so the shader's radial sweep follows the timeline percentages.
+  const signalRanks: number[] = [];
   for (let i = 0; i < positions.length; i += 3) {
-    let nearest = -1, distance = Infinity;
-    for (let j = 0; j < positions.length; j += 3) {
-      if (i === j) continue;
-      const d = (positions[i] - positions[j]) ** 2 + (positions[i + 1] - positions[j + 1]) ** 2 +
-        (positions[i + 2] - positions[j + 2]) ** 2;
-      if (d < distance) { nearest = j; distance = d; }
+    const [x, y, z] = positions.slice(i, i + 3);
+    signalRanks.push(.65 * Math.hypot(x, y, z) / .088 + .35 * ((x + .068) / .136));
+  }
+  signalRanks.sort((a, b) => a - b);
+  if (signalRanks.length) {
+    signalRanks.unshift(signalRanks[0] - .04);
+    signalRanks.push(signalRanks[signalRanks.length - 1] + .04);
+  }
+  if (!anatomy) {
+    for (let i = 0; i < 195; i++) {
+      const theta = seeded(i + 124) * Math.PI * 2, height = seeded(i + 79) * 2 - 1;
+      const radial = Math.sqrt(1 - height ** 2) * (.8 + seeded(i + 913) * .34);
+      positions.push(Math.cos(theta) * radial * .067, height * .054, Math.sin(theta) * radial * .079);
     }
-    segments.push(...positions.slice(i, i + 3), ...positions.slice(nearest, nearest + 3));
+    for (let i = 0; i < positions.length; i += 3) {
+      let nearest = 0, distance = Infinity;
+      for (let j = 0; j < positions.length; j += 3) {
+        if (i === j) continue;
+        const d = (positions[i] - positions[j]) ** 2 + (positions[i + 1] - positions[j + 1]) ** 2 +
+          (positions[i + 2] - positions[j + 2]) ** 2;
+        if (d < distance) { nearest = j; distance = d; }
+      }
+      segments.push(...positions.slice(i, i + 3), ...positions.slice(nearest, nearest + 3));
+      phases.push(seeded(i + 12), seeded(i + 12) + .25);
+    }
   }
   const signal = { value: 0 };
   const alpha = { value: 0 };
+  const pulseClock = { value: 0 };
   function neuralMaterial(points: boolean) {
     return new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { signal, alpha },
+      uniforms: { signal, alpha, pulseClock },
       vertexShader: `
-        varying float x;
+        varying vec3 vNerve;
+        varying float vPhase;
+        attribute float phase;
         void main() {
-          x = position.x;
+          vNerve = position;
+          vPhase = phase;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-          gl_PointSize = 3.;
+          gl_PointSize = ${anatomy ? '6.2' : '3.'};
         }`,
       fragmentShader: `
-        varying float x;
-        uniform float signal, alpha;
+        varying vec3 vNerve;
+        varying float vPhase;
+        uniform float signal, alpha, pulseClock;
         void main() {
-          float visible = smoothstep(-.009, .019, (-.087 + .182 * signal) - x);
-          ${points ? 'if (length(gl_PointCoord - .5) > .5) discard;' : ''}
-          gl_FragColor = vec4(.98,.68,.67,visible * alpha * ${points ? '.95' : '.56'});
+          float edge = ${anatomy ? '(.65 * length(vNerve)/.088 + .35 * ((vNerve.x+.068)/.136))' : '((vNerve.x + .087)/.182)'};
+          float visible = ${anatomy ? 'smoothstep(-.04, .04, signal - edge)' : 'smoothstep(-.08, .16, signal - edge)'};
+          float pulse = pow(.5 + .5 * sin(vPhase*14. - pulseClock*2.4), 4.);
+          float falloff = ${points ? '1. - smoothstep(.22, .5, length(gl_PointCoord - .5))' : '.91'};
+          gl_FragColor = vec4(mix(vec3(.53,.16,.27), vec3(1.,.84,.71), pulse),
+            visible * alpha * falloff * (.72 + pulse * .28));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
   }
   const points = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  points.setAttribute('phase', new THREE.Float32BufferAttribute(positions.filter((_, i) => i % 3 === 0).map((_, i) => seeded(i * 7)), 1));
   const lines = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(segments, 3));
-  group.add(new THREE.Points(points, neuralMaterial(true)), new THREE.LineSegments(lines, neuralMaterial(false)));
+  lines.setAttribute('phase', new THREE.Float32BufferAttribute(phases, 1));
+  const sparks = new THREE.Points(points, neuralMaterial(true));
+  const branches = new THREE.LineSegments(lines, neuralMaterial(false));
+  sparks.renderOrder = 3;
+  branches.renderOrder = 2;
+  group.add(sparks, branches);
   const field: number[] = [];
-  for (let strand = 0; strand < 24; strand++) {
+  for (let strand = 0; !anatomy && strand < 24; strand++) {
     const radius = .095 + seeded(strand + 831) * .22;
     const inclination = (seeded(strand + 14) - .5) * 2.7;
     const start = seeded(strand + 81) * Math.PI * 2;
@@ -145,14 +182,22 @@ function makeBrain(model: THREE.Object3D = previewBrain()) {
   group.add(filaments);
 
   function update(frame: MindFrame, seconds: number) {
-    group.visible = frame.brain > 0;
+    group.visible = frame.brain > 0 || frame.neural > 0;
     group.scale.setScalar(frame.brainScale);
     stage.value = frame.brain;
-    signal.value = frame.neural;
-    alpha.value = frame.neural * mix(.70, .34, frame.reveal) * (.87 + .13 * Math.sin(seconds * 1.6));
+    threshold.value = surfaceCut?.(frame.brain) ?? frame.brain;
+    const rank = frame.neural * (signalRanks.length - 1);
+    const lower = Math.floor(rank);
+    signal.value = signalRanks.length
+      ? mix(signalRanks[lower], signalRanks[Math.min(lower + 1, signalRanks.length - 1)], rank - lower)
+      : frame.neural;
+    pulseClock.value = seconds;
+    alpha.value = anatomy
+      ? beat(frame.neural, 0, .20) * (1 - beat(frame.brain, .74, 1))
+      : frame.neural * mix(.70, .34, frame.reveal);
     filaments.material.opacity = .20 * frame.neural * (1 - frame.reveal);
   }
-  return { group, update };
+  return { group, update, neurons: positions.length / 3 };
 }
 
 function makeRibbon() {
@@ -361,5 +406,5 @@ export function makeInnerWorld(origin: THREE.Vector3, yaw: number, assets: MindA
       if (figure.group.visible) figure.update(seconds, i === activeRole);
     }
   }
-  return { world, anchors: miniatures.map(figure => figure.group), brain: brain.group, update };
+  return { world, anchors: miniatures.map(figure => figure.group), brain: brain.group, neurons: brain.neurons, update };
 }

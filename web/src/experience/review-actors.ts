@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { beat, lerp3, seeded, type CityData, type MindFrame } from './cinematic';
 import { dissolveMaterial, previewDust } from './scene-particles';
+import { companionOffset, companionStride, livingCompanion, livingPerformer, personalStride } from './living-performer';
 
 type Outfit = { top: number; trousers: number; skin?: number; hair?: number; shoes?: number; main?: boolean; jersey?: boolean };
 type Limb = { upper: THREE.Group; lower: THREE.Group };
@@ -189,6 +190,8 @@ function bindRig(slot: RigSlot) {
 export function createCityActors(city: CityData, rigs: {
   main?: RigSlot & { headMesh: string };
   pedestrians?: (RigSlot | undefined)[];
+  personal?: GLTF;
+  pikachu?: GLTF;
 } = {}) {
   const root = new THREE.Group();
   const main = previewActor({ top: 0x182d49, trousers: 0x92b4cf, main: true, shoes: 0xf6f4ed });
@@ -205,6 +208,13 @@ export function createCityActors(city: CityData, rigs: {
     throw new Error('The portrait rig requires a named, independently dissolvable head mesh.');
   }
   if (rig) main.root.add(rig.pivot);
+  if (rigs.personal) main.root.scale.y = 1;
+  const equipped = rigs.personal ? livingPerformer(rigs.personal, main.root) : undefined;
+  const companion = rigs.pikachu ? livingCompanion(rigs.pikachu, main.root) : undefined;
+  let visibleAvatarMeshes = 0;
+  equipped?.root.traverse(node => {
+    if (node instanceof THREE.Mesh) node.onAfterRender = () => { visibleAvatarMeshes++; };
+  });
   const processed = new Set<THREE.Material>();
   function prepare(model: THREE.Object3D, dissolve: { value: number }) {
     model.traverse(object => {
@@ -227,12 +237,37 @@ export function createCityActors(city: CityData, rigs: {
     prepare(faceMesh, face);
     prepare(rig.pivot, body);
   }
-  const headDust = previewDust(faceMesh ?? main.head, 28, 0xffd5cc);
-  const bodyDust = previewDust(rig?.pivot ?? main.body, 30, 0x9fb7ce);
-  const headGroup = faceMesh ?? main.head;
+  if (equipped?.face) prepare(equipped.face, face);
+  if (equipped?.hair) prepare(equipped.hair, hair);
+  if (equipped) prepare(equipped.root, body);
+  if (companion) prepare(companion.root, npc);
+  if (equipped) {
+    const texture = new THREE.CanvasTexture(document.createElement('canvas'));
+    texture.image.width = texture.image.height = 32;
+    const canvas = texture.image.getContext('2d')!;
+    const soft = canvas.createRadialGradient(16, 16, 3, 16, 16, 16);
+    soft.addColorStop(0, '#30282088');
+    soft.addColorStop(1, '#30282000');
+    canvas.fillStyle = soft;
+    canvas.fillRect(0, 0, 32, 32);
+    for (const [x, z, width, depth] of [[0, 0, .78, .64], [companionOffset[0], companionOffset[2], .51, .54]]) {
+      if (x && !companion) continue;
+      const contact = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshBasicMaterial({
+        map: texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
+      }));
+      contact.rotation.x = -Math.PI / 2;
+      contact.position.set(x, .002, z);
+      main.root.add(contact);
+      prepare(contact, body);
+    }
+  }
+  const headGroup = equipped?.face ?? faceMesh ?? main.head;
+  const bodyGroup = equipped?.root ?? rig?.pivot ?? main.body;
+  const headDust = previewDust(headGroup, 38, 0xffd5cc);
+  const bodyDust = previewDust(bodyGroup, 32, 0x9fb7ce);
   headGroup.add(headDust.points);
-  (rig?.pivot ?? main.body).add(bodyDust.points);
-  if (rig) main.head.visible = main.body.visible = false;
+  bodyGroup.add(bodyDust.points);
+  if (rig || equipped) main.head.visible = main.body.visible = false;
   const extras = city.people.map((person, i) => {
     const actor = previewActor({ top: new THREE.Color(...person.color).getHex(),
       trousers: [0x393948, 0x4b546b, 0x575462][i % 3], hair: [0x21191e, 0x412e37, 0x35293b][i % 3] });
@@ -250,6 +285,7 @@ export function createCityActors(city: CityData, rigs: {
 
   let backgroundVisible = true;
   function update(time: number, progress: number, frame: MindFrame, seconds: number) {
+    visibleAvatarMeshes = 0;
     root.visible = progress >= .17 && frame.exterior < 1;
     face.value = frame.face;
     hair.value = frame.hair;
@@ -259,11 +295,17 @@ export function createCityActors(city: CityData, rigs: {
     const walk = beat(time, city.walkStart, city.walkEnd);
     const effort = beat(walk, 0, .16) * (1 - beat(walk, .81, 1));
     main.root.position.set(...lerp3(from, to, walk));
-    main.root.position.y += .055;
+    main.root.position.y += .058;
     main.root.rotation.y = yaw;
     const stride = walk * Math.hypot(to[0] - from[0], to[2] - from[2]) * (2 * Math.PI / .95);
     main.pose(stride, effort, progress > .68 ? 0 : seconds);
     rig?.update(stride, effort, seconds);
+    const distance = walk * Math.hypot(to[0] - from[0], to[2] - from[2]);
+    equipped?.motion?.(distance / personalStride % 1, effort, progress > .68 ? 0 : seconds);
+    if (companion) {
+      companion.root.visible = progress >= .38 && frame.exterior < 1;
+      companion.motion?.(distance / companionStride % 1, effort, seconds);
+    }
     headDust.update(beat(progress, .701, .770));
     bodyDust.update(body.value);
 
@@ -284,7 +326,11 @@ export function createCityActors(city: CityData, rigs: {
     backgroundVisible = false;
     extras.forEach(({ actor }) => { actor.root.visible = false; });
   }
-  return { root, yaw, update, hideBackground, dispose: () => {
+  return { root, yaw, update, hideBackground,
+    performer: equipped ? 'supplied' : 'preview',
+    companion: companion?.root,
+    avatarRendered: () => visibleAvatarMeshes > 0,
+    dispose: () => {
     rig?.dispose();
     extras.forEach(extra => extra.rig?.dispose());
   } };

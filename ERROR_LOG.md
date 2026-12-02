@@ -39,3 +39,11 @@ Cross-world destinations previously offered a spiral return only when their slug
 Gojo's source export uses zero RGB on skin and uniform materials. Individual colours and compatible materials were applied to the derivative. The supplied Sailor Moon file actually identifies Haruka Tenou. Its colours were restored by converting its archived material extension. Goku, Doraemon and Jotaro had strided animation accessors that were repaired by repacking.
 
 The first approved-camera inspection showed Jotaro and All Might outside the useful view and distorted sleeve weights in Naruto's first walk. Repositioning and a corrected arm weight band addressed those issues. Ryuk's perch was moved after inspecting canopy and avatar occlusion. A missing or rejected local pack now leaves the baseline city review available.
+
+## Day 5.1B review findings
+
+- A shared pole material initially received two shader patches. The supplied perch now belongs exclusively to the scenery group.
+- The early portrait derivative had visible projected texture seams. The owner supplied Hachiman with a sculpted head, which is now the source for the rigged performer.
+- Source formats and look remain subject to owner review. See [the review record](docs/testing/DAY5_1B_REVIEW.md) for evidence and remaining visual limitations.
+
+- Early per-object fades made the red vending machine, Naruto and Chainsaw Man disappear on approach. The living preview now uses the shared exterior dissolve for all three. The red machine has a small foreground offset for the head shot. Chainsaw Man uses a clear sidewalk route verified against the camera path.

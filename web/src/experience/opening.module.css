@@ -112,3 +112,7 @@
 }
 
 .enhanced .caption { opacity: var(--portrait-ink, 1); }
+
+.stage[data-camera-cursor='hidden'] { cursor: none; }
+.stage[data-camera-cursor='hidden'] :is(a, button, summary, [role='link'], [role='button']) { cursor: pointer; }
+.stage[data-camera-cursor='hidden'] :is(input, select, textarea, label, [data-role-preview]) { cursor: auto; }

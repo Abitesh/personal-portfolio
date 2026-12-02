@@ -95,25 +95,34 @@ export const mindTiming = {
   approachEnd: .766,
   revealStart: .772,
   revealEnd: hubOrbitStart,
-  hubBrainScale: 12.4,
+  hubBrainScale: 12.4 * 1.10,
+  // Side-profile head depth is about .247 m. Keep the supplied brain at 90% of it.
+  anatomicalBrainScale: .222 / .151,
+  formationStart: .701,
+  faceComplete: .751,
+  exteriorComplete: .773,
   brainDistance: .237,
   compactBrainDistance: .279,
 } as const;
 
-export function mindFrame(progress: number) {
+export function mindFrame(progress: number, anatomicalScale = 1) {
   const reveal = beat(progress, mindTiming.revealStart, mindTiming.revealEnd);
+  const face = beat(progress, mindTiming.formationStart, mindTiming.faceComplete);
+  const neural = between(face, .25, 1);
+  const surface = .30 * beat(neural, .60, .90) + .45 * beat(neural, .90, 1);
+  const remaining = beat(progress, mindTiming.faceComplete, mindTiming.exteriorComplete);
   return {
     title: 1 - beat(progress, .649, .689),
-    face: beat(progress, .701, .751),
-    hair: beat(progress, .704, .752),
-    brain: beat(progress, .705, .773),
-    neural: beat(progress, .702, .751),
+    face,
+    hair: face * (.88 + .12 * face),
+    brain: surface + .25 * remaining,
+    neural,
     body: beat(progress, .720, .771),
-    exterior: beat(progress, .722, .773),
+    exterior: beat(progress, .722, mindTiming.exteriorComplete),
     sky: beat(progress, .723, .773),
     ribbon: beat(progress, .792, .852),
     reveal,
-    brainScale: mix(1, mindTiming.hubBrainScale, reveal),
+    brainScale: mix(anatomicalScale, mindTiming.hubBrainScale, reveal),
   };
 }
 

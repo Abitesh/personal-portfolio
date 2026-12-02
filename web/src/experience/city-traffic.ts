@@ -37,7 +37,7 @@ export function makeTraffic(data: CityData, createTaxi: () => THREE.Group) {
       for (const side of [-1.02, 1.02]) {
         const x = p.x + along * heading.x + side * heading.z, z = p.z + along * heading.z - side * heading.x;
         if (!onRoad(x, z) || occupancies.some(obstacle => Math.hypot(x - obstacle.point.x, z - obstacle.point.z) < obstacle.radius)) {
-          return { root, update: () => {}, count: 0 };
+          return { root, update: () => {}, count: 0, lapSeconds: 0 };
         }
       }
     }
@@ -61,7 +61,7 @@ export function makeTraffic(data: CityData, createTaxi: () => THREE.Group) {
     return { car, wheels };
   });
 
-  function update(seconds: number) {
+  function update(seconds: number, camera?: THREE.Camera) {
     for (const [i, { car, wheels }] of taxis.entries()) {
       // The high-offset lane is the left lane in the direction of travel.
       const elapsed = seconds * 6.1 / length + .16 + i * .5;
@@ -69,11 +69,14 @@ export function makeTraffic(data: CityData, createTaxi: () => THREE.Group) {
       const fraction = phase + .046 * (Math.sin(4 * Math.PI * (phase - .19)) + Math.sin(4 * Math.PI * .19));
       const t = 1 - fraction;
       car.position.copy(path.getPoint(t));
+      // The cinematic cuts across one lane. Omit a taxi within its near-camera envelope
+      // so a passing vehicle cannot fill the frame with its interior.
+      car.visible = !camera || car.position.distanceToSquared(camera.position) > 3.7 ** 2;
       const heading = path.getTangent(t);
       car.rotation.y = Math.atan2(-heading.x, -heading.z);
       const rotation = ((Math.floor(elapsed) + fraction) * length / (.305 * car.scale.y)) % (Math.PI * 2);
       for (const wheel of wheels) wheel.rotation.x = rotation;
     }
   }
-  return { root, update, count: taxis.length, positions: () => taxis.map(({ car }) => car.position.toArray()) };
+  return { root, update, count: taxis.length, lapSeconds: length / 6.1, positions: () => taxis.map(({ car }) => car.position.toArray()) };
 }

@@ -46,6 +46,35 @@ test('mind states overlap, reverse and retain the brain in the hub', async () =>
     assert.ok(value > 0 && value < 1);
   }
   assert.equal(overlap.brainScale, 1);
+  function atFace(amount) {
+    let low = mindTiming.formationStart;
+    let high = mindTiming.faceComplete;
+    for (let i = 0; i < 42; i++) {
+      const mid = (low + high) / 2;
+      if (mindFrame(mid).face < amount) low = mid;
+      else high = mid;
+    }
+    return mindFrame(high, mindTiming.anatomicalBrainScale);
+  }
+  const onset = atFace(.25);
+  assert.ok(onset.neural < 1e-10);
+  assert.equal(onset.brain, 0);
+  assert.ok(atFace(.30).neural > 0);
+  const outerStart = atFace(.25 + .75 * .60);
+  assert.ok(Math.abs(outerStart.neural - .60) < 1e-10);
+  assert.ok(outerStart.brain < 1e-10);
+  assert.ok(atFace(.75).brain > 0);
+  const outerThird = atFace(.25 + .75 * .90);
+  assert.ok(Math.abs(outerThird.neural - .90) < 1e-10);
+  assert.ok(Math.abs(outerThird.brain - .30) < 1e-10);
+  assert.ok(Math.abs(outerThird.brainScale * .151 - .222) < 1e-10);
+  const faceGone = mindFrame(mindTiming.faceComplete);
+  assert.equal(faceGone.face, 1);
+  assert.equal(faceGone.hair, 1);
+  assert.equal(faceGone.brain, .75);
+  assert.equal(faceGone.brainScale, 1);
+  assert.equal(mindTiming.hubBrainScale, 12.4 * 1.10);
+
   const formed = mindFrame(.773);
   assert.equal(formed.brain, 1);
   assert.equal(formed.exterior, 1);
@@ -57,6 +86,7 @@ test('mind states overlap, reverse and retain the brain in the hub', async () =>
   assert.equal(hub.brainScale, mindTiming.hubBrainScale);
   assert.ok(.10 * hub.brainScale < spiral.radius - spiral.width / 2);
   const phases = Array.from({ length: 101 }, (_, index) => .65 + .35 * index / 100);
-  const forward = phases.map(mindFrame);
-  assert.deepEqual(phases.reverse().map(mindFrame), forward.reverse());
+  const sample = progress => mindFrame(progress, mindTiming.anatomicalBrainScale);
+  const forward = phases.map(sample);
+  assert.deepEqual(phases.reverse().map(sample), forward.reverse());
 });

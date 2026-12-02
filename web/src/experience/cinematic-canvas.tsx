@@ -7,6 +7,10 @@ import { loadDetailedEnvironment } from './detailed-environment';
 import { createCityActors } from './review-actors';
 import type { loadReviewNpcs } from './review-npcs';
 import { makeInnerWorld } from './inner-world';
+import { loadLivingAssets } from './living-assets';
+import { livingBrain } from './living-performer';
+import { buildLivingScenery } from './living-scenery';
+import { cameraPointer } from './camera-pointer';
 import { cityParticles, dissolveMaterial, sampleTriangles } from './scene-particles';
 import { disposeScene } from './scene-resources';
 import type { Vec3 } from './timeline';
@@ -88,12 +92,15 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
     const targetRatio = renderer.getPixelRatio();
     const query = new URLSearchParams(location.search);
     const diagnostics = query.has('day3debug');
+    const pointer = cameraPointer(element.parentElement!, signal);
+    let elapsed = 0;
     const reviewNpcs = query.get('day3npc') !== 'off';
     let draw: (() => void) | undefined;
     const animated = (now: number) => {
+      elapsed = last ? Math.min(.05, (now - last) / 1000) : 0;
       if (last) {
         const delta = now - last;
-        clock += Math.min(.05, delta / 1000);
+        clock += elapsed;
         frameTotal += delta;
         frames++;
         if (frames === 100) {
@@ -132,8 +139,22 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
     resize();
 
     async function load() {
-      const city = await loadDetailedEnvironment(renderer, compact ? 'compact' : 'full', signal);
-      if (signal.aborted) { city.dispose(); return; }
+      const livingJob = query.get('living') === 'off' ? Promise.resolve(undefined) : loadLivingAssets(signal).catch(error => {
+        if (!signal.aborted) console.warn('Living city preview could not load.', error);
+        return undefined;
+      });
+      const city = await loadDetailedEnvironment(renderer, compact ? 'compact' : 'full', signal, livingJob).catch(async error => {
+        const unused = await livingJob;
+        if (unused) for (const asset of unused.values()) disposeScene(asset.scene);
+        throw error;
+      });
+      const living = await livingJob;
+      if (signal.aborted) {
+        city.dispose();
+        if (living) for (const asset of living.values()) disposeScene(asset.scene);
+        return;
+      }
+      if (living) pointer.enable();
       scene.add(city.root, ...city.lights);
       const fog = new THREE.FogExp2(city.daytime, .00108);
       scene.fog = fog;
@@ -141,7 +162,15 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       scene.environmentIntensity = 1;
       const sky = skyDome(city.hdr);
       scene.add(sky.mesh);
-      const actors = createCityActors(city.data);
+      const actors = createCityActors(city.data, { personal: living?.get('personal'), pikachu: living?.get('pikachu') });
+      // Include the source graph in the shared resource scope, even for meshes stripped from fitted instances.
+      const prototypes = new THREE.Group();
+      prototypes.visible = false;
+      scene.add(prototypes);
+      const stagedNpcIds = new Set(['haruka', 'chainsaw', 'conan', 'yugi', 'ichigo', 'eva']);
+      if (living) for (const [id, asset] of living) {
+        if (!stagedNpcIds.has(id)) prototypes.add(asset.scene);
+      }
       scene.add(actors.root);
       let npcs: Awaited<ReturnType<typeof loadReviewNpcs>>;
       let npcRequested = false;
@@ -149,7 +178,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         try {
           const { loadReviewNpcs: load } = await import('./review-npcs');
           if (signal.aborted) return;
-          npcs = await load(city.data, signal, compact);
+          npcs = await load(city.data, signal, compact, living, city.traffic.lapSeconds);
           if (signal.aborted) { npcs?.dispose(); return; }
           if (npcs) {
             actors.hideBackground();
@@ -194,7 +223,17 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       const end = city.data.keys[city.data.keys.length - 1];
       const origin = new THREE.Vector3(...city.data.walk[1]);
       origin.y = end.target[1];
-      const mind = makeInnerWorld(origin, actors.yaw);
+      const brain = living?.get('brain');
+      const originalBrainMaterials = new Set<THREE.Material>();
+      brain?.scene.traverse(node => {
+        if (node instanceof THREE.Mesh) {
+          for (const material of Array.isArray(node.material) ? node.material : [node.material]) originalBrainMaterials.add(material);
+        }
+      });
+      const mind = makeInnerWorld(origin, actors.yaw, { brain: brain ? livingBrain(brain) : undefined });
+      const scenery = living && buildLivingScenery(city.data, living, compact, build, dissolve);
+      if (scenery) scene.add(scenery.root);
+      for (const material of originalBrainMaterials) material.dispose();
       scene.add(mind.world);
       mind.world.updateMatrixWorld(true);
       const projected = new THREE.Vector3(), position = new THREE.Vector3(), aim = new THREE.Vector3();
@@ -207,16 +246,20 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       const hubRadius = compact ? 7.7 : 6.55;
       const brainAim = toWorld(0, .003, 0);
       let lastFov = 60;
+      const eyeOffset = new THREE.Vector3();
 
       release = () => {
         npcs?.dispose();
+        scenery?.dispose();
+        if (living) for (const asset of living.values()) prototypes.add(asset.scene);
         actors.dispose();
         city.root.removeFromParent();
         city.dispose();
         disposeScene(scene);
       };
 
-      function setCamera(p: number, cityFrame: ReturnType<typeof approvedCamera>, reveal: number) {
+      function setCamera(p: number, cityFrame: ReturnType<typeof approvedCamera>, reveal: number,
+        parallax: ReturnType<ReturnType<typeof cameraPointer>['frame']>) {
         let fov = cityFrame.fov;
         // Tighten the depth range high above the city. A 5 cm near plane
         // cannot distinguish centimetre-separated surfaces at aerial distances.
@@ -224,6 +267,11 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         if (p <= portrait) {
           position.set(...cityFrame.position);
           aim.set(...cityFrame.target);
+          if (living) {
+            const crosswalk = beat(p, .456, .474) * (1 - beat(p, .484, .509));
+            aim.y += .46 * crosswalk;
+            fov += 5.5 * crosswalk;
+          }
         } else if (p < mindTiming.approachStart) {
           const t = beat(p, mindTiming.profileStart, mindTiming.approachStart);
           const theta = rightAngle * t;
@@ -248,6 +296,14 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         }
         camera.position.copy(position);
         camera.lookAt(aim);
+        if (parallax.yaw || parallax.pitch) {
+          const radians = Math.PI / 180;
+          const metres = p < .35 ? .115 : p < .62 ? .026 : .018 + .037 * reveal;
+          eyeOffset.set(parallax.yaw * metres, parallax.pitch * metres, 0).applyQuaternion(camera.quaternion);
+          camera.position.add(eyeOffset);
+          camera.rotateY(-parallax.yaw * radians);
+          camera.rotateX(parallax.pitch * radians);
+        }
         if (lastFov !== fov || camera.near !== near) {
           camera.fov = fov;
           camera.near = near;
@@ -280,8 +336,9 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         const p = progress.current;
         const time = cityTime(p);
         const frame = approvedCamera(city.data.keys, time);
-        const transition = mindFrame(p);
-        setCamera(p, frame, transition.reveal);
+        const transition = mindFrame(p, brain ? mindTiming.anatomicalBrainScale : 1);
+        const parallax = pointer.frame(p, performance.now(), elapsed, selected.current >= 0);
+        setCamera(p, frame, transition.reveal, parallax);
         const target = [aim.x, aim.y, aim.z] as Vec3;
         build.value = beat(p, .005, .11);
         dissolve.value = transition.exterior;
@@ -294,6 +351,10 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         structure.material.opacity = .42 * beat(p, .01, .051) * (1 - beat(p, .07, .111));
         city.root.visible = transition.exterior < 1;
         city.update(camera, target, p, time, clock);
+        if (scenery) {
+          scenery.root.visible = city.root.visible;
+          if (scenery.root.visible) scenery.update(p, clock);
+        }
         actors.update(time, p, transition, clock);
         if (reviewNpcs && !npcRequested && p >= .27 && p < .78) {
           npcRequested = true;
@@ -313,10 +374,20 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
             Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1;
           Object.assign(window, { __day3Stats: { progress: p, calls: renderer.info.render.calls,
             triangles: renderer.info.render.triangles, npcs: npcs?.diagnostics(camera), buildings: city.districts.buildings,
-            mind: transition, brainVisible: mind.brain.visible && brainInView,
+            mind: transition, neurons: mind.neurons, performer: actors.performer,
+            avatarRendered: actors.avatarRendered(),
+            pikachu: actors.companion?.getWorldPosition(new THREE.Vector3()).project(camera).toArray(),
+            scenery: scenery?.diagnostics(camera), clock, origin: origin.toArray(),
+            camera: camera.position.toArray(), parallax, memory: { ...renderer.info.memory },
+            mindCenter: projected.toArray(), brainVisible: mind.brain.visible && brainInView,
             cameraDistance: camera.position.distanceTo(origin), movingVehicles: city.traffic.count, traffic: city.traffic.positions?.(), dpr: renderer.getPixelRatio() } });
         }
       };
+      if (living && reviewNpcs) {
+        npcRequested = true;
+        await loadNpcs();
+        if (signal.aborted) return;
+      }
       draw();
       onReady();
       started = true;

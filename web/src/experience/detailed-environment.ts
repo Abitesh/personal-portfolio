@@ -8,6 +8,9 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { assetsOrigin, beat, seeded, type CityData } from './cinematic';
 import { architecturalFacade, buildDistricts, cityTexture } from './city-districts';
 import { buildStreetDetail } from './city-street-detail';
+import { inReplacedMass, secondaryParking } from './living-layout';
+import { crossingTrafficClock } from './living-crossings';
+import type { LivingAssets } from './living-assets';
 import { makeTraffic } from './city-traffic';
 import { reviewAsset, withReviewObjectURL } from './review-asset-cache';
 import { streetCoordinates } from './city-streets';
@@ -138,7 +141,8 @@ function scenePayload() {
   return payload;
 }
 
-export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, quality: Quality, signal: AbortSignal) {
+export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, quality: Quality, signal: AbortSignal,
+  livingJob?: Promise<LivingAssets | undefined>) {
   const data = await scenePayload();
   signal.throwIfAborted();
   if (data.keys.length !== 16 || data.trees.length !== 15 || data.cars.length !== 6) {
@@ -204,12 +208,14 @@ export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, qua
       const result = await gltf.parseAsync(buffer, assetsOrigin + '/assets/');
       models.set(id, result.scene);
     }));
-    const [hdrResult, materialResult, modelResult] = await Promise.allSettled([
-      hdrJob, complete([readMaps('asphalt', grain), readMaps('pavement'), readMaps('grass')]), modelsJob,
+    const [hdrResult, materialResult, modelResult, livingResult] = await Promise.allSettled([
+      hdrJob, complete([readMaps('asphalt', grain), readMaps('pavement'), readMaps('grass')]), modelsJob, livingJob,
     ] as const);
     if (hdrResult.status === 'rejected') throw hdrResult.reason;
     if (materialResult.status === 'rejected') throw materialResult.reason;
     if (modelResult.status === 'rejected') throw modelResult.reason;
+    const living = livingResult.status === 'fulfilled' && livingResult.value;
+    if (living) daytime.set('#bdcad2');
     const hdr = hdrResult.value;
     const groundMaps = materialResult.value;
     signal.throwIfAborted();
@@ -237,16 +243,21 @@ export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, qua
     data.grass.forEach(points => root.add(quad(points, grass)));
 
     const facades = [0, 1, 2, 3].map(architecturalFacade);
-    const districts = buildDistricts(data, compact, facades);
-    const street = buildStreetDetail(data, compact);
+    const districts = buildDistricts(data, compact, facades, !!living);
+    const street = buildStreetDetail(data, compact, !!living);
     root.add(districts.root, street.root);
 
-    // Subdivide by material without changing a single PLATEAU vertex.
+    // Keep the surveyed vertices and skip the single replaced tower footprint.
+    const { local, at, yaw } = streetCoordinates(data);
     const walls = facades.map(() => ({ v: [] as number[], n: [] as number[] }));
     const roof = { v: [] as number[], n: [] as number[] };
     for (let i = 0; i < data.vertices.length; i += 9) {
       const x = data.vertices[i];
       const z = data.vertices[i + 2];
+      if (living) {
+        const [s, o] = local(x, z);
+        if (inReplacedMass(s, o, data.vertices[i + 1], i)) continue;
+      }
       const type = Math.abs(Math.round(x * .023 + z * .035)) % walls.length;
       const bucket = Math.abs(data.normals[i + 1]) > .7 ? roof : walls[type];
       bucket.v.push(...data.vertices.slice(i, i + 9));
@@ -315,7 +326,9 @@ export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, qua
           .replace('uniform vec3 color;', 'uniform vec3 color; uniform float seconds;')
           .replace('texture2DProj( tDiffuse, vUv )',
             'texture2DProj(tDiffuse, vUv + vec4(vec2(sin(vUv.y*2.4 + seconds), cos(vUv.x*2.7 - seconds))*0.0028*vUv.w, 0., 0.))')
-          .replace('blendOverlay( base.rgb, color )', 'mix(color, base.rgb, .38)'),
+          .replace('blendOverlay( base.rgb, color )', living
+            ? 'mix(color, base.rgb, .26 + .18 * smoothstep(.05, .56, abs(vUv.y / vUv.w - .45)))'
+            : 'mix(color, base.rgb, .38)'),
       };
       reflection = new Reflector(new THREE.PlaneGeometry(width, length), {
         textureWidth: 448, textureHeight: 256, multisample: 0,
@@ -358,7 +371,6 @@ export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, qua
         }
       });
     }
-    const { local } = streetCoordinates(data);
     const farCanopies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
       new THREE.MeshStandardMaterial({ color: 0xf1c6d5, roughness: .88 }), data.trees.length * 3);
     const bloomColor = new THREE.Color();
@@ -392,6 +404,14 @@ export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, qua
         taxi ? 4.5 : 4.55, true);
     });
 
+    const parked = living ? secondaryParking.map(car => {
+      const [x, z] = at(car.s, car.o);
+      const position: Vec3 = [x, ground + .018, z];
+      const heading: Vec3 = [Math.sin(yaw + car.heading), 0, Math.cos(yaw + car.heading)];
+      addModel(car.id, position, yaw + car.heading, 4.5, true);
+      return { position, heading };
+    }) : [];
+
     item.scale.setScalar(1);
     const contactMap = paintedTexture(ctx => {
       const gradient = ctx.createRadialGradient(64, 64, 3, 64, 64, 62);
@@ -400,11 +420,12 @@ export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, qua
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, 128, 128);
     });
+    const parkedCars = [...data.cars, ...parked];
     const contact = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
       map: contactMap, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
-    }), data.cars.length + data.trees.length);
-    [...data.cars.map(car => car.position), ...data.trees].forEach((position, i) => {
-      const car = data.cars[i];
+    }), parkedCars.length + data.trees.length);
+    [...parkedCars.map(car => car.position), ...data.trees].forEach((position, i) => {
+      const car = parkedCars[i];
       item.position.set(position[0], position[1] + .018, position[2]);
       item.rotation.set(-Math.PI / 2, 0, car ? -Math.atan2(car.heading[0], car.heading[2]) : 0);
       item.scale.set(car ? 2.5 : 2, car ? 5.2 : 2, 1);
@@ -423,22 +444,24 @@ export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, qua
     }), petalCount);
     petals.frustumCulled = false;
     root.add(petals);
-    const sun = new THREE.DirectionalLight(0xfff5e8, 2.25);
+    const sun = new THREE.DirectionalLight(living ? 0xffe5c9 : 0xfff5e8, 2.25);
     sun.shadow.mapSize.set(compact ? 512 : 1536, compact ? 512 : 1536);
     sun.shadow.normalBias = .028;
     sun.shadow.bias = -.00015;
     const ambient = new THREE.HemisphereLight(0xe2efff, 0xa9a899, .81);
 
-    const sunlight = new THREE.Vector3(-83, 102, 73);
+    const sunlight = new THREE.Vector3(-83, living ? 69 : 102, 73);
     function update(camera: THREE.PerspectiveCamera, target: Vec3, progress: number, time: number, seconds: number) {
       const daylight = 1 - beat(progress, .72, .79);
-      sun.intensity = 2.25 * daylight;
+      sun.intensity = (living ? 2.5 : 2.25) * daylight;
       sun.castShadow = progress >= .11 && progress < .749;
       ambient.intensity = .81 * daylight;
       if (progress >= .81) return;
       street.update(time, seconds);
       traffic.root.visible = time >= .11;
-      if (traffic.root.visible) traffic.update(seconds);
+      if (traffic.root.visible) {
+        traffic.update(living && traffic.lapSeconds ? crossingTrafficClock(seconds, traffic.lapSeconds) : seconds, living ? camera : undefined);
+      }
       const span = time < .03 ? 310 : time < .19 ? 128 : 32;
       sun.target.position.set(target[0], ground, target[2]);
       sun.position.copy(sun.target.position).add(sunlight);
@@ -451,7 +474,9 @@ export async function loadDetailedEnvironment(renderer: THREE.WebGLRenderer, qua
         const threshold = lod.distance * (lod.full?.visible ? 1.1 : .92);
         const near = !!lod.full && squared < threshold ** 2;
         if (lod.full) lod.full.visible = near;
-        lod.medium.visible = !near && (lod.tree ? !farCanopies.visible : squared < lod.max ** 2);
+        const nearCamera = living && !lod.tree && squared < 3.7 ** 2;
+        if (lod.full && nearCamera) lod.full.visible = false;
+        lod.medium.visible = !near && !nearCamera && (lod.tree ? !farCanopies.visible : squared < lod.max ** 2);
         if (lod.tree && time >= .29) {
           const tilt = Math.sin(seconds * .8 + lod.index * 1.7) * .004;
           lod.medium.rotation.z = tilt;

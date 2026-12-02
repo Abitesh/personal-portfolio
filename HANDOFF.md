@@ -34,3 +34,7 @@ Verified owner-applied main at `4e68ccfe64aa43bd80f43215902222c819f44005`. This 
 ## Day 5.1 private NPC handoff
 
 Local and GitHub main matched `b1f98fc52e793349a879de3a64c95ef5574fa429` before work. The private review pack lives under ignored `private-assets/day3-assets/npc-runtime/`. Apply the ZIP using the included verifier, then run `python3 tools/city/launch_day3.py`. Refer to the [NPC review](docs/testing/NPC_ASSET_REVIEW.md) for role-specific rigging, placements, source inventory and evidence. Public character rights and the earlier historical private Git object concern remain open.
+
+## Day 5.1B review delivery
+
+The review patch targets `fda79c4905943a670c5d495f2a1e941d04e0b1a7`. Run the bundled preflight and postflight around a plain `git apply`. The existing launcher reads the private, validated 39-model runtime pack. The owner reviews and commits the patch as one milestone. See [Day 5.1B](docs/testing/DAY5_1B_REVIEW.md) for setup and verification.

@@ -95,3 +95,7 @@ python3 tools/city/launch_day3.py
 ```
 
 Open [the local cinematic](http://127.0.0.1:3000/). Add `?day3debug=1` for diagnostics. Owner approval of the appearances and separate rights clearance are required for any later public character use.
+
+## Day 5.1B changes
+
+The current local preview can load the expanded cast from the validated living city pack. The old names and timing remain available via `?living=off` for the baseline comparison. See [Day 5.1B placements and animations](DAY5_1B_REVIEW.md).

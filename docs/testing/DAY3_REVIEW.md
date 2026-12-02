@@ -77,3 +77,7 @@ Each result is a 70-frame `requestAnimationFrame` sample. The table run measured
 The owner accepted the prior environment and requested a continuous portrait-to-spiral transition. After the original frontal shot and an opacity fade on the title, the camera reaches the anatomical right and approaches the dissolving head. The brain starts forming right-to-left during the face and hair dissolve. Neural activity begins alongside it. Body and exterior dissolve later and finish as the brain becomes solid. One camera pullback reveals the existing ceramic helix at its established dimensions and opens the four-stop orbit. The same brain remains on the central axis throughout. The brain scales continuously during the pullback to maintain its apparent framing and stops scaling by the first hub orbit. All state is driven by scroll progress in `mindFrame`, so forward and reverse traversal use the same poses and visibility.
 
 The original camera evaluator, spiral dimensions and approved scene payload were verified against the baseline. Additional test and browser evidence are recorded in [Day 4 review](DAY4_REVIEW.md).
+
+## Day 5.1B follow-up
+
+See [The Living Anime City](DAY5_1B_REVIEW.md) for the detailed local stage and review pack. The same launcher serves it when the validated pack is available.

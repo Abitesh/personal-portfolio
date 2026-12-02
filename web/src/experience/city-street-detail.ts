@@ -11,7 +11,7 @@ type Finish = keyof typeof pigment;
 type Form = 'box' | 'pole' | 'foliage' | 'cover';
 type Part = { matrix: THREE.Matrix4; color?: THREE.Color };
 
-export function buildStreetDetail(data: CityData, compact: boolean) {
+export function buildStreetDetail(data: CityData, compact: boolean, living = false) {
   const root = new THREE.Group();
   const { at, yaw } = streetCoordinates(data);
   const ground = data.ground;
@@ -95,7 +95,7 @@ export function buildStreetDetail(data: CityData, compact: boolean) {
     box('paint', s + ds, o + offset, 5.353, .36, .024, .21, angle);
   }
   function hardwood(s: number, o: number, seed: number) {
-    if (occupied(s, o)) return;
+    if (living || occupied(s, o)) return;
     const h = 2.6 + seeded(seed) * 1.3;
     part('pole', 'bark', s, o, h / 2, .26, h, .26);
     for (let j = 0; j < 7; j++) {
@@ -115,7 +115,7 @@ export function buildStreetDetail(data: CityData, compact: boolean) {
     hardwood(s + 2.7, -1.8, i * 32);
     if (i !== 3) hardwood(s - 3.7, 22.78, i * 32 + 6);
   }
-  for (const o of [24, 36, 47, 55]) streetlight(-9.4, o, 1, true);
+  for (const o of living ? [24, 47] : [24, 36, 47, 55]) streetlight(-9.4, o, 1, true);
 
   function sign(s: number, o: number, label: string, background: string, w: number, h: number, y: number, angle: number) {
     const map = cityTexture(256, ctx => {
@@ -140,16 +140,18 @@ export function buildStreetDetail(data: CityData, compact: boolean) {
 
   for (const [s, o, side] of [[-8.4, -1.35, 1], [-10.7, 22.25, -1]] as const) {
     if (occupied(s, o)) continue;
-    part('pole', 'steel', s, o, 2.3, .13, 4.6, .13);
-    box('steel', s, o + .76 * side, 4.53, 1.52, .082, .08);
-    box('dark', s, o + 1.55 * side, 4.52, 1.06, .32, .28);
-    [0x5b9f80, 0xca9a4d, 0xa9534e].forEach((tone, i) =>
-      part('cover', 'paint', s - side * .15, o + side * (1.28 + .27 * i), 4.52, .19, .04, .19, 0, new THREE.Color(tone)));
+    if (!living) {
+      part('pole', 'steel', s, o, 2.3, .13, 4.6, .13);
+      box('steel', s, o + .76 * side, 4.53, 1.52, .082, .08);
+      box('dark', s, o + 1.55 * side, 4.52, 1.06, .32, .28);
+      [0x5b9f80, 0xca9a4d, 0xa9534e].forEach((tone, i) =>
+        part('cover', 'paint', s - side * .15, o + side * (1.28 + .27 * i), 4.52, .19, .04, .19, 0, new THREE.Color(tone)));
+    }
     sign(s, o, 'さくら通り', '#385d66', 1.55, .41, 2.85, Math.PI);
   }
 
   for (const [s, o, side] of [[-39, -3.45, 1], [-26, 23.15, -1], [-18, -3.8, 1]] as const) {
-    if (occupied(s, o)) continue;
+    if (occupied(s, o) || (living && s === -18)) continue;
     box('curb', s, o, 1.55, 2.42, 3.1, 5.35);
     box('glass', s, o + side * 1.23, 1.33, .08, 2.47, 4.66);
     for (const ds of [-1.48, 0, 1.48]) box('dark', s + ds, o + side * 1.29, 1.33, .08, 2.47, .062);
@@ -182,6 +184,10 @@ export function buildStreetDetail(data: CityData, compact: boolean) {
     { s: 32, o: 61.4, name: '休憩所', tone: '#526664' },
   ];
   fronts.forEach(({ s, o, name, tone }, i) => {
+    if (living && i < 3) {
+      sign(s - 5.3, o, name, tone, 3.0, .60, 2.92, Math.PI);
+      return;
+    }
     if ([-4, 0, 4].some(ds => [-5, 0, 5].some(d => occupied(s + ds, o + d)))) return;
     const width = 10.7 + i * .3;
     const floors = i % 2 === 0 ? 6.8 : 9.8;
@@ -207,7 +213,7 @@ export function buildStreetDetail(data: CityData, compact: boolean) {
     hardwood(20.1, o + 2.8, Math.round(o * 33));
   }
 
-  for (const o of [28.1, 40.8, 47.1]) {
+  for (const o of living ? [] : [28.1, 40.8, 47.1]) {
     for (const s of [20.6, 21.4]) box('steel', s, o, .25, .45, .5, .07);
     box('timber', 21.0, o, .46, 1.72, .1, .47);
     box('timber', 21.29, o, .72, 1.72, .26, .065);
@@ -253,7 +259,7 @@ export function buildStreetDetail(data: CityData, compact: boolean) {
         transformed.z += gust * position.y * position.y * .9;`);
   };
   const vegetation = new THREE.Group();
-  for (const [side, quad] of data.grass.entries()) {
+  for (const [side, quad] of (living ? [] : data.grass).entries()) {
     for (let section = 0; section < 4; section++) {
       const count = compact ? 310 : 760;
       const clumps = new THREE.InstancedMesh(blades, leaf, count);
@@ -274,6 +280,7 @@ export function buildStreetDetail(data: CityData, compact: boolean) {
       vegetation.add(clumps);
     }
   }
+  if (living) { blades.dispose(); leaf.dispose(); }
   const litterCount = compact ? 235 : 500;
   const litter = new THREE.InstancedMesh(
     new THREE.CircleGeometry(.017, 6).scale(.6, 1, 1).rotateX(-Math.PI / 2),

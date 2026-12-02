@@ -49,3 +49,10 @@
 - Integrated the supplied background models via an exact local allowlist and a separate checked runtime pack. The main portrait, previous city track, traffic, brain, spiral and four worlds carry forward.
 - Added character-specific scale and staging, two grounded walking paths, Doraemon's idle, and a supported Ryuk perch with a wrist-bound apple.
 - Recorded source, rigging, changes and owner review evidence in the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
+
+## Day 5.1B — Living Anime City review patch
+
+- Added private extracted buildings, the Athens High School, street scenery, planting and improved water treatment around the existing route.
+- Staged the supplied Hachiman model, expanded the cast and crossings, and added the rooftop and flying creatures. Used the supplied brain with a volume-based neural transition. See [the review record](docs/testing/DAY5_1B_REVIEW.md).
+
+- Added fine-pointer camera parallax that yields to scroll. Timed the supplied brain against face and neural formation milestones, matched its scale to Hachiman, and kept Naruto, Chainsaw Man and the vending machine in the exterior dissolve. Placed Totoro to the left of the bench facing Hachiman.

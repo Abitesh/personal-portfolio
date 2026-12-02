@@ -1,3 +1,4 @@
+import { onCampus, onLivingPlot } from './living-layout';
 import * as THREE from 'three';
 import { seeded, type CityData } from './cinematic';
 import { streetCoordinates, triangleSurface, type Point } from './city-streets';
@@ -63,7 +64,7 @@ export function architecturalFacade(family: number) {
   };
 }
 
-export function buildDistricts(data: CityData, compact: boolean, facades: ReturnType<typeof architecturalFacade>[]) {
+export function buildDistricts(data: CityData, compact: boolean, facades: ReturnType<typeof architecturalFacade>[], living = false) {
   const root = new THREE.Group();
   const { at, local, yaw } = streetCoordinates(data);
   const height = data.ground;
@@ -180,9 +181,9 @@ export function buildDistricts(data: CityData, compact: boolean, facades: Return
       if (!central) {
         const [sx, sz] = at(s - pitch / 2, o);
         const [ox, oz] = at(s, o - pitch / 2);
-        if (!road(sx, sz)) batch(group, 'site', box, infrastructure, [pitch, .16, 8.5], sx, height - .205, sz, asphalt);
-        if (!road(ox, oz)) batch(group, 'site', box, infrastructure, [8.5, .155, pitch - 8.5], ox, height - .208, oz, asphalt);
-        if (!road(x, z)) batch(group, 'site', box, infrastructure, [pitch - 10, .22, pitch - 10], x, height - .24, z, park ? garden : pavement);
+        if (!road(sx, sz) && (!living || !onCampus(s - pitch / 2, o, 8.5, pitch))) batch(group, 'site', box, infrastructure, [pitch, .16, 8.5], sx, height - .205, sz, asphalt);
+        if (!road(ox, oz) && (!living || !onCampus(s, o - pitch / 2, pitch - 8.5, 8.5))) batch(group, 'site', box, infrastructure, [8.5, .155, pitch - 8.5], ox, height - .208, oz, asphalt);
+        if (!road(x, z) && (!living || !onCampus(s, o, pitch - 10, pitch - 10))) batch(group, 'site', box, infrastructure, [pitch - 10, .22, pitch - 10], x, height - .24, z, park ? garden : pavement);
         if (distance(s, o) < 710) {
           line(at(s - pitch / 2, o - pitch / 2), height - .11, at(s - pitch / 2, o + pitch / 2), height - .11);
           line(at(s - pitch / 2, o - pitch / 2), height - .11, at(s + pitch / 2, o - pitch / 2), height - .11);
@@ -204,6 +205,7 @@ export function buildDistricts(data: CityData, compact: boolean, facades: Return
         const family = seed % facades.length;
         const base = near ? 12 : 17;
         const w = base + Math.floor(size * 3) * 3, d = base + Math.floor(seeded(seed + 4) * 3) * 3;
+        if (living && onLivingPlot(ps, po, d, w)) continue;
         // Surveyed buildings, mapped roadway and the fictional waterfront take precedence.
         if (distance(s, o) < 705 && [0, -1, 1].some(a => [0, -1, 1].some(b => {
           const [px, pz] = at(ps + a * (d / 2 + 3), po + b * (w / 2 + 3));

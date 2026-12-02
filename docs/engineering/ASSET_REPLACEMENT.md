@@ -37,3 +37,7 @@ The nine supplied masters live in ignored `private-assets/day3-assets/npc-charac
 Use `npc-placement.ts` for scene positions, height, heading, grade and walk paths. Preserve Y-up, forward +Z and even scale. For any rig replacement, check the visible sole contact and update the mapped bone names, neutral rotations and step settings in `npc-motion.ts`. Ryuk's crouch fits the separate pole crown. The original apple attaches to the mapped wrist. Preserve enough space for both feet, wings and the nearest bench or tree. Keep `cinematic.ts` and the existing city payload fixed during refinements.
 
 Run the local launcher and use `?day3debug=1` for camera-space NPC diagnostics. Add `&day3npc=off` for the original preview pedestrians on the same track. Actual visible staging, source attribution, limitations and evidence are in the [NPC review](../testing/NPC_ASSET_REVIEW.md).
+
+## Living city derivatives
+
+Day 5.1B extends the private preview with `private-assets/day3-assets/living-city-runtime/manifest.json` and its 39 exact GLBs. The allowlist and verifier are in `tools/city/living_city_preview.py`. The manifest records model and intake hashes. Preserve the existing local review caches and Day 5.1 NPC pack for background cast. See [intake, placement and verification](../testing/DAY5_1B_REVIEW.md).
