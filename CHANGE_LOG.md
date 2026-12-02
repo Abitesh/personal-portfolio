@@ -25,3 +25,8 @@
 - Recorded owner Day 2 checks (4 timeline and 4 Playwright runs, lint, typecheck, build) and verified remote baseline ad43c2f.
 - Added original material/composition study with batched façades, roads, tree branches, blossom clusters and petals; retained camera keys and fallback. Temporary city fade, not final particle dissolve.
 - Documented official PLATEAU candidates and CC0 material/sky candidates, bounded private acquisition and LOD1 OBJ converter; no source assets acquired because DNS failed. Tested 4 offline converter fixtures and 5 dependency-free timeline tests. Dependency-aware build and rendering await owner verification. No remote writes or deployment.
+
+## 2026-12-02 — Day 3 city and cinematic overhaul
+- Prepared one owner-review ZIP against the matching local and GitHub main baseline `65fdbe4`. The approved city payload, lens/pose interpolation, 15 sakura anchors, six parked anchors and ceramic helix configuration matched the baseline in local checks.
+- Added generated surrounding blocks, architectural families, local street detail, grass, moving taxis, corrected road and water depth/winding, geometry-sampled formation, viewport overlays and a revised skull-to-helix handoff.
+- Added the loopback launcher and locally bundled approved fonts. See [Day 3 review](docs/testing/DAY3_REVIEW.md) for Chrome evidence and test results.

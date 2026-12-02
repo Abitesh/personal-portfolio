@@ -35,6 +35,8 @@ export function OpeningExperience() {
   const [highlight, setHighlight] = useState<number | null>(null);
   const [entering, setEntering] = useState<number | null>(null);
   const active = state === 'loading' || state === 'ready';
+  const [debug, setDebug] = useState(false);
+  const retry = () => { setFailure(''); setState('loading'); };
   const onReady = useCallback(() => setState('ready'), []);
   const onFailure = useCallback((message: string) => {
     setFailure(message);
@@ -45,6 +47,7 @@ export function OpeningExperience() {
     if (!reviewEnabled || window.location.hostname !== '127.0.0.1') return;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     function configure() {
+      setDebug(new URLSearchParams(location.search).get('day3debug') === '1');
       setState(preference.matches ? 'fallback' : 'loading');
       setFailure('');
     }
@@ -79,7 +82,7 @@ export function OpeningExperience() {
     };
     const instance = ScrollTrigger.create({
       trigger: section.current,
-      start: () => `top top+=${document.querySelector<HTMLElement>('.site-header')?.offsetHeight ?? 64}`,
+      start: 'top top',
       end: 'bottom bottom',
       invalidateOnRefresh: true,
       onUpdate: update,
@@ -117,14 +120,20 @@ export function OpeningExperience() {
   useEffect(() => {
     function resume() {
       animation.current?.cancel();
+      animation.current = null;
       navigating.current = false;
       setEntering(null);
     }
+    function cancel(event: KeyboardEvent) {
+      if (event.key === 'Escape' && navigating.current && animation.current?.playState === 'running') resume();
+    }
     window.addEventListener('pageshow', resume);
     window.addEventListener('popstate', resume);
+    window.addEventListener('keydown', cancel);
     return () => {
       window.removeEventListener('pageshow', resume);
       window.removeEventListener('popstate', resume);
+      window.removeEventListener('keydown', cancel);
       animation.current?.cancel();
       window.clearTimeout(hoverTimer.current);
     };
@@ -164,11 +173,14 @@ export function OpeningExperience() {
     }
     const x = bounds.x, y = bounds.y, w = bounds.width, h = bounds.height;
     panel.dataset.world = world.slug;
-    animation.current = panel.animate([
+    const expansion = panel.animate([
       { clipPath: `polygon(${x - 10}px ${y + 5}px, ${x + w + 15}px ${y - 11}px, ${x + w + 5}px ${y + h + 10}px, ${x - 15}px ${y + h}px)`, opacity: 1 },
       { clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)', opacity: 1 },
     ], { duration: 660, easing: 'cubic-bezier(.65,.04,.20,1)', fill: 'forwards' });
-    void animation.current.finished.then(move, () => {});
+    animation.current = expansion;
+    void expansion.finished.then(() => {
+      if (animation.current === expansion) move();
+    }, () => {});
   }
 
   const phase = chapters[chapter];
@@ -246,8 +258,11 @@ export function OpeningExperience() {
         )}
         <div className={styles.bottom}>
           <div>
-            {failure && <p className={styles.notice} role="status">{failure} Direct navigation is available below.</p>}
-            {active && <span className={styles.notice}>Local review · preview actors and brain</span>}
+            {failure && <div className={styles.retry}>
+              <p className={styles.notice} role="status">{failure}</p>
+              <button type="button" onClick={retry}>Retry preview</button>
+            </div>}
+            {active && debug && <span className={styles.notice}>Local review · preview actors and brain</span>}
             {state === 'ready' && <details className={styles.scrub}>
               <summary>Chapters</summary>
               <div>

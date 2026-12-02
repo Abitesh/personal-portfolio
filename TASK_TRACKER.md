@@ -19,7 +19,7 @@ Status legend: verified = supported by owner checks and/or connector evidence; a
 | D2-01 | Initialize web app and baseline checks | verified | D1-03 | Locked compatible deps, lint/typecheck/build pass |
 | D2-02 | HTML routes, nav, recruiter flow and animation prototype | verified | D2-01 | Direct routes, intro skip, fallback and focused smoke tests pass |
 | D3-01 | City and avatar | in progress | D2-02 | Approved asset pipeline, walk-stop-face sequence, mobile framing |
-| D3-02 | Brain and spiral hub | pending | D3-01 | Four accessible identities, reversible timeline, route entry and restoration |
+| D3-02 | Brain and spiral hub | prepared | D3-01 | Four accessible identities, reversible timeline, route entry and restoration |
 | D4-01 | Developer world | pending | D3-02 | Approved project evidence, real case studies, accessible index |
 | D4-02 | Designer world | pending | D3-02 | Approved artwork, manga chapters, keyboard/touch support |
 | D5-01 | Editor world | pending | D3-02 | Approved videos, workspace, user-initiated playback |
@@ -30,3 +30,16 @@ Status legend: verified = supported by owner checks and/or connector evidence; a
 | D7-01 | Friends' feedback and triage | pending | D6-02 | Reproducible issues prioritized; no unapproved production changes |
 
 Day 2 owner terminal evidence: npm installation, audit (0 reported vulnerabilities), 4 timeline tests, ESLint, typecheck, build and 4 Playwright runs passed after Change-03A. GitHub main confirmed b35fc2a, then ad43c2f (ignore rules). Day 3 Session 1 approved for work: composition study and private acquisition/conversion tool prepared; actual GML/HDR download, rights, browser render and final city approval pending. Follow-up: Lenis, directional brain reveal, geometric entry and hub restoration remain pending.
+
+## Day 3 owner review queue
+
+| ID | Task | Status |
+|---|---|---|
+| D3-03 | Review original surrounding city, traffic, street presentation, particle formation, viewport overlay and brain-to-ceramic transition | Prepared and rendered locally. Owner application and visual approval pending |
+| D3-04 | Realistic digital human, detailed anime NPCs and compatible natural humanoid animations | Deferred |
+| D3-05 | Final anatomical brain GLB | Deferred |
+| D3-06 | Four independent miniatures for Video Editor, Designer, Developer and Volleyball Player | Deferred |
+| D3-07 | Editing equipment, design equipment, developer workstation and volleyball assets, including owner jersey #1 | Deferred |
+| D3-08 | Owner's integrated A/four-leaf-clover mark and revised logo animation | Deferred |
+
+Technical evidence and configuration are in [Day 3 review](docs/testing/DAY3_REVIEW.md). Day 3 visuals remain open for owner review.

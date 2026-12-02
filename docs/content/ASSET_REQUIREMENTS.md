@@ -22,3 +22,13 @@ Do not commit raw photos, archives, downloaded copyrighted art, secrets or origi
 
 ## Foundation privacy gate
 Owner removed private assets from tracking and replaced the root commit; verified Change-01 tree contains no private assets. Keep raw originals local and out of patches. Old Git object remained resolvable in prior connected-account check; review repository privacy and contact GitHub Support before public release. Previously exposed copies cannot be guaranteed erased.
+
+## Day 3 deferred replacements
+
+- Final realistic owner digital human and independently addressable head, final detailed anime background NPCs, and compatible natural humanoid animations. The approved outfit remains navy open overshirt, white T-shirt, silver chain, relaxed light-wash denim, white sneakers and black wavy hair.
+- Final anatomical brain GLB in head-local metres.
+- Individual miniature characters for Video Editor, Designer, Developer and Volleyball Player.
+- 3D editing equipment, design equipment, developer workstation equipment and volleyball-related assets. Owner's actual volleyball jersey is number 1.
+- Final integrated A/four-leaf-clover mark and owner-revised logo animation.
+
+The Day 3 blocks, surfaces, street furniture, signs and planting are generated from original code. The central PLATEAU geometry, Tevy sakura, CC0 review vehicles and PBR/HDR acquisition retain their existing provenance in the engineering register. The four locally served Fontsource families are Barlow Condensed, Bodoni Moda, Manrope and Noto Sans JP under the SIL Open Font License 1.1. Their packages include license and attribution.

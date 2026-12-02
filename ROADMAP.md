@@ -228,3 +228,7 @@ Six days is an ambitious MVP target, not a guarantee of award-studio production 
 - Semantic routes, direct world links, recruiter shell, approved palette tokens and font declarations implemented in source.
 - Native scroll + ScrollTrigger drives deterministic proxy city formation, camera keys, walking proxy and helix orbit. No final meshes or production-quality dissolve. No Lenis or animated world-entry/restoration yet; validate baseline first.
 - Dependency-free timeline tests passed (4); 17 TS/TSX files parsed without syntax errors. Package registry DNS failure prevented install/lock/build/lint/typecheck/browser execution. Owner runs these checks and supplies output before Day 2 sign-off.
+
+## Day 3 status update · December 2, 2026
+
+Owner review milestone prepared against confirmed main `65fdbe4`. The existing PLATEAU scene, approved 16-camera track and spiral composition are the foundation. The original surrounding districts and street details, revised viewport controls and skull-to-spiral transition are provisional. See [Day 3 review](docs/testing/DAY3_REVIEW.md). Day 4 begins after owner review and baseline verification.

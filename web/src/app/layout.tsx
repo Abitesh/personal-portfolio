@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Barlow_Condensed, Bodoni_Moda, Manrope, Noto_Sans_JP } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Navigation } from '@/components/navigation';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-900.css';
+import '@fontsource-variable/bodoni-moda/standard.css';
+import '@fontsource-variable/bodoni-moda/standard-italic.css';
+import '@fontsource-variable/manrope';
+import '@fontsource/noto-sans-jp/400.css';
 import './globals.css';
-
-const display = Barlow_Condensed({ subsets: ['latin'], weight: ['700', '900'], variable: '--font-display', display: 'swap' });
-const editorial = Bodoni_Moda({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-editorial', display: 'swap' });
-const body = Manrope({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
-const japanese = Noto_Sans_JP({ weight: '400', preload: false, variable: '--font-japanese', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'Abitesh — The World Within', template: '%s | Abitesh' },
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${editorial.variable} ${body.variable} ${japanese.variable}`}>
+    <html lang="en">
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
         <Navigation />

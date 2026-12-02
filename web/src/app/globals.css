@@ -1,4 +1,8 @@
 :root {
+  --font-display: "Barlow Condensed";
+  --font-editorial: "Bodoni Moda Variable";
+  --font-body: "Manrope Variable";
+  --font-japanese: "Noto Sans JP";
   --site-header-height: 56px; --paper: #faf9f6; --ink: #20242d; --sakura: #fff5f7; --sky: #83c9f4; --rose: #c49baa;
   --accent: #78515e; --edge: clamp(1.25rem, 5vw, 5rem); --line: #20242d30;
   color-scheme: light;
@@ -47,3 +51,25 @@ p { max-width: 68ch; }
 .resume-page .display { font-size: clamp(3rem, 8vw, 7rem); }
 .site-footer { padding: 1.5rem var(--edge); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; font-size: .85rem; }
 @media (max-width: 600px) { .project-row { grid-template-columns: 2rem 1fr; } .project-row > a { grid-column: 2; } .world-link { gap: .5rem; } .nav-links { gap: .7rem; } }
+
+body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header {
+  position: fixed; inset: 0 0 auto; background: transparent; border: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  pointer-events: none;
+}
+body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header nav {
+  min-height: 64px; padding-block: .65rem;
+}
+body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header a {
+  color: #fbfaf7; background: #1a242ce0; border: 1px solid #ffffff26; border-radius: 5px;
+  display: inline-flex; align-items: center; min-height: 44px; padding: .25rem .72rem;
+  pointer-events: auto;
+}
+body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header a:hover { background: #27343e; }
+body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header .nav-links {
+  gap: clamp(.22rem, 1vw, .8rem);
+}
+@media (max-width: 410px) {
+  body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header nav { gap: .2rem; }
+  body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header a { padding-inline: .43rem; }
+}

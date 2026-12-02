@@ -29,3 +29,12 @@ Approved means art direction or behaviour, not a final mesh, image or implementa
 | V-23 | Final assets, rights and exact implementations | pending | Owner approves city mesh, avatar/likeness, brain, miniature props, jersey, final renders and motion samples |
 
 Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environmental-effects form was submitted; clouds, petals, trees and pedestrian ambience are proposed details, not an approved exhaustive effects list. Initial formation background/color, exact timing, camera angles, and fonts in real browser remain prototype review items. No private reference assets are authorized for external transfer or publication.
+
+## Day 3 review choices · December 2, 2026
+
+| Decision | Status |
+|---|---|
+| PLATEAU central geometry, two streets, lake, 3.6 m footpath, 15 Tevy anchors and six parked anchors | Preserved from approved review payload |
+| Bright spring daylight, 16 camera keys with original lens sweep, condensed name and Bodoni Moda, #FFF5F7 ceramic helix | Preserved owner direction |
+| Fictional surrounding districts, office and residential façades, storefronts, public planting, asphalt palette, route sign design and overlay styling | Original provisional review choices |
+| Temporary preview human, NPCs, brain, four miniatures and equipment | Owner deferred final asset approval and replacement |

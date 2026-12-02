@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { beat, between, seeded, spiral, spiralPoint } from './cinematic';
+import { beat, between, mix, seeded, spiral, spiralPoint } from './cinematic';
 import { actorMesh, previewActor } from './review-actors';
 import type { Vec3 } from './timeline';
 
@@ -33,37 +33,54 @@ function brainLobe(x: number, y: number, z: number, size: Vec3, phase: number) {
   return geometry;
 }
 
-function makeBrain() {
+function previewBrain() {
   const group = new THREE.Group();
-  const stage = { value: 0 };
   const pink = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: .52, clearcoat: .1, clearcoatRoughness: .5,
+    vertexColors: true, roughness: .57, clearcoat: .08, clearcoatRoughness: .55,
   });
-  const stem = material(0xcf9094);
-  for (const mat of [pink, stem]) {
-    mat.onBeforeCompile = shader => {
-      shader.uniforms.stage = stage;
-      shader.vertexShader = shader.vertexShader.replace('#include <common>',
-        '#include <common>\nvarying vec3 vBrain;').replace('#include <begin_vertex>',
-        '#include <begin_vertex>\nvBrain = position;');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
-        '#include <common>\nvarying vec3 vBrain;\nuniform float stage;')
-        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-          float edge = 0.077 - stage * 0.154;
-          float cell = fract(sin(dot(floor(vBrain * 430.), vec3(12.49,78.73,19.11)))*43758.54);
-          if (stage <= 0. || (stage < 1. && vBrain.x < edge + (cell - .5)*.012)) discard;`);
-    };
-    mat.customProgramCacheKey = () => 'day3-directional-brain';
-  }
   for (const side of [-1, 1]) {
     group.add(new THREE.Mesh(brainLobe(side * .032, .006, .002, [.031, .048, .072], side * 3), pink));
     group.add(new THREE.Mesh(brainLobe(side * .021, -.035, -.041, [.025, .021, .03], side * 2), pink));
   }
-  const stemGeometry = new THREE.CapsuleGeometry(.014, .03, 5, 13);
-  stemGeometry.rotateX(.33);
-  stemGeometry.translate(0, -.052, -.015);
-  group.add(new THREE.Mesh(stemGeometry, stem));
+  const stem = new THREE.CapsuleGeometry(.014, .03, 5, 13);
+  stem.rotateX(.33);
+  stem.translate(0, -.052, -.015);
+  group.add(new THREE.Mesh(stem, material(0xcf9094)));
+  return group;
+}
 
+// A replacement brain is an owned, metre-scale model in head-local space.
+// The reveal uses that space even when imported submeshes have transforms.
+function makeBrain(model: THREE.Object3D = previewBrain()) {
+  const group = new THREE.Group();
+  const stage = { value: 0 }, fade = { value: 0 };
+  group.add(model);
+  model.updateWorldMatrix(true, true);
+  model.traverse(mesh => {
+    if (!(mesh instanceof THREE.Mesh)) return;
+    const toHead = mesh.matrixWorld.clone();
+    const prepare = (source: THREE.Material) => {
+      const mat = source.clone();
+      mat.onBeforeCompile = shader => {
+        shader.uniforms.stage = stage;
+        shader.uniforms.fade = fade;
+        shader.uniforms.toHead = { value: toHead };
+        shader.vertexShader = shader.vertexShader.replace('#include <common>',
+          '#include <common>\nvarying vec3 vBrain;\nuniform mat4 toHead;').replace('#include <project_vertex>',
+          '#include <project_vertex>\nvBrain = (toHead * vec4(transformed, 1.)).xyz;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
+          '#include <common>\nvarying vec3 vBrain;\nuniform float stage, fade;')
+          .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+            float edge = -.078 + stage * .156;
+            float pixel = fract(sin(dot(floor(gl_FragCoord.xy), vec2(41.73, 71.39))) * 43758.54);
+            float coverage = 1. - smoothstep(edge - .004, edge + .011, vBrain.x);
+            if (stage <= 0. || fade > pixel || (stage < 1. && pixel > coverage)) discard;`);
+      };
+      mat.customProgramCacheKey = () => 'day3-directional-brain';
+      return mat;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(prepare) : prepare(mesh.material);
+  });
   const positions: number[] = [], segments: number[] = [];
   for (let i = 0; i < 195; i++) {
     const angle = seeded(i + 124) * Math.PI * 2;
@@ -98,7 +115,7 @@ function makeBrain() {
         varying float x;
         uniform float signal, alpha;
         void main() {
-          float visible = smoothstep(-.009, .019, x - (.087 - .182 * signal));
+          float visible = smoothstep(-.009, .019, (-.087 + .182 * signal) - x);
           ${points ? 'if (length(gl_PointCoord - .5) > .5) discard;' : ''}
           gl_FragColor = vec4(.98,.68,.67,visible * alpha * ${points ? '.95' : '.56'});
           #include <tonemapping_fragment>
@@ -109,11 +126,32 @@ function makeBrain() {
   const points = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   const lines = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(segments, 3));
   group.add(new THREE.Points(points, neuralMaterial(true)), new THREE.LineSegments(lines, neuralMaterial(false)));
+  const field: number[] = [];
+  for (let strand = 0; strand < 24; strand++) {
+    const radius = .095 + seeded(strand + 831) * .22;
+    const inclination = (seeded(strand + 14) - .5) * 2.7;
+    const start = seeded(strand + 81) * Math.PI * 2;
+    const length = .48 + seeded(strand + 171) * 1.95;
+    const steps = 28;
+    const position = (i: number) => {
+      const theta = start + length * i / steps;
+      return [Math.sin(inclination) * radius * .6 + Math.sin(theta) * radius * .45,
+        Math.cos(theta) * radius, Math.sin(theta) * radius * .92];
+    };
+    for (let i = 0; i < steps; i++) field.push(...position(i), ...position(i + 1));
+  }
+  const filaments = new THREE.LineSegments(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(field, 3)),
+    new THREE.LineBasicMaterial({ color: '#bc8588', transparent: true, depthWrite: false, opacity: 0 }));
+  group.add(filaments);
+
   function update(progress: number) {
-    group.visible = progress >= .727;
-    signal.value = beat(progress, .727, .766);
-    stage.value = beat(progress, .745, .787);
-    alpha.value = signal.value * (1 - beat(progress, .774, .82));
+    group.visible = progress >= .721 && progress < .811;
+    signal.value = beat(progress, .721, .763);
+    stage.value = beat(progress, .742, .773);
+    alpha.value = signal.value * (1 - beat(progress, .778, .817));
+    filaments.material.opacity = .24 * beat(progress, .742, .775) * (1 - beat(progress, .799, .827));
+    fade.value = beat(progress, .794, .811);
   }
   return { group, update };
 }
@@ -261,14 +299,24 @@ function miniature(index: number) {
   return { group, update };
 }
 
-export function makeInnerWorld(origin: THREE.Vector3, yaw: number) {
+export function makeInnerWorld(origin: THREE.Vector3, yaw: number, brainModel?: THREE.Object3D) {
   const world = new THREE.Group();
   world.position.copy(origin);
   world.rotation.y = yaw;
-  const brain = makeBrain();
+  const brain = makeBrain(brainModel);
+  const tracing: number[] = [];
+  for (const offset of [.02, -.34, .34]) {
+    for (let i = 0; i < 288; i++) {
+      tracing.push(...spiralPoint(i / 288, offset), ...spiralPoint((i + 1) / 288, offset));
+    }
+  }
+  const path = new THREE.LineSegments(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tracing, 3)),
+    new THREE.LineBasicMaterial({ color: '#936777', transparent: true, opacity: 0, depthWrite: false }),
+  );
   const ribbon = makeRibbon();
   const contour = contours();
-  world.add(brain.group, ribbon.mesh, contour.lines);
+  world.add(brain.group, ribbon.mesh, contour.lines, path);
   const fill = new THREE.HemisphereLight(0xfff9f7, 0xbfaebc, 0);
   const softbox = new THREE.DirectionalLight(0xfff3ef, 0);
   softbox.position.set(-3.1, 6, 4.3);
@@ -292,12 +340,17 @@ export function makeInnerWorld(origin: THREE.Vector3, yaw: number) {
     fill.intensity = blend * 1.9;
     softbox.intensity = blend * 2.9;
     rim.intensity = blend * 1.05;
-    ribbon.amount.value = beat(progress, .793, .854);
+    const spread = mix(.044, 1, beat(progress, .796, .837));
+    path.scale.setScalar(spread);
+    path.material.opacity = .49 * beat(progress, .787, .807) * (1 - beat(progress, .819, .849));
+    path.visible = path.material.opacity > 0;
+    ribbon.mesh.scale.setScalar(spread);
+    ribbon.amount.value = beat(progress, .791, .854);
     ribbon.mesh.visible = ribbon.amount.value > 0;
-    contour.ink.opacity = beat(progress, .8, .87) * .22;
+    contour.ink.opacity = beat(progress, .789, .86) * .27;
     contour.lines.visible = contour.ink.opacity > 0;
     for (const [i, figure] of miniatures.entries()) {
-      figure.group.visible = between(progress, .793, .854) >= spiral.roles[i];
+      figure.group.visible = between(progress, .835, .854) >= spiral.roles[i];
       if (figure.group.visible) figure.update(seconds, i === activeRole);
     }
   }

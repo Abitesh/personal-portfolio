@@ -1,7 +1,19 @@
 .opening { background: var(--sakura); min-height: 72vh; }
 .stage { position: relative; min-height: 72vh; padding: clamp(1rem, 3vw, 2rem) var(--edge); isolation: isolate; overflow: clip; }
 .enhanced { height: 790svh; }
-.enhanced .stage { position: sticky; top: var(--site-header-height); height: calc(100svh - var(--site-header-height)); min-height: 0; }
+.enhanced .stage {
+  position: sticky; top: 0; height: 100dvh; min-height: 0;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 4.6rem);
+}
+.enhanced .hud > span, .enhanced .hud a, .enhanced .bottom > a,
+.enhanced .notice, .enhanced .scrub summary {
+  color: #fbfaf7; background: #1a242ce0; border: 1px solid #ffffff26; border-radius: 5px;
+}
+.enhanced .hud > span { min-height: 40px; }
+.enhanced .hud a:hover, .enhanced .bottom > a:hover, .enhanced .scrub summary:hover { background: #27343e; }
+.retry { display: flex; gap: .45rem; align-items: center; background: var(--paper); padding: .35rem; }
+.retry button { min-height: 44px; background: var(--ink); color: var(--paper); border: 0; padding: .42rem .72rem; }
+.retry .notice { max-width: 28ch; }
 .canvas { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: #dbe6ef; }
 .canvas canvas { display: block; width: 100%; height: 100%; }
 .loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--paper); padding: .8rem 1.1rem; font-size: .85rem; }
@@ -12,7 +24,7 @@
 }
 .hud > span { text-transform: uppercase; letter-spacing: .09em; }
 .hud a, .bottom > a, .scrub summary { min-height: 44px; white-space: nowrap; }
-.bottom { z-index: 3; position: absolute; inset: auto var(--edge) clamp(.8rem, 3vw, 2rem); align-items: flex-end; pointer-events: none; }
+.bottom { z-index: 3; position: absolute; inset: auto var(--edge) max(env(safe-area-inset-bottom, 0px), clamp(.8rem, 3vw, 2rem)); align-items: flex-end; pointer-events: none; }
 .bottom a, .bottom summary, .bottom button { pointer-events: auto; }
 .bottom > div { display: flex; align-items: flex-end; gap: .5rem; }
 .notice { font-size: .66rem; line-height: 1.3; margin: 0; white-space: normal; }
@@ -22,14 +34,15 @@
 .caption p { margin-block: 0 .5rem; }
 .caption .bio { max-width: 37ch; font-size: .85rem; }
 .caption a { margin-top: .7rem; }
-.enhanced .caption { position: absolute; left: var(--edge); top: 52%; margin: 0; transform: translateY(-50%); max-width: 42%; }
-.enhanced .caption::before {
-  content: ''; position: absolute; inset: -2.4rem -1.75rem; z-index: -1;
-  background: radial-gradient(ellipse at 20% 50%, rgb(250 249 246 / 98%) 12%, rgb(250 249 246 / 86%) 48%, transparent 78%);
+.enhanced .caption {
+  position: absolute; left: var(--edge); top: 55%; margin: 0; transform: translateY(-50%);
+  max-width: min(39%, 38rem); color: #fffaf6;
+  text-shadow: 0 2px 5px #101721ea, 0 3px 18px #111b27c5;
 }
-.enhanced .caption h1 { font-size: clamp(4rem, 10vw, 10rem); }
+.enhanced .caption h1 { font-size: clamp(3.5rem, 9.1vw, 9rem); white-space: nowrap; }
+.enhanced .caption .bio { font-weight: 600; }
 .hub { position: absolute; inset: 0; pointer-events: none; }
-.hubTitle { position: absolute; left: var(--edge); top: 14%; max-width: 32vw; }
+.hubTitle { position: absolute; left: var(--edge); top: 17%; max-width: 32vw; }
 .hubTitle p { margin: 0; }
 .hubTitle h2 { margin: .22em 0 0; font-size: clamp(2.2rem, 6.3vw, 6rem); line-height: .87; }
 .marker {
@@ -83,14 +96,14 @@
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) {
   .enhanced .caption { top: auto; bottom: 5.4rem; transform: none; max-width: min(86%, 24rem); }
-  .enhanced .caption::before { inset: -1rem; background: rgb(250 249 246 / 89%); }
   .enhanced .caption h1 { font-size: clamp(3rem, 13vw, 5.5rem); }
-  .hubTitle { top: 11%; max-width: 43vw; }
+  .hubTitle { top: 18%; max-width: 48vw; }
   .levels { width: min(calc(100% - 1rem), 24rem); display: grid; grid-template-columns: repeat(2, 1fr); bottom: 4.7rem; }
   .preview { right: .75rem; top: 18%; width: min(12rem, 49vw); padding: .75rem; }
   .preview strong { font-size: 1.4rem; }
   .preview p { font-size: .72rem; }
   .bottom > div { align-items: flex-start; flex-direction: column; gap: .2rem; }
+  .retry { align-items: flex-start; flex-direction: column; }
   .notice { max-width: 11.3rem; line-height: 1.2; }
 }
 @media (prefers-reduced-motion: reduce) {

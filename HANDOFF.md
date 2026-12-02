@@ -18,3 +18,7 @@ Sakura-dori photorealistic, bright spring 4 PM; Igloo particle geometry formatio
 - Verified GitHub main `ad43c2f36fe7c6f2f5b304557ec13d6928661338`; prior Day 2 owner logs confirm install, lint, typecheck, build, 4 timeline and 4 Playwright checks. Earlier pending statements above are historical. Current GitHub tree has no private-assets. Residual historical exposure remains unresolved.
 - Change-04A adds an original Sakura-dori composition study and a bounded private PLATEAU acquisition/LOD1 OBJ preparation script; see docs/engineering/SAKURA_DORI.md. Live asset download blocked by DNS in the patch environment. No final assets approved, acquired or published. Owner runs local checks and optional acquisition; review actual output before selecting assets.
 - Preserve approved R-01/R-02 from docs/design/DAY2_REVIEW.md; no completed character or brain transformation, no final hover route entry. No logo/audio change.
+
+## Day 3 cinematic review update
+
+The milestone is prepared from `65fdbe4ed16befee4186d9d0a0ffd36fd0cffd31`. The owner applies and verifies the ZIP, reviews the rendered city and records the next GitHub baseline. Start the review with `python3 tools/city/launch_day3.py`. Approval decisions, runtime evidence and replacement points are in [Day 3 review](docs/testing/DAY3_REVIEW.md). Day 4 is pending owner approval and a verified milestone commit.

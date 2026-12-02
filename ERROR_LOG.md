@@ -18,3 +18,8 @@ At Change-01, application was not initialized. If patch baseline differs, stop; 
 
 | E-07 | Change-03 footer anchor lint violations | Internal anchors instead of Next Link | Change-03A footer correction | Owner lint and build passed; corrected commit verified |
 | E-08 | PLATEAU and Poly Haven asset host DNS errors | Patch environment network unavailable | Run bounded local acquisition script; retain failed cache; do not bypass limits | Open; real model and license review pending |
+
+## 2026-12-02 — Aerial artifacts and repeated review requests
+- The baseline put road triangles at 3.465 m over the 3.45 m base while the aerial near plane was 0.05 m. At aerial distance the resulting depth precision produced white stripes and clipped-looking road fragments. The review now separates the terrain bed and road, adjusts the aerial clip range and normalizes upward winding for ground/water triangles.
+- The captured baseline requested `scene.json` twice on the initial development mount and each large mesh once. The revised first mount requested the scene once. Encoded resources are now shared within the review tab while renderer resources are disposed on navigation.
+- A missing preview asset now gives the launcher command and retry control. The asset root returning 404 and the separate browser favicon 404 are expected. Historical Git object exposure remains open.

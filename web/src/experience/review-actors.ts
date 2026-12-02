@@ -212,7 +212,7 @@ export function createCityActors(city: CityData, rigs: {
       materials.forEach(material => {
         if (processed.has(material)) return;
         processed.add(material);
-        dissolveMaterial(material, { build, dissolve, range: .009 });
+        dissolveMaterial(material, { build, dissolve, range: .0032, screenDissolve: true });
       });
     });
   }
@@ -249,9 +249,9 @@ export function createCityActors(city: CityData, rigs: {
 
   function update(time: number, progress: number, seconds: number) {
     root.visible = progress >= .17 && progress < .795;
-    face.value = beat(progress, .727, .763);
-    body.value = beat(progress, .756, .792);
-    npc.value = beat(progress, .751, .795);
+    face.value = beat(progress, .711, .737);
+    body.value = beat(progress, .722, .75);
+    npc.value = beat(progress, .716, .771);
     if (!root.visible) return;
     const walk = beat(time, city.walkStart, city.walkEnd);
     const effort = beat(walk, 0, .16) * (1 - beat(walk, .81, 1));
@@ -261,7 +261,7 @@ export function createCityActors(city: CityData, rigs: {
     const stride = walk * Math.hypot(to[0] - from[0], to[2] - from[2]) * (2 * Math.PI / .95);
     main.pose(stride, effort, progress > .68 ? 0 : seconds);
     rig?.update(stride, effort, seconds);
-    headDust.update(face.value);
+    headDust.update(beat(progress, .715, .755));
     bodyDust.update(body.value);
 
     for (const [i, { person, actor, rig }] of extras.entries()) {

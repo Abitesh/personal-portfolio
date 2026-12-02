@@ -70,7 +70,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = compact ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1;
+    renderer.toneMappingExposure = .94;
     element.appendChild(renderer.domElement);
     const contextLost = (event: Event) => {
       event.preventDefault();
@@ -83,10 +83,24 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
     const camera = new THREE.PerspectiveCamera(60, 1, .05, 1600);
     let width = 0, height = 0, visible = true, running = false, started = false;
     let release: (() => void) | undefined;
-    let clock = 0, last = 0;
+    let clock = 0, last = 0, frames = 0, frameTotal = 0;
+    const targetRatio = renderer.getPixelRatio();
+    const diagnostics = new URLSearchParams(location.search).has('day3debug');
     let draw: (() => void) | undefined;
     const animated = (now: number) => {
-      if (last) clock += Math.min(.05, (now - last) / 1000);
+      if (last) {
+        const delta = now - last;
+        clock += Math.min(.05, delta / 1000);
+        frameTotal += delta;
+        frames++;
+        if (frames === 100) {
+          const ratio = renderer.getPixelRatio();
+          const planned = frameTotal / frames > 24 ? Math.max(.75, ratio - .15)
+            : frameTotal / frames < 18 ? Math.min(targetRatio, ratio + .08) : ratio;
+          if (Math.abs(planned - ratio) > .035) renderer.setPixelRatio(planned);
+          frames = frameTotal = 0;
+        }
+      }
       last = now;
       draw?.();
     };
@@ -94,7 +108,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       const shouldRun = started && visible && !document.hidden && !signal.aborted;
       if (shouldRun === running) return;
       running = shouldRun;
-      last = 0;
+      last = frames = frameTotal = 0;
       renderer.setAnimationLoop(shouldRun ? animated : null);
     }
     function resize() {
@@ -118,7 +132,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       const city = await loadDetailedEnvironment(renderer, compact ? 'compact' : 'full', signal);
       if (signal.aborted) { city.dispose(); return; }
       scene.add(city.root, ...city.lights);
-      const fog = new THREE.FogExp2(city.daytime, .0009);
+      const fog = new THREE.FogExp2(city.daytime, .00108);
       scene.fog = fog;
       scene.environment = city.environment;
       scene.environmentIntensity = 1;
@@ -138,14 +152,20 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         }
       });
       const cloud = cityParticles([
-        ...sampleTriangles(city.data.vertices, compact ? 4400 : 9800),
-        ...sampleTriangles(city.data.roadTriangles, compact ? 900 : 2400),
+        ...sampleTriangles(city.data.vertices, compact ? 4800 : 11500),
+        ...sampleTriangles(city.data.roadTriangles, compact ? 2600 : 6200),
+        ...city.districts.points,
       ], compact, renderer.getPixelRatio());
       scene.add(cloud);
       const footprints = new THREE.BufferGeometry().setAttribute('position',
         new THREE.Float32BufferAttribute(city.data.vertices, 3));
-      const structure = new THREE.LineSegments(new THREE.EdgesGeometry(footprints, 25),
-        new THREE.LineBasicMaterial({ color: '#a9d2ef', transparent: true, depthWrite: false }));
+      const geometry = new THREE.EdgesGeometry(footprints, 22);
+      const edges = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([
+        ...geometry.attributes.position.array, ...city.districts.lines,
+      ], 3));
+      geometry.dispose();
+      const structure = new THREE.LineSegments(edges,
+        new THREE.LineBasicMaterial({ color: '#b6d9da', transparent: true, depthWrite: false }));
       footprints.dispose();
       structure.material.opacity = 0;
       const edgeBuild = { value: 0 };
@@ -164,8 +184,8 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       const toWorld = (x: number, y: number, z: number) =>
         new THREE.Vector3(x, y, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, actors.yaw).add(origin);
       const profile = toWorld(-1.02, .045, .09);
-      const inside = toWorld(-.092, .006, .028);
-      const reveal = toWorld(-.225, .075, .26);
+      const inside = toWorld(-.091, .018, .043);
+      const reveal = compact ? toWorld(-.19, .045, .156) : toWorld(-.16, .047, .129);
       const focusedBrain = toWorld(.005, 0, -.006);
       const overview = toWorld(3.9, 2.75, 6.7);
       const hallAim = toWorld(0, .2, 0);
@@ -181,7 +201,9 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
 
       function setCamera(p: number, cityFrame: ReturnType<typeof approvedCamera>) {
         let fov = cityFrame.fov;
-        let near = .05;
+        // Tighten the depth range high above the city. A 5 cm near plane
+        // cannot distinguish centimetre-separated surfaces at aerial distances.
+        let near = .05 + beat(cityFrame.position[1], 6, 200) * 21;
         if (p <= portrait) {
           position.set(...cityFrame.position);
           aim.set(...cityFrame.target);
@@ -194,13 +216,13 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
           if (t === 0) position.copy(basePosition);
           aim.copy(origin);
         } else if (p < .752) {
-          const t = beat(p, .716, .75);
+          const t = beat(p, .716, .742);
           position.copy(profile).lerp(inside, t);
           aim.copy(origin).lerp(focusedBrain, t);
           near = mix(.05, .009, t);
           fov = mix(fov, 57, t);
         } else if (p < .795) {
-          position.copy(inside).lerp(reveal, beat(p, .758, .795));
+          position.copy(inside).lerp(reveal, beat(p, .752, .78));
           aim.copy(focusedBrain);
           near = .009;
           fov = mix(57, 49, beat(p, .775, .795));
@@ -212,7 +234,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
           const hubCamera = toWorld(Math.sin(angle + .17) * radius, spiralPoint(loop)[1] + .74,
             Math.cos(angle + .17) * radius);
           const target = toWorld(Math.sin(angle) * 1.03, spiralPoint(loop)[1] + .16, Math.cos(angle) * 1.03);
-          const outward = beat(p, .795, .833);
+          const outward = beat(p, .801, .844);
           const orbit = beat(p, .815, .867);
           position.copy(reveal).lerp(overview, outward).lerp(hubCamera, orbit);
           aim.copy(focusedBrain).lerp(hallAim, outward).lerp(target, orbit);
@@ -255,24 +277,30 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         const frame = approvedCamera(city.data.keys, time);
         setCamera(p, frame);
         const target = [aim.x, aim.y, aim.z] as Vec3;
-        build.value = beat(p, 0, .108);
-        dissolve.value = beat(p, .746, .809);
-        cloud.visible = p < .109 || (p > .744 && p < .81);
+        build.value = beat(p, .005, .11);
+        dissolve.value = beat(p, .709, .749);
+        cloud.visible = p < .109 || (p > .709 && p < .750);
         cloud.material.uniforms.build.value = build.value;
+        cloud.material.uniforms.scale.value = (compact ? 26 : 38) * renderer.getPixelRatio();
         cloud.material.uniforms.leave.value = dissolve.value;
         edgeBuild.value = Math.min(1, build.value + .17);
         structure.visible = p > .008 && p < .117;
-        structure.material.opacity = .54 * beat(p, .008, .045) * (1 - beat(p, .079, .117));
-        city.root.visible = p < .81;
+        structure.material.opacity = .42 * beat(p, .01, .051) * (1 - beat(p, .07, .111));
+        city.root.visible = p < .750;
         city.update(camera, target, p, time, clock);
         actors.update(time, p, clock);
         mind.update(p, clock, selected.current);
         sky.mesh.position.copy(camera.position);
-        sky.blend.value = beat(p, .742, .826);
+        sky.blend.value = beat(p, .718, .762);
         fog.color.copy(city.daytime).lerp(paper, sky.blend.value);
         scene.environmentIntensity = mix(1, .48, sky.blend.value);
         labelPositions(p);
         renderer.render(scene, camera);
+        if (diagnostics) {
+          Object.assign(window, { __day3Stats: { progress: p, calls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles, buildings: city.districts.buildings,
+            movingVehicles: city.traffic.count, traffic: city.traffic.positions?.(), dpr: renderer.getPixelRatio() } });
+        }
       };
       draw();
       onReady();
@@ -280,13 +308,14 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       runWhenVisible();
     }
 
-    load().catch(error => {
+    const start = requestAnimationFrame(() => void load().catch(error => {
       if (!signal.aborted) {
         console.error('Cinematic preview:', error);
-        onFailure('The local city assets could not be loaded.');
+        onFailure('The local city assets could not be loaded. Run python3 tools/city/launch_day3.py, then retry.');
       }
-    });
+    }));
     return () => {
+      cancelAnimationFrame(start);
       controller.abort();
       renderer.setAnimationLoop(null);
       renderer.domElement.removeEventListener('webglcontextlost', contextLost);
