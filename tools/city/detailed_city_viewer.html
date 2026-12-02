@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakura-dori — Detailed city review</title>
+<style>body{font:15px system-ui,sans-serif;margin:0;color:#20242d;background:#faf9f6}main{max-width:1500px;margin:auto;padding:20px}h1{margin:4px 0;letter-spacing:-.04em}#stage{height:min(68vh,740px);min-height:260px;background:#dae7f1}canvas{display:block;width:100%;height:100%}input{width:100%;accent-color:#785467}button,select{font:inherit;background:white;border:1px solid #aaa;padding:7px;margin:4px;color:#20242d;border-radius:4px}#status{white-space:pre-wrap}#error{color:#a12c36}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><main><h1>Sakura-dori · actual asset integration</h1>
+<p>Private review: real selected trees and cars, existing geography and camera. Human placeholders, LOD1 architecture and art-directed lake are not final.</p>
+<div id="stage"></div><p id="status" role="status">Loading local assets…</p><p id="error" role="alert"></p>
+<label for="scrub">Approved camera timeline</label><input id="scrub" type="range" min="-150" max="580" value="-150" disabled>
+<button id="play" disabled>Play approach</button><button id="motion" disabled>Pause ambient motion</button>
+<label><input id="shadows" style="width:auto" type="checkbox" checked> Cast shadows</label>
+<div id="buttons"></div><p>Source: Project PLATEAU (Yokohama 2024, processed), Poly Haven, Tevy, FreeGameUI. Review only; no publication permission implied.</p></main>
+<script type="module" src="/detailed_city.js"></script></body></html>

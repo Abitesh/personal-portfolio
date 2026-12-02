@@ -1,0 +1,305 @@
+import * as THREE from 'three';
+import { beat, between, seeded, spiral, spiralPoint } from './cinematic';
+import { actorMesh, previewActor } from './review-actors';
+import type { Vec3 } from './timeline';
+
+const ball = new THREE.SphereGeometry(1, 20, 14);
+const box = new THREE.BoxGeometry(1, 1, 1);
+const material = (color: number, roughness = .67) => new THREE.MeshStandardMaterial({ color, roughness });
+const FORWARD = new THREE.Vector3(0, 0, 1);
+
+function brainLobe(x: number, y: number, z: number, size: Vec3, phase: number) {
+  const geometry = new THREE.SphereGeometry(1, 96, 64);
+  const position = geometry.getAttribute('position');
+  const vertex = new THREE.Vector3();
+  const colors: number[] = [];
+  const base = new THREE.Color('#dfa0a3'), valley = new THREE.Color('#af6973');
+  const color = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    vertex.fromBufferAttribute(position, i);
+    const bend = Math.sin(vertex.z * 8 + Math.sin(vertex.y * 7) * 1.6);
+    const grooves = .5 + .5 * Math.cos(vertex.y * 29 + vertex.z * 14 + bend * 2.4 +
+      Math.sin(vertex.x * 7 + vertex.z * 8) * 2.3 + phase);
+    const shallow = .5 + .5 * Math.cos(vertex.z * 31 + vertex.x * 18 + bend * 4.1 - phase);
+    const depth = Math.max(Math.pow(grooves, 13), .65 * Math.pow(shallow, 18));
+    const radius = 1 - depth * .13 + .028 * Math.sin(vertex.z * 8 + vertex.y * 9);
+    position.setXYZ(i, x + vertex.x * size[0] * radius, y + vertex.y * size[1] * radius,
+      z + vertex.z * size[2] * radius);
+    color.copy(base).lerp(valley, depth * .78);
+    colors.push(color.r, color.g, color.b);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function makeBrain() {
+  const group = new THREE.Group();
+  const stage = { value: 0 };
+  const pink = new THREE.MeshPhysicalMaterial({
+    vertexColors: true, roughness: .52, clearcoat: .1, clearcoatRoughness: .5,
+  });
+  const stem = material(0xcf9094);
+  for (const mat of [pink, stem]) {
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.stage = stage;
+      shader.vertexShader = shader.vertexShader.replace('#include <common>',
+        '#include <common>\nvarying vec3 vBrain;').replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nvBrain = position;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
+        '#include <common>\nvarying vec3 vBrain;\nuniform float stage;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          float edge = 0.077 - stage * 0.154;
+          float cell = fract(sin(dot(floor(vBrain * 430.), vec3(12.49,78.73,19.11)))*43758.54);
+          if (stage <= 0. || (stage < 1. && vBrain.x < edge + (cell - .5)*.012)) discard;`);
+    };
+    mat.customProgramCacheKey = () => 'day3-directional-brain';
+  }
+  for (const side of [-1, 1]) {
+    group.add(new THREE.Mesh(brainLobe(side * .032, .006, .002, [.031, .048, .072], side * 3), pink));
+    group.add(new THREE.Mesh(brainLobe(side * .021, -.035, -.041, [.025, .021, .03], side * 2), pink));
+  }
+  const stemGeometry = new THREE.CapsuleGeometry(.014, .03, 5, 13);
+  stemGeometry.rotateX(.33);
+  stemGeometry.translate(0, -.052, -.015);
+  group.add(new THREE.Mesh(stemGeometry, stem));
+
+  const positions: number[] = [], segments: number[] = [];
+  for (let i = 0; i < 195; i++) {
+    const angle = seeded(i + 124) * Math.PI * 2;
+    const height = seeded(i + 79) * 2 - 1;
+    const radial = Math.sqrt(1 - height ** 2) * (.8 + seeded(i + 913) * .34);
+    positions.push(Math.cos(angle) * radial * .067, height * .054, Math.sin(angle) * radial * .079);
+  }
+  for (let i = 0; i < positions.length; i += 3) {
+    let nearest = -1, distance = Infinity;
+    for (let j = 0; j < positions.length; j += 3) {
+      if (i === j) continue;
+      const d = (positions[i] - positions[j]) ** 2 + (positions[i + 1] - positions[j + 1]) ** 2 +
+        (positions[i + 2] - positions[j + 2]) ** 2;
+      if (d < distance) { nearest = j; distance = d; }
+    }
+    segments.push(...positions.slice(i, i + 3), ...positions.slice(nearest, nearest + 3));
+  }
+  const signal = { value: 0 };
+  const alpha = { value: 0 };
+  function neuralMaterial(points: boolean) {
+    return new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { signal, alpha },
+      vertexShader: `
+        varying float x;
+        void main() {
+          x = position.x;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          gl_PointSize = 3.;
+        }`,
+      fragmentShader: `
+        varying float x;
+        uniform float signal, alpha;
+        void main() {
+          float visible = smoothstep(-.009, .019, x - (.087 - .182 * signal));
+          ${points ? 'if (length(gl_PointCoord - .5) > .5) discard;' : ''}
+          gl_FragColor = vec4(.98,.68,.67,visible * alpha * ${points ? '.95' : '.56'});
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+  }
+  const points = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const lines = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(segments, 3));
+  group.add(new THREE.Points(points, neuralMaterial(true)), new THREE.LineSegments(lines, neuralMaterial(false)));
+  function update(progress: number) {
+    group.visible = progress >= .727;
+    signal.value = beat(progress, .727, .766);
+    stage.value = beat(progress, .745, .787);
+    alpha.value = signal.value * (1 - beat(progress, .774, .82));
+  }
+  return { group, update };
+}
+
+function makeRibbon() {
+  const geometry = new THREE.BufferGeometry();
+  const positions: number[] = [], indices: number[] = [];
+  const n = 240;
+  const w = spiral.width / 2, h = spiral.thickness / 2, bevel = .045;
+  const profile = [
+    [-w + bevel, h], [w - bevel, h], [w, h - bevel], [w, -h + bevel],
+    [w - bevel, -h], [-w + bevel, -h], [-w, -h + bevel], [-w, h - bevel],
+  ];
+  for (let i = 0; i <= n; i++) {
+    for (const [offset, height] of profile) {
+      const [x, y, z] = spiralPoint(i / n, offset);
+      positions.push(x, y + height, z);
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    for (let edge = 0; edge < 8; edge++) {
+      const a = i * 8 + edge, b = i * 8 + (edge + 1) % 8;
+      indices.push(a, a + 8, b, b, a + 8, b + 8);
+    }
+  }
+  for (let i = 1; i < 7; i++) indices.push(0, i, i + 1, n * 8, n * 8 + i + 1, n * 8 + i);
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const amount = { value: 0 };
+  const ceramic = new THREE.MeshPhysicalMaterial({
+    color: '#FFF5F7', roughness: .37, clearcoat: .35, clearcoatRoughness: .43,
+    side: THREE.DoubleSide,
+  });
+  ceramic.onBeforeCompile = shader => {
+    shader.uniforms.ribbon = amount;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>',
+      '#include <common>\nvarying float ribbonHeight;').replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nribbonHeight = position.y;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
+      '#include <common>\nvarying float ribbonHeight; uniform float ribbon;')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (ribbon < 1. && ribbonHeight < ${(spiral.top + h).toFixed(3)} - ribbon * ${(spiral.height + h * 2).toFixed(3)}) discard;`);
+  };
+  const mesh = new THREE.Mesh(geometry, ceramic);
+  mesh.receiveShadow = true;
+  return { mesh, amount };
+}
+
+function contours() {
+  const positions: number[] = [];
+  const point = (layer: number, angle: number) => {
+    const radius = 4.6 + layer * .33 + .32 * Math.sin(angle * 3 + layer * .12) + .21 * Math.cos(angle * 2 - 1);
+    return [Math.sin(angle) * radius, Math.cos(angle * 2) * .13 - 2.25 + layer * .004, Math.cos(angle) * radius];
+  };
+  for (let layer = 0; layer < 21; layer++) {
+    for (let i = 0; i < 140; i++) {
+      positions.push(...point(layer, i * Math.PI / 70), ...point(layer, (i + 1) * Math.PI / 70));
+    }
+  }
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const ink = new THREE.LineBasicMaterial({ color: '#9d7586', transparent: true, opacity: 0, depthWrite: false });
+  return { lines: new THREE.LineSegments(geometry, ink), ink };
+}
+
+const outfits = [
+  { top: 0x171719, trousers: 0x34323a, shoes: 0x24222a },
+  { top: 0xf6f5ec, trousers: 0x22212a, shoes: 0x302b24 },
+  { top: 0x182e4e, trousers: 0x162334, shoes: 0x1e2634 },
+  { top: 0x182e4e, trousers: 0x23364f, jersey: true },
+];
+
+function miniature(index: number) {
+  const group = new THREE.Group();
+  const figure = previewActor(outfits[index]);
+  figure.root.scale.setScalar(.34);
+  group.add(figure.root);
+  const ink = material(0x24242b);
+  const accent = material([0xb8a1ff, 0xd62937, 0x81baef, 0xe8b478][index]);
+  const furniture = material([0x524760, 0xa69f96, 0x526977, 0xa46d47][index]);
+  const prop = new THREE.Group();
+  group.add(prop);
+  let volley: THREE.Mesh | undefined;
+  if (index !== 3) {
+    actorMesh(prop, box, furniture, [0, .302, .182], [.57, .039, .27]);
+    for (const x of [-.23, .23]) actorMesh(prop, box, furniture, [x, .14, .19], [.035, .28, .16]);
+    if (index === 0) {
+      actorMesh(prop, box, ink, [0, .478, .205], [.36, .196, .026]);
+      for (let i = 0; i < 4; i++) actorMesh(prop, box, accent, [(i - 1.4) * .063, .429 + i * .019, .22], [.09, .009, .004]);
+      const band = new THREE.TorusGeometry(.107, .013, 7, 22, Math.PI);
+      actorMesh(figure.head, band, ink, [0, .045, -.005], [1, 1.12, .8]);
+      for (const x of [-.103, .103]) actorMesh(figure.head, ball, accent, [x, -.018, -.001], [.023, .039, .037]);
+    }
+    if (index === 1) {
+      const drawing = actorMesh(prop, box, material(0xfffaf1), [0, .343, .181], [.35, .012, .18]);
+      drawing.rotation.x = -.16;
+      const stylus = actorMesh(figure.arms[1].lower, box, accent, [0, -.248, .089], [.025, .028, .21]);
+      stylus.rotation.x = .37;
+      actorMesh(prop, box, accent, [-.1, .354, .18], [.096, .006, .014]);
+    }
+    if (index === 2) {
+      actorMesh(prop, box, ink, [0, .334, .182], [.325, .017, .173]);
+      const display = actorMesh(prop, box, ink, [0, .427, .233], [.325, .187, .018]);
+      display.rotation.x = -.22;
+      for (let i = 0; i < 5; i++) actorMesh(prop, box, accent, [-.03 + (i % 2) * .03, .392 + i * .019, .245],
+        [.11 + i * .016, .005, .005]);
+    }
+  } else {
+    volley = actorMesh(prop, ball, material(0xfff4df), [.12, .72, .155], [.069, .069, .069]);
+    for (const angle of [-.7, .7]) {
+      const seam = actorMesh(prop, new THREE.TorusGeometry(.071, .004, 7, 30), accent, [.12, .72, .155], [1, 1, 1]);
+      seam.rotation.y = angle;
+      volley.attach(seam);
+    }
+  }
+
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(.34, .37, .038, 36),
+    new THREE.MeshPhysicalMaterial({ color: '#FAF9F6', roughness: .54 }));
+  pad.position.y = -.025;
+  group.add(pad);
+  const baseRing = new THREE.Mesh(new THREE.TorusGeometry(.357, .009, 6, 42), accent);
+  baseRing.rotateX(-Math.PI / 2);
+  baseRing.position.y = -.022;
+  group.add(baseRing);
+
+  function update(seconds: number, active: boolean) {
+    figure.pose(0, 0, seconds + index);
+    if (index < 3) {
+      figure.arms[0].upper.rotation.x = -.73 + Math.sin(seconds * 2 + index) * .07;
+      figure.arms[1].upper.rotation.x = -.72 + Math.sin(seconds * 1.65 + 2 + index) * (index === 1 ? .19 : .10);
+      figure.arms[0].lower.rotation.x = -.8;
+      figure.arms[1].lower.rotation.x = -.85 - Math.cos(seconds * 1.5) * .1;
+    } else if (volley) {
+      const cycle = (seconds * .63) % 1;
+      volley.position.y = .44 + 1.12 * cycle * (1 - cycle);
+      volley.rotation.y = seconds * .9;
+      figure.arms[0].upper.rotation.x = -.86 - .18 * Math.sin(cycle * 6.28);
+      figure.arms[1].upper.rotation.x = -.86 - .18 * Math.sin(cycle * 6.28);
+      figure.arms[0].lower.rotation.x = -.6;
+      figure.arms[1].lower.rotation.x = -.6;
+    }
+    baseRing.material.emissive.setHex(active ? 0x925469 : 0x000000);
+    baseRing.material.emissiveIntensity = active ? .35 : 0;
+  }
+  return { group, update };
+}
+
+export function makeInnerWorld(origin: THREE.Vector3, yaw: number) {
+  const world = new THREE.Group();
+  world.position.copy(origin);
+  world.rotation.y = yaw;
+  const brain = makeBrain();
+  const ribbon = makeRibbon();
+  const contour = contours();
+  world.add(brain.group, ribbon.mesh, contour.lines);
+  const fill = new THREE.HemisphereLight(0xfff9f7, 0xbfaebc, 0);
+  const softbox = new THREE.DirectionalLight(0xfff3ef, 0);
+  softbox.position.set(-3.1, 6, 4.3);
+  const rim = new THREE.DirectionalLight(0xe9eeff, 0);
+  rim.position.set(5.3, 2, -4.5);
+  const lights = [fill, softbox, rim];
+  world.add(...lights, softbox.target, rim.target);
+  const miniatures = spiral.roles.map((t, i) => {
+    const figure = miniature(i);
+    figure.group.position.set(...spiralPoint(t));
+    figure.group.position.y += spiral.thickness / 2 + .04;
+    const angle = spiral.startAngle + t * spiral.turns * Math.PI * 2;
+    figure.group.quaternion.setFromUnitVectors(FORWARD, new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)));
+    world.add(figure.group);
+    return figure;
+  });
+
+  function update(progress: number, seconds: number, activeRole: number) {
+    brain.update(progress);
+    const blend = beat(progress, .729, .806);
+    fill.intensity = blend * 1.9;
+    softbox.intensity = blend * 2.9;
+    rim.intensity = blend * 1.05;
+    ribbon.amount.value = beat(progress, .793, .854);
+    ribbon.mesh.visible = ribbon.amount.value > 0;
+    contour.ink.opacity = beat(progress, .8, .87) * .22;
+    contour.lines.visible = contour.ink.opacity > 0;
+    for (const [i, figure] of miniatures.entries()) {
+      figure.group.visible = between(progress, .793, .854) >= spiral.roles[i];
+      if (figure.group.visible) figure.update(seconds, i === activeRole);
+    }
+  }
+  return { world, anchors: miniatures.map(figure => figure.group), update };
+}

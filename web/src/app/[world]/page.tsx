@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { worlds } from '@/content/portfolio';
 import { ProjectList } from '@/components/project-list';
+import { WorldReturn } from '@/components/world-return';
 
 type Props = { params: Promise<{ world: string }> };
 export const dynamicParams = false;
@@ -21,9 +22,9 @@ export default async function WorldPage({ params }: Props) {
   return (
     <div className={`world-page theme-${entry.slug}`}>
       <section className="editorial-section world-hero">
-        <Link href="/#worlds" className="back-link">← All worlds</Link>
+        <WorldReturn world={entry.slug} />
         <p className="eyebrow"><span lang="ja">{entry.japanese}</span> / {entry.name}</p>
-        <h1 className="display">{entry.heading}</h1>
+        <h1 className="display" tabIndex={-1}>{entry.heading}</h1>
         <p className="editorial">{entry.title}</p>
         <p>{entry.description}</p><p className="eyebrow">{entry.detail}</p>
       </section>

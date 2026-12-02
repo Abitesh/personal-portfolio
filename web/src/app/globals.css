@@ -1,5 +1,5 @@
 :root {
-  --paper: #faf9f6; --ink: #20242d; --sakura: #fff5f7; --sky: #83c9f4; --rose: #c49baa;
+  --site-header-height: 56px; --paper: #faf9f6; --ink: #20242d; --sakura: #fff5f7; --sky: #83c9f4; --rose: #c49baa;
   --accent: #78515e; --edge: clamp(1.25rem, 5vw, 5rem); --line: #20242d30;
   color-scheme: light;
 }
@@ -13,7 +13,7 @@ button { font: inherit; color: inherit; }
 .skip-link { position: fixed; z-index: 100; left: 1rem; top: .5rem; padding: .75rem; background: white; transform: translateY(-180%); }
 .skip-link:focus { transform: none; }
 .site-header { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 1px solid var(--line); }
-.site-header nav { padding: .9rem var(--edge); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.site-header nav { min-height: calc(var(--site-header-height) - 1px); padding: .9rem var(--edge); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .site-header a { text-decoration: none; }
 .wordmark, .eyebrow { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .105em; }
 .nav-links { display: flex; gap: clamp(.8rem, 3vw, 2.5rem); font-size: .82rem; font-weight: 700; }
