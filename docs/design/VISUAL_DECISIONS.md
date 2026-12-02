@@ -38,3 +38,9 @@ Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environment
 | Bright spring daylight, 16 camera keys with original lens sweep, condensed name and Bodoni Moda, #FFF5F7 ceramic helix | Preserved owner direction |
 | Fictional surrounding districts, office and residential façades, storefronts, public planting, asphalt palette, route sign design and overlay styling | Original provisional review choices |
 | Temporary preview human, NPCs, brain, four miniatures and equipment | Owner deferred final asset approval and replacement |
+
+## Final Day 3 and Day 4 review choices · December 2, 2026
+
+- The owner accepted the existing city, portrait typography and helix composition for this milestone. One head-centered brain forms from anatomical right and stays at the helix center on every stop.
+- Developer uses the approved ice-blue and cobalt palette, a provisional original isometric workstation and a four-step Sneak-Peek architecture figure based on public documentation.
+- Designer uses the approved warm-paper, ink-black and red palette with a diagonal original cover, sequential chapters and two site-authored process studies. The studies are explicitly identified as site illustrations. The owner’s artwork and credits remain pending.

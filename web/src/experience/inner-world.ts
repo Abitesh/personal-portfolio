@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { beat, between, mix, seeded, spiral, spiralPoint } from './cinematic';
+import { beat, mix, seeded, spiral, spiralPoint, type MindFrame } from './cinematic';
 import { actorMesh, previewActor } from './review-actors';
 import type { Vec3 } from './timeline';
 
@@ -53,7 +53,7 @@ function previewBrain() {
 // The reveal uses that space even when imported submeshes have transforms.
 function makeBrain(model: THREE.Object3D = previewBrain()) {
   const group = new THREE.Group();
-  const stage = { value: 0 }, fade = { value: 0 };
+  const stage = { value: 0 };
   group.add(model);
   model.updateWorldMatrix(true, true);
   model.traverse(mesh => {
@@ -63,18 +63,17 @@ function makeBrain(model: THREE.Object3D = previewBrain()) {
       const mat = source.clone();
       mat.onBeforeCompile = shader => {
         shader.uniforms.stage = stage;
-        shader.uniforms.fade = fade;
         shader.uniforms.toHead = { value: toHead };
         shader.vertexShader = shader.vertexShader.replace('#include <common>',
           '#include <common>\nvarying vec3 vBrain;\nuniform mat4 toHead;').replace('#include <project_vertex>',
           '#include <project_vertex>\nvBrain = (toHead * vec4(transformed, 1.)).xyz;');
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
-          '#include <common>\nvarying vec3 vBrain;\nuniform float stage, fade;')
+          '#include <common>\nvarying vec3 vBrain;\nuniform float stage;')
           .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
             float edge = -.078 + stage * .156;
             float pixel = fract(sin(dot(floor(gl_FragCoord.xy), vec2(41.73, 71.39))) * 43758.54);
             float coverage = 1. - smoothstep(edge - .004, edge + .011, vBrain.x);
-            if (stage <= 0. || fade > pixel || (stage < 1. && pixel > coverage)) discard;`);
+            if (stage <= 0. || (stage < 1. && pixel > coverage)) discard;`);
       };
       mat.customProgramCacheKey = () => 'day3-directional-brain';
       return mat;
@@ -145,13 +144,13 @@ function makeBrain(model: THREE.Object3D = previewBrain()) {
     new THREE.LineBasicMaterial({ color: '#bc8588', transparent: true, depthWrite: false, opacity: 0 }));
   group.add(filaments);
 
-  function update(progress: number) {
-    group.visible = progress >= .721 && progress < .811;
-    signal.value = beat(progress, .721, .763);
-    stage.value = beat(progress, .742, .773);
-    alpha.value = signal.value * (1 - beat(progress, .778, .817));
-    filaments.material.opacity = .24 * beat(progress, .742, .775) * (1 - beat(progress, .799, .827));
-    fade.value = beat(progress, .794, .811);
+  function update(frame: MindFrame, seconds: number) {
+    group.visible = frame.brain > 0;
+    group.scale.setScalar(frame.brainScale);
+    stage.value = frame.brain;
+    signal.value = frame.neural;
+    alpha.value = frame.neural * mix(.70, .34, frame.reveal) * (.87 + .13 * Math.sin(seconds * 1.6));
+    filaments.material.opacity = .20 * frame.neural * (1 - frame.reveal);
   }
   return { group, update };
 }
@@ -224,32 +223,51 @@ const outfits = [
   { top: 0x182e4e, trousers: 0x23364f, jersey: true },
 ];
 
-function miniature(index: number) {
+type MiniaturePart = {
+  node: THREE.Object3D;
+  update?: (seconds: number, active: boolean) => void;
+};
+type MiniatureAssets = { figure?: MiniaturePart; equipment?: MiniaturePart };
+type MindAssets = {
+  brain?: THREE.Object3D;
+  roles?: readonly [editor?: MiniatureAssets, designer?: MiniatureAssets, developer?: MiniatureAssets, volleyball?: MiniatureAssets];
+};
+
+function miniature(index: number, assets?: MiniatureAssets) {
   const group = new THREE.Group();
-  const figure = previewActor(outfits[index]);
-  figure.root.scale.setScalar(.34);
-  group.add(figure.root);
+  const figure = assets?.figure ? undefined : previewActor(outfits[index]);
+  if (figure) {
+    figure.root.scale.setScalar(.34);
+    group.add(figure.root);
+  }
+  if (assets?.figure) group.add(assets.figure.node);
   const ink = material(0x24242b);
   const accent = material([0xb8a1ff, 0xd62937, 0x81baef, 0xe8b478][index]);
   const furniture = material([0x524760, 0xa69f96, 0x526977, 0xa46d47][index]);
   const prop = new THREE.Group();
   group.add(prop);
   let volley: THREE.Mesh | undefined;
-  if (index !== 3) {
+  if (assets?.equipment) {
+    prop.add(assets.equipment.node);
+  } else if (index !== 3) {
     actorMesh(prop, box, furniture, [0, .302, .182], [.57, .039, .27]);
     for (const x of [-.23, .23]) actorMesh(prop, box, furniture, [x, .14, .19], [.035, .28, .16]);
     if (index === 0) {
       actorMesh(prop, box, ink, [0, .478, .205], [.36, .196, .026]);
       for (let i = 0; i < 4; i++) actorMesh(prop, box, accent, [(i - 1.4) * .063, .429 + i * .019, .22], [.09, .009, .004]);
-      const band = new THREE.TorusGeometry(.107, .013, 7, 22, Math.PI);
-      actorMesh(figure.head, band, ink, [0, .045, -.005], [1, 1.12, .8]);
-      for (const x of [-.103, .103]) actorMesh(figure.head, ball, accent, [x, -.018, -.001], [.023, .039, .037]);
+      if (figure) {
+        const band = new THREE.TorusGeometry(.107, .013, 7, 22, Math.PI);
+        actorMesh(figure.head, band, ink, [0, .045, -.005], [1, 1.12, .8]);
+        for (const x of [-.103, .103]) actorMesh(figure.head, ball, accent, [x, -.018, -.001], [.023, .039, .037]);
+      }
     }
     if (index === 1) {
       const drawing = actorMesh(prop, box, material(0xfffaf1), [0, .343, .181], [.35, .012, .18]);
       drawing.rotation.x = -.16;
-      const stylus = actorMesh(figure.arms[1].lower, box, accent, [0, -.248, .089], [.025, .028, .21]);
-      stylus.rotation.x = .37;
+      if (figure) {
+        const stylus = actorMesh(figure.arms[1].lower, box, accent, [0, -.248, .089], [.025, .028, .21]);
+        stylus.rotation.x = .37;
+      }
       actorMesh(prop, box, accent, [-.1, .354, .18], [.096, .006, .014]);
     }
     if (index === 2) {
@@ -278,8 +296,10 @@ function miniature(index: number) {
   group.add(baseRing);
 
   function update(seconds: number, active: boolean) {
-    figure.pose(0, 0, seconds + index);
-    if (index < 3) {
+    assets?.figure?.update?.(seconds, active);
+    assets?.equipment?.update?.(seconds, active);
+    figure?.pose(0, 0, seconds + index);
+    if (figure && index < 3) {
       figure.arms[0].upper.rotation.x = -.73 + Math.sin(seconds * 2 + index) * .07;
       figure.arms[1].upper.rotation.x = -.72 + Math.sin(seconds * 1.65 + 2 + index) * (index === 1 ? .19 : .10);
       figure.arms[0].lower.rotation.x = -.8;
@@ -288,10 +308,12 @@ function miniature(index: number) {
       const cycle = (seconds * .63) % 1;
       volley.position.y = .44 + 1.12 * cycle * (1 - cycle);
       volley.rotation.y = seconds * .9;
-      figure.arms[0].upper.rotation.x = -.86 - .18 * Math.sin(cycle * 6.28);
-      figure.arms[1].upper.rotation.x = -.86 - .18 * Math.sin(cycle * 6.28);
-      figure.arms[0].lower.rotation.x = -.6;
-      figure.arms[1].lower.rotation.x = -.6;
+      if (figure) {
+        figure.arms[0].upper.rotation.x = -.86 - .18 * Math.sin(cycle * 6.28);
+        figure.arms[1].upper.rotation.x = -.86 - .18 * Math.sin(cycle * 6.28);
+        figure.arms[0].lower.rotation.x = -.6;
+        figure.arms[1].lower.rotation.x = -.6;
+      }
     }
     baseRing.material.emissive.setHex(active ? 0x925469 : 0x000000);
     baseRing.material.emissiveIntensity = active ? .35 : 0;
@@ -299,24 +321,14 @@ function miniature(index: number) {
   return { group, update };
 }
 
-export function makeInnerWorld(origin: THREE.Vector3, yaw: number, brainModel?: THREE.Object3D) {
+export function makeInnerWorld(origin: THREE.Vector3, yaw: number, assets: MindAssets = {}) {
   const world = new THREE.Group();
   world.position.copy(origin);
   world.rotation.y = yaw;
-  const brain = makeBrain(brainModel);
-  const tracing: number[] = [];
-  for (const offset of [.02, -.34, .34]) {
-    for (let i = 0; i < 288; i++) {
-      tracing.push(...spiralPoint(i / 288, offset), ...spiralPoint((i + 1) / 288, offset));
-    }
-  }
-  const path = new THREE.LineSegments(
-    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tracing, 3)),
-    new THREE.LineBasicMaterial({ color: '#936777', transparent: true, opacity: 0, depthWrite: false }),
-  );
+  const brain = makeBrain(assets.brain);
   const ribbon = makeRibbon();
   const contour = contours();
-  world.add(brain.group, ribbon.mesh, contour.lines, path);
+  world.add(brain.group, ribbon.mesh, contour.lines);
   const fill = new THREE.HemisphereLight(0xfff9f7, 0xbfaebc, 0);
   const softbox = new THREE.DirectionalLight(0xfff3ef, 0);
   softbox.position.set(-3.1, 6, 4.3);
@@ -325,7 +337,7 @@ export function makeInnerWorld(origin: THREE.Vector3, yaw: number, brainModel?: 
   const lights = [fill, softbox, rim];
   world.add(...lights, softbox.target, rim.target);
   const miniatures = spiral.roles.map((t, i) => {
-    const figure = miniature(i);
+    const figure = miniature(i, assets.roles?.[i]);
     figure.group.position.set(...spiralPoint(t));
     figure.group.position.y += spiral.thickness / 2 + .04;
     const angle = spiral.startAngle + t * spiral.turns * Math.PI * 2;
@@ -334,25 +346,20 @@ export function makeInnerWorld(origin: THREE.Vector3, yaw: number, brainModel?: 
     return figure;
   });
 
-  function update(progress: number, seconds: number, activeRole: number) {
-    brain.update(progress);
-    const blend = beat(progress, .729, .806);
-    fill.intensity = blend * 1.9;
-    softbox.intensity = blend * 2.9;
-    rim.intensity = blend * 1.05;
-    const spread = mix(.044, 1, beat(progress, .796, .837));
-    path.scale.setScalar(spread);
-    path.material.opacity = .49 * beat(progress, .787, .807) * (1 - beat(progress, .819, .849));
-    path.visible = path.material.opacity > 0;
-    ribbon.mesh.scale.setScalar(spread);
-    ribbon.amount.value = beat(progress, .791, .854);
+  function update(progress: number, frame: MindFrame, seconds: number, activeRole: number) {
+    brain.update(frame, seconds);
+    const blend = beat(progress, .711, .784);
+    fill.intensity = blend * 1.55;
+    softbox.intensity = blend * 2.55;
+    rim.intensity = blend * 1.2;
+    ribbon.amount.value = frame.ribbon;
     ribbon.mesh.visible = ribbon.amount.value > 0;
-    contour.ink.opacity = beat(progress, .789, .86) * .27;
+    contour.ink.opacity = beat(progress, .780, .86) * .27;
     contour.lines.visible = contour.ink.opacity > 0;
     for (const [i, figure] of miniatures.entries()) {
-      figure.group.visible = between(progress, .835, .854) >= spiral.roles[i];
+      figure.group.visible = frame.ribbon >= spiral.roles[i] + .025;
       if (figure.group.visible) figure.update(seconds, i === activeRole);
     }
   }
-  return { world, anchors: miniatures.map(figure => figure.group), update };
+  return { world, anchors: miniatures.map(figure => figure.group), brain: brain.group, update };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { beat, lerp3, seeded, type CityData } from './cinematic';
+import { beat, lerp3, seeded, type CityData, type MindFrame } from './cinematic';
 import { dissolveMaterial, previewDust } from './scene-particles';
 
 type Outfit = { top: number; trousers: number; skin?: number; hair?: number; shoes?: number; main?: boolean; jersey?: boolean };
@@ -36,6 +36,7 @@ export function previewActor(outfit: Outfit) {
   const pants = cloth(outfit.trousers);
   const skin = cloth(outfit.skin ?? 0xc89377);
   const hair = cloth(outfit.hair ?? 0x211b1c);
+  hair.name = 'Hair';
   const shoes = cloth(outfit.shoes ?? 0xe6e3db);
   const white = cloth(0xf0eae2);
   const eye = cloth(0x3d2925);
@@ -196,7 +197,7 @@ export function createCityActors(city: CityData, rigs: {
   const headHeight = city.keys[city.keys.length - 1].target[1] - to[1] - .055;
   main.root.scale.y = headHeight / 1.59;
   const yaw = Math.atan2(to[0] - from[0], to[2] - from[2]);
-  const face = { value: 0 }, body = { value: 0 }, npc = { value: 0 };
+  const face = { value: 0 }, hair = { value: 0 }, body = { value: 0 }, npc = { value: 0 };
   const build = { value: 1 };
   const rig = rigs.main ? bindRig(rigs.main) : undefined;
   const faceMesh = rigs.main ? rig?.pivot.getObjectByName(rigs.main.headMesh) : undefined;
@@ -212,7 +213,7 @@ export function createCityActors(city: CityData, rigs: {
       materials.forEach(material => {
         if (processed.has(material)) return;
         processed.add(material);
-        dissolveMaterial(material, { build, dissolve, range: .0032, screenDissolve: true });
+        dissolveMaterial(material, { build, dissolve: dissolve === face && material.name === 'Hair' ? hair : dissolve, range: .0032, screenDissolve: true });
       });
     });
   }
@@ -247,11 +248,12 @@ export function createCityActors(city: CityData, rigs: {
     return { person, actor, rig: localRig };
   });
 
-  function update(time: number, progress: number, seconds: number) {
-    root.visible = progress >= .17 && progress < .795;
-    face.value = beat(progress, .711, .737);
-    body.value = beat(progress, .722, .75);
-    npc.value = beat(progress, .716, .771);
+  function update(time: number, progress: number, frame: MindFrame, seconds: number) {
+    root.visible = progress >= .17 && frame.exterior < 1;
+    face.value = frame.face;
+    hair.value = frame.hair;
+    body.value = frame.body;
+    npc.value = frame.exterior;
     if (!root.visible) return;
     const walk = beat(time, city.walkStart, city.walkEnd);
     const effort = beat(walk, 0, .16) * (1 - beat(walk, .81, 1));
@@ -261,7 +263,7 @@ export function createCityActors(city: CityData, rigs: {
     const stride = walk * Math.hypot(to[0] - from[0], to[2] - from[2]) * (2 * Math.PI / .95);
     main.pose(stride, effort, progress > .68 ? 0 : seconds);
     rig?.update(stride, effort, seconds);
-    headDust.update(beat(progress, .715, .755));
+    headDust.update(beat(progress, .701, .770));
     bodyDust.update(body.value);
 
     for (const [i, { person, actor, rig }] of extras.entries()) {

@@ -34,3 +34,29 @@ test('city preview building envelopes keep the sampled camera path clear', async
     }
   }
 });
+
+test('mind states overlap, reverse and retain the brain in the hub', async () => {
+  const { mindFrame, mindTiming, spiral } = await import('../src/experience/cinematic.ts');
+  const portrait = mindFrame(.63);
+  assert.equal(portrait.title, 1);
+  assert.equal(portrait.face, 0);
+  assert.equal(portrait.brain, 0);
+  const overlap = mindFrame(.733);
+  for (const value of [overlap.face, overlap.hair, overlap.brain, overlap.neural, overlap.body, overlap.exterior]) {
+    assert.ok(value > 0 && value < 1);
+  }
+  assert.equal(overlap.brainScale, 1);
+  const formed = mindFrame(.773);
+  assert.equal(formed.brain, 1);
+  assert.equal(formed.exterior, 1);
+  assert.equal(formed.sky, 1);
+  assert.equal(mindFrame(.82).brain, 1);
+  const hub = mindFrame(1);
+  assert.equal(hub.brain, 1);
+  assert.equal(hub.ribbon, 1);
+  assert.equal(hub.brainScale, mindTiming.hubBrainScale);
+  assert.ok(.10 * hub.brainScale < spiral.radius - spiral.width / 2);
+  const phases = Array.from({ length: 101 }, (_, index) => .65 + .35 * index / 100);
+  const forward = phases.map(mindFrame);
+  assert.deepEqual(phases.reverse().map(mindFrame), forward.reverse());
+});

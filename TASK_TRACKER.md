@@ -20,8 +20,8 @@ Status legend: verified = supported by owner checks and/or connector evidence; a
 | D2-02 | HTML routes, nav, recruiter flow and animation prototype | verified | D2-01 | Direct routes, intro skip, fallback and focused smoke tests pass |
 | D3-01 | City and avatar | in progress | D2-02 | Approved asset pipeline, walk-stop-face sequence, mobile framing |
 | D3-02 | Brain and spiral hub | prepared | D3-01 | Four accessible identities, reversible timeline, route entry and restoration |
-| D4-01 | Developer world | pending | D3-02 | Approved project evidence, real case studies, accessible index |
-| D4-02 | Designer world | pending | D3-02 | Approved artwork, manga chapters, keyboard/touch support |
+| D4-01 | Developer world | prepared | D3-02 | Approved project evidence, real case studies, accessible index |
+| D4-02 | Designer world | prepared | D3-02 | Approved artwork, manga chapters, keyboard/touch support |
 | D5-01 | Editor world | pending | D3-02 | Approved videos, workspace, user-initiated playback |
 | D5-02 | Volleyball world | pending | D3-02 | Court, ball, role selectors and accurate content |
 | D5-03 | About, gallery, contact and resume | pending | D4-01,D4-02,D5-01,D5-02 | Public content approved; no broken placeholders |
@@ -43,3 +43,13 @@ Day 2 owner terminal evidence: npm installation, audit (0 reported vulnerabiliti
 | D3-08 | Owner's integrated A/four-leaf-clover mark and revised logo animation | Deferred |
 
 Technical evidence and configuration are in [Day 3 review](docs/testing/DAY3_REVIEW.md). Day 3 visuals remain open for owner review.
+
+## Final Day 3 and Day 4 milestone
+
+| ID | Task | Status |
+|---|---|---|
+| D3-09 | Synchronized face-to-brain reveal and persistent central brain | Implemented and rendered in local Chrome. Owner review pending |
+| D4-01 | Developer studio, direct route, project index, architecture and HTML fallback | Implemented and rendered locally. Project role credits, original screenshots and demos pending |
+| D4-02 | Designer publication, chapter index, gallery and case-study schema | Implemented and rendered locally. Original owner artwork and case notes pending |
+
+Owner acceptance of the earlier environment is recorded on the `c9aa5fc` baseline. The Day 5 routes continue to use their current previews.

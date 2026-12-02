@@ -7,7 +7,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Link from 'next/link';
 import { profile, worlds } from '@/content/portfolio';
-import { chapters, hubOrbitStart, hubStart, portrait, spiral, unit } from './cinematic';
+import { chapters, hubOrbitStart, hubStart, mindFrame, portrait, spiral, unit } from './cinematic';
 import { markWorldArrival, readEntry, readSessionEntry, recordHubEntry, type HubEntry } from './hub-navigation';
 import styles from './opening.module.css';
 
@@ -76,6 +76,7 @@ export function OpeningExperience() {
     gsap.registerPlugin(ScrollTrigger);
     const update = ({ progress: value }: ScrollTrigger) => {
       progress.current = value;
+      section.current?.style.setProperty('--portrait-ink', String(mindFrame(value).title));
       const index = chapters.findLastIndex(item => value + .00025 >= item.start);
       setChapter(Math.max(0, index));
       if (value < hubStart) { setHighlight(null); selected.current = -1; }
@@ -191,7 +192,7 @@ export function OpeningExperience() {
     restoreFocus.current = null;
     stopButtons.current[index]?.focus({ preventScroll: true });
   }, [hub]);
-  const portraitVisible = !active || (state === 'ready' && phase.start >= portrait && phase.start < .68);
+  const portraitVisible = !active || (state === 'ready' && phase.start >= portrait && phase.start < .73);
   const role = highlight === null ? null : worlds[highlight];
   return (
     <section ref={section} className={`${styles.opening} ${active ? styles.enhanced : ''}`}

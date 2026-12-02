@@ -110,3 +110,5 @@
   .enhanced { height: auto; }
   .enhanced .stage { position: relative; top: 0; height: auto; min-height: 72vh; }
 }
+
+.enhanced .caption { opacity: var(--portrait-ink, 1); }

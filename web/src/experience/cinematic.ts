@@ -88,3 +88,33 @@ export function spiralPoint(t: number, offset = 0): Vec3 {
   return [Math.sin(angle) * (spiral.radius + offset),
     spiral.top - t * spiral.height, Math.cos(angle) * (spiral.radius + offset)];
 }
+
+export const mindTiming = {
+  profileStart: .657,
+  approachStart: .700,
+  approachEnd: .766,
+  revealStart: .772,
+  revealEnd: hubOrbitStart,
+  hubBrainScale: 12.4,
+  brainDistance: .237,
+  compactBrainDistance: .279,
+} as const;
+
+export function mindFrame(progress: number) {
+  const reveal = beat(progress, mindTiming.revealStart, mindTiming.revealEnd);
+  return {
+    title: 1 - beat(progress, .649, .689),
+    face: beat(progress, .701, .751),
+    hair: beat(progress, .704, .752),
+    brain: beat(progress, .705, .773),
+    neural: beat(progress, .702, .751),
+    body: beat(progress, .720, .771),
+    exterior: beat(progress, .722, .773),
+    sky: beat(progress, .723, .773),
+    ribbon: beat(progress, .792, .852),
+    reveal,
+    brainScale: mix(1, mindTiming.hubBrainScale, reveal),
+  };
+}
+
+export type MindFrame = ReturnType<typeof mindFrame>;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
-import { approvedCamera, beat, between, cityTime, hubOrbitStart, hubStart, mix, portrait, spiral, spiralPoint } from './cinematic';
+import { approvedCamera, beat, between, cityTime, hubOrbitStart, hubStart, mindFrame, mindTiming, mix, portrait, spiral, spiralPoint } from './cinematic';
 import { loadDetailedEnvironment } from './detailed-environment';
 import { createCityActors } from './review-actors';
 import { makeInnerWorld } from './inner-world';
@@ -144,7 +144,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       const build = { value: 0 }, dissolve = { value: 0 };
       const materials = new Set<THREE.Material>();
       city.root.traverse(object => {
-        if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh && object.geometry.type === 'CircleGeometry') return;
+        if (!(object instanceof THREE.Mesh)) return;
         for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
           if (materials.has(material) || material instanceof THREE.ShaderMaterial) continue;
           materials.add(material);
@@ -183,13 +183,10 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       const paper = new THREE.Color('#faf9f6');
       const toWorld = (x: number, y: number, z: number) =>
         new THREE.Vector3(x, y, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, actors.yaw).add(origin);
-      const profile = toWorld(-1.02, .045, .09);
-      const inside = toWorld(-.091, .018, .043);
-      const reveal = compact ? toWorld(-.19, .045, .156) : toWorld(-.16, .047, .129);
-      const focusedBrain = toWorld(.005, 0, -.006);
-      const overview = toWorld(3.9, 2.75, 6.7);
-      const hallAim = toWorld(0, .2, 0);
-      const roleProgress = (i: number) => spiral.roles[i];
+      const rightAngle = -Math.PI / 2;
+      const closeDistance = compact ? mindTiming.compactBrainDistance : mindTiming.brainDistance;
+      const hubRadius = compact ? 7.7 : 6.55;
+      const brainAim = toWorld(0, .003, 0);
       let lastFov = 60;
 
       release = () => {
@@ -199,7 +196,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         disposeScene(scene);
       };
 
-      function setCamera(p: number, cityFrame: ReturnType<typeof approvedCamera>) {
+      function setCamera(p: number, cityFrame: ReturnType<typeof approvedCamera>, reveal: number) {
         let fov = cityFrame.fov;
         // Tighten the depth range high above the city. A 5 cm near plane
         // cannot distinguish centimetre-separated surfaces at aerial distances.
@@ -207,39 +204,27 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         if (p <= portrait) {
           position.set(...cityFrame.position);
           aim.set(...cityFrame.target);
-        } else if (p < .716) {
-          // Arc around the anatomical right, retaining the approved frontal endpoint.
-          const t = beat(p, .657, .716);
-          const theta = -Math.PI / 2 * t;
-          const radius = mix(basePosition.distanceTo(origin), 1.02, t);
-          position.copy(toWorld(Math.sin(theta) * radius, mix(0, .045, t), Math.cos(theta) * radius + t * .09));
+        } else if (p < mindTiming.approachStart) {
+          const t = beat(p, mindTiming.profileStart, mindTiming.approachStart);
+          const theta = rightAngle * t;
+          const radius = basePosition.distanceTo(origin);
+          position.copy(toWorld(Math.sin(theta) * radius, .028 * t, Math.cos(theta) * radius));
           if (t === 0) position.copy(basePosition);
-          aim.copy(origin);
-        } else if (p < .752) {
-          const t = beat(p, .716, .742);
-          position.copy(profile).lerp(inside, t);
-          aim.copy(origin).lerp(focusedBrain, t);
-          near = mix(.05, .009, t);
-          fov = mix(fov, 57, t);
-        } else if (p < .795) {
-          position.copy(inside).lerp(reveal, beat(p, .752, .78));
-          aim.copy(focusedBrain);
-          near = .009;
-          fov = mix(57, 49, beat(p, .775, .795));
+          aim.copy(origin).lerp(brainAim, t);
         } else {
-          const t = between(p, hubOrbitStart, 1);
-          const loop = mix(roleProgress(0), roleProgress(3), t);
+          const approach = beat(p, mindTiming.approachStart, mindTiming.approachEnd);
+          const loop = mix(spiral.roles[0], spiral.roles[3], between(p, hubOrbitStart, 1));
           const angle = spiral.startAngle + loop * spiral.turns * Math.PI * 2;
-          const radius = compact ? 6.9 : 6.15;
-          const hubCamera = toWorld(Math.sin(angle + .17) * radius, spiralPoint(loop)[1] + .74,
-            Math.cos(angle + .17) * radius);
-          const target = toWorld(Math.sin(angle) * 1.03, spiralPoint(loop)[1] + .16, Math.cos(angle) * 1.03);
-          const outward = beat(p, .801, .844);
-          const orbit = beat(p, .815, .867);
-          position.copy(reveal).lerp(overview, outward).lerp(hubCamera, orbit);
-          aim.copy(focusedBrain).lerp(hallAim, outward).lerp(target, orbit);
-          near = mix(.009, .05, outward);
-          fov = mix(49, compact ? 50 : 43, outward);
+          const theta = mix(rightAngle, angle + .17, reveal);
+          const radius = mix(mix(basePosition.distanceTo(origin), closeDistance, approach), hubRadius, reveal);
+          const height = mix(.028, .044, approach);
+          position.copy(toWorld(Math.sin(theta) * radius,
+            mix(height, spiralPoint(loop)[1] + .61, reveal), Math.cos(theta) * radius));
+          const target = toWorld(Math.sin(angle) * .72, spiralPoint(loop)[1] * (compact ? .52 : .69) + .12,
+            Math.cos(angle) * .72);
+          aim.copy(brainAim).lerp(target, reveal);
+          near = mix(mix(.05, .016, approach), .05, reveal);
+          fov = mix(mix(fov, compact ? 52 : 48, approach), compact ? 54 : 44, reveal);
         }
         camera.position.copy(position);
         camera.lookAt(aim);
@@ -275,31 +260,36 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         const p = progress.current;
         const time = cityTime(p);
         const frame = approvedCamera(city.data.keys, time);
-        setCamera(p, frame);
+        const transition = mindFrame(p);
+        setCamera(p, frame, transition.reveal);
         const target = [aim.x, aim.y, aim.z] as Vec3;
         build.value = beat(p, .005, .11);
-        dissolve.value = beat(p, .709, .749);
-        cloud.visible = p < .109 || (p > .709 && p < .750);
+        dissolve.value = transition.exterior;
+        cloud.visible = p < .109 || (transition.exterior > 0 && transition.exterior < 1);
         cloud.material.uniforms.build.value = build.value;
         cloud.material.uniforms.scale.value = (compact ? 26 : 38) * renderer.getPixelRatio();
         cloud.material.uniforms.leave.value = dissolve.value;
         edgeBuild.value = Math.min(1, build.value + .17);
         structure.visible = p > .008 && p < .117;
         structure.material.opacity = .42 * beat(p, .01, .051) * (1 - beat(p, .07, .111));
-        city.root.visible = p < .750;
+        city.root.visible = transition.exterior < 1;
         city.update(camera, target, p, time, clock);
-        actors.update(time, p, clock);
-        mind.update(p, clock, selected.current);
+        actors.update(time, p, transition, clock);
+        mind.update(p, transition, clock, selected.current);
         sky.mesh.position.copy(camera.position);
-        sky.blend.value = beat(p, .718, .762);
+        sky.blend.value = transition.sky;
         fog.color.copy(city.daytime).lerp(paper, sky.blend.value);
         scene.environmentIntensity = mix(1, .48, sky.blend.value);
         labelPositions(p);
         renderer.render(scene, camera);
         if (diagnostics) {
+          projected.copy(origin).project(camera);
+          const brainInView = projected.z > -1 && projected.z < 1 &&
+            Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1;
           Object.assign(window, { __day3Stats: { progress: p, calls: renderer.info.render.calls,
             triangles: renderer.info.render.triangles, buildings: city.districts.buildings,
-            movingVehicles: city.traffic.count, traffic: city.traffic.positions?.(), dpr: renderer.getPixelRatio() } });
+            mind: transition, brainVisible: mind.brain.visible && brainInView,
+            cameraDistance: camera.position.distanceTo(origin), movingVehicles: city.traffic.count, traffic: city.traffic.positions?.(), dpr: renderer.getPixelRatio() } });
         }
       };
       draw();
