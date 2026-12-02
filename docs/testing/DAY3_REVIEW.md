@@ -71,3 +71,9 @@ Each result is a 70-frame `requestAnimationFrame` sample. The table run measured
 - The final headed Playwright run passed 10 tests across desktop Chromium and mobile Chromium emulation. It exercised full viewport sizes, stationary traffic, forward and backward chapter jumps, four world entries, hover/focus and touch, repeated activation, Escape interruption, browser Back and Forward, refresh and restoration, in-tab GLB reuse, fallback and retry, and HTML routes without JavaScript.
 - Occupied website port fallback succeeded on 3100. A Ctrl+C-equivalent signal stopped the launcher's site and asset services and left the unrelated listener on 3000 running. A separate production smoke check returned HTTP 200 for the homepage, four worlds and resume.
 - Recorded and checked a 51.72-second 1280×800 Chrome WebM sweep from formation through the four-world hub.
+
+## Final correction on `c9aa5fc`
+
+The owner accepted the prior environment and requested a continuous portrait-to-spiral transition. After the original frontal shot and an opacity fade on the title, the camera reaches the anatomical right and approaches the dissolving head. The brain starts forming right-to-left during the face and hair dissolve. Neural activity begins alongside it. Body and exterior dissolve later and finish as the brain becomes solid. One camera pullback reveals the existing ceramic helix at its established dimensions and opens the four-stop orbit. The same brain remains on the central axis throughout. The brain scales continuously during the pullback to maintain its apparent framing and stops scaling by the first hub orbit. All state is driven by scroll progress in `mindFrame`, so forward and reverse traversal use the same poses and visibility.
+
+The original camera evaluator, spiral dimensions and approved scene payload were verified against the baseline. Additional test and browser evidence are recorded in [Day 4 review](DAY4_REVIEW.md).

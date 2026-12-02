@@ -6,7 +6,7 @@ The approved direction begins with a particle-driven formation of photorealistic
 
 ## Status
 
-The Day 3 cinematic overhaul is ready for owner review against `65fdbe4ed16befee4186d9d0a0ffd36fd0cffd31`. The generated districts and portrait/brain staging are provisional. See [Day 3 review](docs/testing/DAY3_REVIEW.md) for evidence and remaining work.
+The Day 3 environment is accepted for this stage. The persistent-brain correction and the Developer and Designer worlds are prepared for owner review against `c9aa5fc`. See [Day 3](docs/testing/DAY3_REVIEW.md) and [Day 4](docs/testing/DAY4_REVIEW.md) for evidence and remaining assets.
 
 ## Local development
 

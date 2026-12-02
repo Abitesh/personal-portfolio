@@ -8,6 +8,9 @@ type Stats = {
   progress: number;
   movingVehicles: number;
   traffic: [number, number, number][];
+  brainVisible: boolean;
+  cameraDistance: number;
+  mind: { face: number; brain: number; exterior: number; ribbon: number };
 };
 const opening = (page: Page) => page.locator('[data-cinematic-state]');
 const stats = (page: Page) => page.evaluate(() => (window as unknown as { __day3Stats: Stats }).__day3Stats);
@@ -105,4 +108,37 @@ test('unavailable asset service preserves fallback and can retry', async ({ page
   await page.unroute(scene);
   await opening(page).getByRole('button', { name: 'Retry preview' }).click();
   await expect(opening(page)).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 75_000 });
+});
+
+test('one brain forms inside the dissolving head and persists along the hub orbit', async ({ page }) => {
+  await page.goto('/?day3debug=render');
+  await expect(opening(page)).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 75_000 });
+  async function progress(target: number) {
+    await page.evaluate(value => {
+      const region = document.querySelector('[data-cinematic-state]') as HTMLElement;
+      window.scrollTo(0, (region.offsetHeight - window.innerHeight) * value);
+    }, target);
+    await expect.poll(async () => (await stats(page)).progress, { timeout: 20000 }).toBeCloseTo(target, 2);
+    return stats(page);
+  }
+  const head = await progress(.733);
+  expect(head.brainVisible).toBe(true);
+  expect(head.mind.face).toBeGreaterThan(0);
+  expect(head.mind.face).toBeLessThan(1);
+  expect(head.mind.brain).toBeGreaterThan(0);
+  expect(head.mind.brain).toBeLessThan(1);
+  const formed = await progress(.777);
+  expect(formed.mind.brain).toBe(1);
+  expect(formed.mind.exterior).toBe(1);
+  const reveal = await progress(.825);
+  expect(reveal.brainVisible).toBe(true);
+  expect(reveal.cameraDistance).toBeGreaterThan(formed.cameraDistance);
+  for (const stop of [.87, .911, .956, .998]) {
+    const scene = await progress(stop);
+    expect(scene.brainVisible).toBe(true);
+    expect(scene.mind.brain).toBe(1);
+    expect(scene.mind.ribbon).toBe(1);
+  }
+  expect((await progress(.733)).mind).toEqual(head.mind);
+  expect((await progress(.63)).brainVisible).toBe(false);
 });

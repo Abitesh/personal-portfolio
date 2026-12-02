@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { World } from '@/content/portfolio';
 import { consumeWorldArrival, readSessionEntry } from '@/experience/hub-navigation';
 
-export function WorldReturn({ world }: { world: World['slug'] }) {
+export function WorldReturn({ world, secondary = false }: { world: World['slug']; secondary?: boolean }) {
   const link = useRef<HTMLAnchorElement>(null);
   const [returnToSpiral, setReturnToSpiral] = useState(false);
   useEffect(() => {
@@ -14,13 +14,13 @@ export function WorldReturn({ world }: { world: World['slug'] }) {
         window.location.hostname === '127.0.0.1' &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches;
       setReturnToSpiral(enabled && readSessionEntry()?.role === world);
-      if (consumeWorldArrival(world)) link.current?.closest('section')?.querySelector('h1')?.focus({ preventScroll: true });
+      if (!secondary && consumeWorldArrival(world)) link.current?.closest('section')?.querySelector('h1')?.focus({ preventScroll: true });
     }
     connectReturn();
-  }, [world]);
+  }, [world, secondary]);
   return (
     <Link ref={link} href={returnToSpiral ? '/#spiral' : '/#worlds'} className="back-link">
-      {returnToSpiral ? '← Return to spiral' : '← All worlds'}
+      {returnToSpiral ? secondary ? 'Spiral hub ↗' : '← Return to spiral' : '← All worlds'}
     </Link>
   );
 }

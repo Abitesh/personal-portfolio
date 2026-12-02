@@ -232,3 +232,7 @@ Six days is an ambitious MVP target, not a guarantee of award-studio production 
 ## Day 3 status update · December 2, 2026
 
 Owner review milestone prepared against confirmed main `65fdbe4`. The existing PLATEAU scene, approved 16-camera track and spiral composition are the foundation. The original surrounding districts and street details, revised viewport controls and skull-to-spiral transition are provisional. See [Day 3 review](docs/testing/DAY3_REVIEW.md). Day 4 begins after owner review and baseline verification.
+
+## Final Day 3 and Day 4 review · December 2, 2026
+
+The owner accepted the Day 3 environment and approved completing the two Day 4 worlds in the same review cycle. The shared baseline is `c9aa5fc544ef82c17713b982841502a782c904ae`. The revised Day 3 sequence retains the brain inside the helix. Day 4 adds the Developer workspace and evidence-based case studies, plus a manga-inspired Designer publication and gallery. See the [Day 4 review](docs/testing/DAY4_REVIEW.md) for current scope, evidence and the replacement workflow.

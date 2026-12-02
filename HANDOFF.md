@@ -22,3 +22,7 @@ Sakura-dori photorealistic, bright spring 4 PM; Igloo particle geometry formatio
 ## Day 3 cinematic review update
 
 The milestone is prepared from `65fdbe4ed16befee4186d9d0a0ffd36fd0cffd31`. The owner applies and verifies the ZIP, reviews the rendered city and records the next GitHub baseline. Start the review with `python3 tools/city/launch_day3.py`. Approval decisions, runtime evidence and replacement points are in [Day 3 review](docs/testing/DAY3_REVIEW.md). Day 4 is pending owner approval and a verified milestone commit.
+
+## Final Day 3 and Day 4 handoff
+
+Baseline `c9aa5fc544ef82c17713b982841502a782c904ae` was verified locally and on GitHub. The owner accepted the earlier city and authorized the persistent-brain correction plus Developer and Designer worlds for one review cycle. Use the ZIP verifier, then launch with `python3 tools/city/launch_day3.py` and review both worlds directly and from the helix. Refer to the [Day 4 review](docs/testing/DAY4_REVIEW.md) and [replacement guide](docs/engineering/ASSET_REPLACEMENT.md) for follow-up and actual asset requirements.

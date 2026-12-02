@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { worlds } from '@/content/portfolio';
-import { ProjectList } from '@/components/project-list';
+import { DeveloperWorld } from '@/components/worlds/developer-world';
+import { DesignerWorld } from '@/components/worlds/designer-world';
 import { WorldReturn } from '@/components/world-return';
 
 type Props = { params: Promise<{ world: string }> };
@@ -19,6 +20,8 @@ export default async function WorldPage({ params }: Props) {
   const { world } = await params;
   const entry = worlds.find(item => item.slug === world);
   if (!entry) notFound();
+  if (entry.slug === 'developer') return <DeveloperWorld />;
+  if (entry.slug === 'designer') return <DesignerWorld />;
   return (
     <div className={`world-page theme-${entry.slug}`}>
       <section className="editorial-section world-hero">
@@ -29,9 +32,8 @@ export default async function WorldPage({ params }: Props) {
         <p>{entry.description}</p><p className="eyebrow">{entry.detail}</p>
       </section>
       <section className="editorial-section world-content">
-        <h2>{entry.slug === 'developer' ? 'Selected projects' : 'Selected work'}</h2>
+        <h2>Selected work</h2>
         <p className="preview-note">Development preview · {entry.pending}</p>
-        {entry.slug === 'developer' && <ProjectList />}
         <Link className="button" href="/#worlds">Explore another world ↗</Link>
       </section>
     </div>
