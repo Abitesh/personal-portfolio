@@ -27,3 +27,9 @@ At Change-01, application was not initialized. If patch baseline differs, stop; 
 ## 2026-12-02 — Mind transition discontinuity
 
 The committed Day 3 reveal used disconnected approach poses, separate head and brain windows, and a brain fade before the full ribbon. Chrome reproduced the near-empty handoff. The revised sequence uses an overlapping timeline and a single centered mesh that persists at every hub stop. The baseline environment and approved city track were confirmed by payload hash.
+
+## 2026-12-02 — Day 5 review corrections
+
+The first Chrome pass showed low contrast between painted markings and the pale court surface. The revised floor finish and camera reveal make the lines and court geometry easier to read. Chrome logged the existing favicon 404 on desktop. Actual console evidence is in the [Day 5 review](docs/testing/DAY5_REVIEW.md).
+
+Cross-world destinations previously offered a spiral return only when their slug matched the launch role. Return now uses the validated remembered hub position anywhere in the world navigation chain. Initial direct navigation without a remembered entry still leads to the HTML world index.

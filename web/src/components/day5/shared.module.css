@@ -1,0 +1,52 @@
+.footer {
+  display: grid; grid-template-columns: minmax(0, 1.55fr) repeat(2,minmax(0,1fr));
+  gap: 1.7rem 3rem; padding: clamp(2.5rem,5vw,5rem) var(--edge);
+  background: #20242d; color: #faf9f6; border-top: 1px solid #20242d;
+}
+.footer p { margin: 0 0 .5rem; }
+.footerTitle { font: 900 clamp(2rem,5vw,5.5rem)/.9 var(--font-display),sans-serif; text-transform: uppercase; }
+.footer nav { display: grid; justify-items: start; align-content: start; grid-auto-rows: minmax(44px,auto); }
+.footer nav a { align-self: center; font-weight: 750; }
+.journey,.aboutHero,.perspectives,.contact { padding-inline: var(--edge); }
+.journey {
+  background: #fff5f7; padding-block: clamp(3.4rem,8vw,8rem); display: grid;
+  grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); align-items: start; gap: 1.6rem clamp(1.3rem,6vw,6.5rem);
+}
+.journey h2 { font-size: clamp(3rem,7vw,7.25rem); }
+.journey ol,.perspectives ol { margin: 0; padding: 0; list-style: none; }
+.journey li { display: grid; grid-template-columns: minmax(75px,.55fr) minmax(0,1fr); gap: 1rem; padding: .88rem 0; border-top: 1px solid #20242d40; }
+.journey li span { color: #78515e; font-weight: 800; font-size: .84rem; }
+.journey li p,.perspectives li p { margin: .28rem 0 0; }
+.journey > div:last-child { grid-column: 1 / -1; }
+.aboutHero,.contact { display: grid; grid-template-columns: minmax(0,1.18fr) minmax(0,.88fr); align-items: end; gap: clamp(1.4rem,6vw,6rem); padding-block: clamp(3.4rem,9vw,9rem); }
+.aboutHero h1,.contact h1 { font-size: clamp(3.5rem,8vw,9rem); }
+.aboutHero h1 em,.contact h1 em { display: block; }
+.perspectives { background: #f1eeeb; padding-block: clamp(2.6rem,6vw,6.5rem); }
+.perspectives h2,.contact h2 { font: 900 clamp(2.35rem,5vw,5rem)/.9 var(--font-display),sans-serif; text-transform: uppercase; margin: 0 0 1.35rem; }
+.perspectives li { display: flex; gap: .65rem 1.1rem; justify-content: space-between; align-items: center; border-top: 1px solid #20242d40; padding: 1rem 0 1rem .9rem; position: relative; }
+.perspectives li::before { content: ""; position: absolute; left: 0; top: 1rem; bottom: 1rem; width: 3px; background: var(--world-accent); }
+.perspectives li strong { font: 700 clamp(1.6rem,3.6vw,3.4rem)/1 var(--font-display),sans-serif; }
+.perspectives li a { min-height: 44px; display: flex; align-items: center; font-weight: 800; white-space: nowrap; }
+.contact { min-height: 69svh; align-items: center; background: radial-gradient(ellipse at 15% 2%,#fff5f7,#faf9f6 75%); }
+.contact ul { list-style: none; padding: 0; margin: 0; border-bottom: 1px solid #20242d55; }
+.contact li a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid #20242d55; min-height: 52px; font-weight: 800; }
+.contact li a span { color: #78515e; }
+.resume { max-width: 1100px; }
+.resume header > p { margin: 0 0 .8rem; }
+.resume header div { align-items: center; }
+.resume header button { cursor: pointer; }
+.resume > section { border-top: 1px solid #20242d40; padding-bottom: 1.35rem; }
+.resume section h2 { margin-block: 1.2rem .45rem; }
+.resume section p { margin-block: .35rem; }
+@media(max-width: 740px) {
+  .aboutHero,.contact,.journey { grid-template-columns: minmax(0,1fr); }
+  .footer { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.4rem .65rem; }
+  .footer > div { grid-column: 1 / -1; }
+}
+@media print {
+  body:has(.resume) :global(.site-header), body:has(.resume) :global(.skip-link), .footer, .resume header :global(.actions) { display: none; }
+  .resume { padding: 0; font-size: 10pt; }
+  .resume h1 { font-size: 32pt !important; }
+  .resume :global(.project-row) { break-inside: avoid; padding: .45em 0; }
+  .resume section h2 { font-size: 14pt; break-after: avoid; }
+}

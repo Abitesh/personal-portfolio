@@ -36,3 +36,10 @@
 - Worked from local and GitHub `main` at `c9aa5fc`. The corrected transition synchronizes face, hair and neural activity, gives the brain an anatomical start at the head, and retains the same centered brain during the ceramic reveal and hub orbit.
 - Added the Developer studio with an original selectable Three.js workstation, public README-based project cases and HTML navigation. Added the Designer publication with six chapters, original decorative studies and a keyboard/touch gallery prepared for approved work.
 - Captured workspace, chapter, gallery, formation and orbit evidence in local Chrome. See [Day 4 review](docs/testing/DAY4_REVIEW.md) for configuration and verification.
+
+## 2026-12-02 — Integrated Day 5 worlds and portfolio pages
+
+- Used exact local and remote main `4e68ccf`. Added the original Editor studio with scene selection, an illustrative editing timeline, approved-video playback infrastructure and a truthful pending reel state.
+- Added Volleyball's ball and court, six-position 5–1 lineup, one-for-one libero replacement, No. 1 editorial treatment and sports gallery.
+- Refined About, Resume, Contact, the homepage journey and shared footer. A world reached from another world keeps the tab’s original remembered hub position.
+- Tested the patch as an isolated milestone. See [Day 5 review](docs/testing/DAY5_REVIEW.md).

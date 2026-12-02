@@ -1,6 +1,26 @@
-import { profile } from '@/content/portfolio';
+import Link from 'next/link';
+import { personal } from '@/content/day5';
+import styles from '@/components/day5/shared.module.css';
 
 export const metadata = { title: 'Contact' };
 export default function Contact() {
-  return <section className="editorial-section text-page"><p className="eyebrow">次の章 / CONTACT</p><h1 className="display">The next <em>chapter.</em></h1><p>Professional contact details are awaiting approval. In the meantime, explore my public GitHub profile.</p><a className="button" href={profile.github}>GitHub ↗</a></section>;
+  const { contact } = personal;
+  return (
+    <section className={styles.contact}>
+      <div><p className="eyebrow"><span lang="ja">次の章</span> / Contact</p>
+        <h1 className="display">The next <em>chapter.</em></h1>
+      </div>
+      <div>
+        <h2>Find me here.</h2>
+        <ul>
+          {contact.email && <li><a href={`mailto:${contact.email}`}>Email <span>{contact.email} ↗</span></a></li>}
+          <li><a href={contact.github}>GitHub <span>Abitesh ↗</span></a></li>
+          {contact.linkedin && <li><a href={contact.linkedin}>LinkedIn <span>↗</span></a></li>}
+          {contact.creative?.map(link => <li key={link.href}><a href={link.href}>{link.label} <span>↗</span></a></li>)}
+          <li><Link href="/resume">Resume <span>↗</span></Link></li>
+          <li><Link href="/#worlds">Explore the worlds <span>↗</span></Link></li>
+        </ul>
+      </div>
+    </section>
+  );
 }

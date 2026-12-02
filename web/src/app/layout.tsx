@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Navigation } from '@/components/navigation';
+import { PortfolioFooter } from '@/components/day5/shared-portfolio';
 import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-900.css';
 import '@fontsource-variable/bodoni-moda/standard.css';
@@ -19,11 +19,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>
+      <body id="top">
         <a className="skip-link" href="#main">Skip to content</a>
         <Navigation />
         <main id="main">{children}</main>
-        <footer className="site-footer"><span>次の章 / The next chapter</span><Link href="/contact">Contact ↗</Link><Link href="/resume">Recruiter mode ↗</Link></footer>
+        <PortfolioFooter />
       </body>
     </html>
   );

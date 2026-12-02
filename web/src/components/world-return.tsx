@@ -13,7 +13,7 @@ export function WorldReturn({ world, secondary = false }: { world: World['slug']
       const enabled = process.env.NEXT_PUBLIC_DAY3_REVIEW === '1' &&
         window.location.hostname === '127.0.0.1' &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      setReturnToSpiral(enabled && readSessionEntry()?.role === world);
+      setReturnToSpiral(enabled && Boolean(readSessionEntry()));
       if (!secondary && consumeWorldArrival(world)) link.current?.closest('section')?.querySelector('h1')?.focus({ preventScroll: true });
     }
     connectReturn();

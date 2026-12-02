@@ -26,3 +26,7 @@ The milestone is prepared from `65fdbe4ed16befee4186d9d0a0ffd36fd0cffd31`. The o
 ## Final Day 3 and Day 4 handoff
 
 Baseline `c9aa5fc544ef82c17713b982841502a782c904ae` was verified locally and on GitHub. The owner accepted the earlier city and authorized the persistent-brain correction plus Developer and Designer worlds for one review cycle. Use the ZIP verifier, then launch with `python3 tools/city/launch_day3.py` and review both worlds directly and from the helix. Refer to the [Day 4 review](docs/testing/DAY4_REVIEW.md) and [replacement guide](docs/engineering/ASSET_REPLACEMENT.md) for follow-up and actual asset requirements.
+
+## Day 5 handoff
+
+Verified owner-applied main at `4e68ccfe64aa43bd80f43215902222c819f44005`. This milestone adds the remaining two worlds plus shared profile and navigation changes. Apply the review ZIP with the included preflight and post-apply verifier. Start the local preview with `python3 tools/city/launch_day3.py`. Use the [Day 5 review](docs/testing/DAY5_REVIEW.md) for the owner checklist and the [asset replacement guide](docs/engineering/ASSET_REPLACEMENT.md) for the next asset intake.

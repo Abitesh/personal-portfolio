@@ -236,3 +236,7 @@ Owner review milestone prepared against confirmed main `65fdbe4`. The existing P
 ## Final Day 3 and Day 4 review · December 2, 2026
 
 The owner accepted the Day 3 environment and approved completing the two Day 4 worlds in the same review cycle. The shared baseline is `c9aa5fc544ef82c17713b982841502a782c904ae`. The revised Day 3 sequence retains the brain inside the helix. Day 4 adds the Developer workspace and evidence-based case studies, plus a manga-inspired Designer publication and gallery. See the [Day 4 review](docs/testing/DAY4_REVIEW.md) for current scope, evidence and the replacement workflow.
+
+## Day 5 review · December 2, 2026
+
+The Editor and Volleyball experiences and the shared portfolio pages are ready for the first integrated owner review against `4e68ccf`. The prior cinematic and Day 4 worlds supply the accepted baseline. Day 5 introduces the original editing studio and fictional court, the six-position tactical diagram, media and content integration, and shared profile pages. See [Day 5 review](docs/testing/DAY5_REVIEW.md) for evidence and the approvals needed before release.

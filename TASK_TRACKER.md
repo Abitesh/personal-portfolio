@@ -22,9 +22,9 @@ Status legend: verified = supported by owner checks and/or connector evidence; a
 | D3-02 | Brain and spiral hub | prepared | D3-01 | Four accessible identities, reversible timeline, route entry and restoration |
 | D4-01 | Developer world | prepared | D3-02 | Approved project evidence, real case studies, accessible index |
 | D4-02 | Designer world | prepared | D3-02 | Approved artwork, manga chapters, keyboard/touch support |
-| D5-01 | Editor world | pending | D3-02 | Approved videos, workspace, user-initiated playback |
-| D5-02 | Volleyball world | pending | D3-02 | Court, ball, role selectors and accurate content |
-| D5-03 | About, gallery, contact and resume | pending | D4-01,D4-02,D5-01,D5-02 | Public content approved; no broken placeholders |
+| D5-01 | Editor world | prepared | D3-02 | Approved videos, workspace, user-initiated playback |
+| D5-02 | Volleyball world | prepared | D3-02 | Court, ball, role selectors and accurate content |
+| D5-03 | About, gallery, contact and resume | prepared | D4-01,D4-02,D5-01,D5-02 | Public content approved; no broken placeholders |
 | D6-01 | QA and optimization | pending | D5-03 | Release checklist and measurements recorded |
 | D6-02 | Vercel preview and production | pending | D6-01 | Owner authorizes deploy; preview/live smoke pass; rollback documented |
 | D7-01 | Friends' feedback and triage | pending | D6-02 | Reproducible issues prioritized; no unapproved production changes |
@@ -53,3 +53,13 @@ Technical evidence and configuration are in [Day 3 review](docs/testing/DAY3_REV
 | D4-02 | Designer publication, chapter index, gallery and case-study schema | Implemented and rendered locally. Original owner artwork and case notes pending |
 
 Owner acceptance of the earlier environment is recorded on the `c9aa5fc` baseline. The Day 5 routes continue to use their current previews.
+
+## Day 5 integration review
+
+| ID | Item | Status |
+|---|---|---|
+| D5-01 | Studio, timeline, showreel and editing project schema | Implemented and browser-reviewed. Final edits and equipment pending |
+| D5-02 | Court, playable formation, jersey identity and media gallery | Implemented and browser-reviewed. Final sports assets and records pending |
+| D5-03 | About, journey, printable resume, contact, shared footer and world return | Implemented and browser-reviewed. Personal media and public contact approvals pending |
+
+See the [Day 5 review](docs/testing/DAY5_REVIEW.md) for verification and the [asset register](docs/content/ASSET_REQUIREMENTS.md) for outstanding inputs.

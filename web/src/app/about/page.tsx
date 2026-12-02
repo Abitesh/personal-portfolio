@@ -1,7 +1,33 @@
-import { profile } from '@/content/portfolio';
 import Link from 'next/link';
+import { profile, worlds } from '@/content/portfolio';
+import { PortfolioJourney } from '@/components/day5/shared-portfolio';
+import styles from '@/components/day5/shared.module.css';
 
 export const metadata = { title: 'About' };
 export default function About() {
-  return <section className="editorial-section text-page"><p className="eyebrow">ABOUT / 自己紹介</p><h1 className="display">More than <em>one thing.</em></h1><p>I am {profile.name}, a Computer Science and Engineering student at NIT Rourkela. My interests span {profile.interests.toLowerCase()}, graphic design, video editing and volleyball.</p><h2>Education</h2><p>{profile.education}</p><h2>Beyond software</h2><p>Design Head at 3D Club and institute volleyball player (outside hitter, number 1).</p><Link className="button" href="/resume">View recruiter mode ↗</Link></section>;
+  return (
+    <>
+      <section className={styles.aboutHero}>
+        <div>
+          <p className="eyebrow"><span lang="ja">自己紹介</span> / About</p>
+          <h1 className="display">Abitesh <em>Pabbulate.</em></h1>
+        </div>
+        <div>
+          <p className="editorial">One mind. Four worlds.</p>
+          <p>I study Computer Science and Engineering at NIT Rourkela. I’m drawn to how information finds its shape, whether it’s a backend system, a visual composition, an edit or a volleyball play.</p>
+          <p>{profile.education}</p>
+        </div>
+      </section>
+      <section className={styles.perspectives}>
+        <h2>Four ways to work.</h2>
+        <ol>{worlds.map(world => (
+          <li key={world.slug} className={`theme-${world.slug}`}>
+            <div><strong>{world.name}</strong><p>{world.slug === 'volleyball' ? 'Outside Hitter · Jersey No. 1 · Previous setter experience' : world.detail}</p></div>
+            <Link href={'/' + world.slug} prefetch={false} aria-label={`Explore the ${world.name} world`}>Explore ↗</Link>
+          </li>
+        ))}</ol>
+      </section>
+      <PortfolioJourney about />
+    </>
+  );
 }

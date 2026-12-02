@@ -32,3 +32,14 @@ Owner removed private assets from tracking and replaced the root commit; verifie
 - Final integrated A/four-leaf-clover mark and owner-revised logo animation.
 
 The Day 3 blocks, surfaces, street furniture, signs and planting are generated from original code. The central PLATEAU geometry, Tevy sakura, CC0 review vehicles and PBR/HDR acquisition retain their existing provenance in the engineering register. The four locally served Fontsource families are Barlow Condensed, Bodoni Moda, Manrope and Noto Sans JP under the SIL Open Font License 1.1. Their packages include license and attribution.
+
+## Consolidated owner intake after Day 5
+
+- Main cinematic: realistic personal avatar, walk and idle clips, anime NPCs and clips, anatomical brain, four identity miniatures and role equipment, optional environment derivatives, final A/clover, revised logo motion and signature if wanted.
+- Developer: approved workstation replacement if wanted, project screenshots and demos, verified architecture and testing evidence, collaboration and role credits.
+- Designer: original posters, branding, UI/UX, social and club work, design process media, case notes and usage rights.
+- Editor: final equipment GLBs, approved showreel and individual edits, source comparisons, motion work, posters, captions, workflow evidence and credits.
+- Volleyball: final ball and court models if wanted, athletic likeness, actual No. 1 jersey, idle and athletic clips, photographs, highlights and verified team or competition details.
+- Shared: approved contact channels, actual resume PDF, personal photographs and verified additional milestones.
+
+See the [asset replacement guide](../engineering/ASSET_REPLACEMENT.md) for each Day 5 insertion point. The court hall, ball, desk assets, jersey graphic, timeline and court-study artwork are original review assets. The site’s media slots await owner-approved derivatives.

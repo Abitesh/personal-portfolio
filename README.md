@@ -6,7 +6,7 @@ The approved direction begins with a particle-driven formation of photorealistic
 
 ## Status
 
-The Day 3 environment is accepted for this stage. The persistent-brain correction and the Developer and Designer worlds are prepared for owner review against `c9aa5fc`. See [Day 3](docs/testing/DAY3_REVIEW.md) and [Day 4](docs/testing/DAY4_REVIEW.md) for evidence and remaining assets.
+All four identity worlds and the shared portfolio pages are ready for integrated owner review. See [Day 5 review](docs/testing/DAY5_REVIEW.md) for the verified baseline, preview evidence and remaining owner assets.
 
 ## Local development
 

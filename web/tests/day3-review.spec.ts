@@ -142,3 +142,18 @@ test('one brain forms inside the dissolving head and persists along the hub orbi
   expect((await progress(.733)).mind).toEqual(head.mind);
   expect((await progress(.63)).brainVisible).toBe(false);
 });
+
+test('cross-world links preserve the original launch position on return', async ({ page }) => {
+  await page.goto('/');
+  await expect(opening(page)).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 75_000 });
+  await jump(page, 'Four worlds');
+  await page.getByLabel('Spiral stops').getByRole('button', { name: 'Video Editor', exact: true }).click();
+  const previous = await page.evaluate(() => scrollY);
+  await page.getByRole('link', { name: 'Enter Video Editor' }).click();
+  await expect(page).toHaveURL(/\/editor$/);
+  await page.getByRole('navigation', { name: 'Continue exploring' }).getByRole('link', { name: /Volleyball Player/ }).click();
+  await expect(page).toHaveURL(/\/volleyball$/);
+  await page.getByRole('link', { name: /Return to spiral/ }).click();
+  await expect(opening(page)).toHaveAttribute('data-cinematic-chapter', 'Four worlds', { timeout: 75_000 });
+  await expect.poll(() => page.evaluate(saved => Math.abs(scrollY - saved), previous), { timeout: 10000 }).toBeLessThan(12);
+});

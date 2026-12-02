@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
 import { worlds } from '@/content/portfolio';
 import { DeveloperWorld } from '@/components/worlds/developer-world';
 import { DesignerWorld } from '@/components/worlds/designer-world';
-import { WorldReturn } from '@/components/world-return';
+import { EditorWorld } from '@/components/day5/editor-world';
+import { VolleyballWorld } from '@/components/day5/volleyball-world';
 
 type Props = { params: Promise<{ world: string }> };
 export const dynamicParams = false;
@@ -22,20 +22,6 @@ export default async function WorldPage({ params }: Props) {
   if (!entry) notFound();
   if (entry.slug === 'developer') return <DeveloperWorld />;
   if (entry.slug === 'designer') return <DesignerWorld />;
-  return (
-    <div className={`world-page theme-${entry.slug}`}>
-      <section className="editorial-section world-hero">
-        <WorldReturn world={entry.slug} />
-        <p className="eyebrow"><span lang="ja">{entry.japanese}</span> / {entry.name}</p>
-        <h1 className="display" tabIndex={-1}>{entry.heading}</h1>
-        <p className="editorial">{entry.title}</p>
-        <p>{entry.description}</p><p className="eyebrow">{entry.detail}</p>
-      </section>
-      <section className="editorial-section world-content">
-        <h2>Selected work</h2>
-        <p className="preview-note">Development preview · {entry.pending}</p>
-        <Link className="button" href="/#worlds">Explore another world ↗</Link>
-      </section>
-    </div>
-  );
+  if (entry.slug === 'editor') return <EditorWorld />;
+  return <VolleyballWorld />;
 }
