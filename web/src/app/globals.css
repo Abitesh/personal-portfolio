@@ -73,3 +73,136 @@ body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site
   body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header nav { gap: .2rem; }
   body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header a { padding-inline: .43rem; }
 }
+
+/* Owner review: discreet navigation and sliding menu. */
+.site-header nav {
+  justify-content: flex-end;
+}
+
+.menu-toggle {
+  display: grid;
+  place-content: center;
+  gap: 5px;
+  width: 46px;
+  height: 44px;
+  padding: 10px;
+  border: 1px solid #ffffff26;
+  border-radius: 5px;
+  background: #1a242ce0;
+  color: #fbfaf7;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.menu-toggle span {
+  display: block;
+  width: 23px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+
+.menu-toggle:hover {
+  background: #27343e;
+}
+
+.site-menu {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(26rem, 100vw);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.site-menu[open] {
+  animation: site-menu-in 420ms cubic-bezier(.22,.8,.25,1) both;
+}
+
+.site-menu::backdrop {
+  background: #171b2470;
+}
+
+.site-menu-inner {
+  min-height: 100%;
+  padding: max(1.5rem, env(safe-area-inset-top, 0px))
+    clamp(1.5rem, 5vw, 3rem)
+    max(2rem, env(safe-area-inset-bottom, 0px));
+}
+
+.site-menu-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.site-menu-heading h2 {
+  margin: 0;
+  font: 900 3.5rem/.9 var(--font-display), Impact, sans-serif;
+  text-transform: uppercase;
+}
+
+.site-menu-heading button {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+
+.site-menu nav {
+  display: grid;
+  gap: .6rem;
+}
+
+.site-menu nav > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font: 700 2.1rem/1 var(--font-display), Impact, sans-serif;
+  text-decoration: none;
+}
+
+.site-menu-worlds {
+  display: grid;
+  gap: .35rem;
+  padding: .4rem 0 1rem 1rem;
+  border-left: 1px solid var(--line);
+}
+
+.site-menu-worlds a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: .9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-menu-worlds a:hover {
+  color: var(--world-accent);
+}
+
+@keyframes site-menu-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-menu[open] { animation: none; }
+}
+
+@media print {
+  .site-menu { display: none !important; }
+}

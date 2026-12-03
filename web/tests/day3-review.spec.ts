@@ -144,7 +144,7 @@ test('one brain forms inside the dissolving head and persists along the hub orbi
 });
 
 test('cross-world links preserve the original launch position on return', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?day3debug=1');
   await expect(opening(page)).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 75_000 });
   await jump(page, 'Four worlds');
   await page.getByLabel('Spiral stops').getByRole('button', { name: 'Video Editor', exact: true }).click();

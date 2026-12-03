@@ -1,14 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Link from 'next/link';
 import { profile, worlds } from '@/content/portfolio';
 import { chapters, hubOrbitStart, hubStart, mindFrame, portrait, spiral, unit } from './cinematic';
-import { markWorldArrival, readEntry, readSessionEntry, recordHubEntry, type HubEntry } from './hub-navigation';
+import { readEntry, readSessionEntry, type HubEntry } from './hub-navigation';
 import styles from './opening.module.css';
 
 const CinematicCanvas = dynamic(() => import('./cinematic-canvas'), { ssr: false });
@@ -16,15 +15,11 @@ const reviewEnabled = process.env.NEXT_PUBLIC_DAY3_REVIEW === '1';
 type PreviewState = 'idle' | 'loading' | 'ready' | 'fallback';
 
 export function OpeningExperience() {
-  const router = useRouter();
   const section = useRef<HTMLElement>(null);
   const trigger = useRef<ScrollTrigger | null>(null);
   const progress = useRef(0);
   const selected = useRef(-1);
   const projectedLinks = useRef<(HTMLAnchorElement | null)[]>([]);
-  const transition = useRef<HTMLDivElement>(null);
-  const animation = useRef<Animation | null>(null);
-  const navigating = useRef(false);
   const restore = useRef<HubEntry | null>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
   const stopButtons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -33,7 +28,6 @@ export function OpeningExperience() {
   const [failure, setFailure] = useState('');
   const [chapter, setChapter] = useState(0);
   const [highlight, setHighlight] = useState<number | null>(null);
-  const [entering, setEntering] = useState<number | null>(null);
   const active = state === 'loading' || state === 'ready';
   const [debug, setDebug] = useState(false);
   const retry = () => { setFailure(''); setState('loading'); };
@@ -76,6 +70,7 @@ export function OpeningExperience() {
     gsap.registerPlugin(ScrollTrigger);
     const update = ({ progress: value }: ScrollTrigger) => {
       progress.current = value;
+      section.current?.setAttribute('data-cinematic-progress', String(value));
       section.current?.style.setProperty('--portrait-ink', String(mindFrame(value).title));
       const index = chapters.findLastIndex(item => value + .00025 >= item.start);
       setChapter(Math.max(0, index));
@@ -119,25 +114,7 @@ export function OpeningExperience() {
   }, [active, scrubTo, state]);
 
   useEffect(() => {
-    function resume() {
-      animation.current?.cancel();
-      animation.current = null;
-      navigating.current = false;
-      setEntering(null);
-    }
-    function cancel(event: KeyboardEvent) {
-      if (event.key === 'Escape' && navigating.current && animation.current?.playState === 'running') resume();
-    }
-    window.addEventListener('pageshow', resume);
-    window.addEventListener('popstate', resume);
-    window.addEventListener('keydown', cancel);
-    return () => {
-      window.removeEventListener('pageshow', resume);
-      window.removeEventListener('popstate', resume);
-      window.removeEventListener('keydown', cancel);
-      animation.current?.cancel();
-      window.clearTimeout(hoverTimer.current);
-    };
+    return () => window.clearTimeout(hoverTimer.current);
   }, []);
 
   function select(index: number | null) {
@@ -149,39 +126,6 @@ export function OpeningExperience() {
   function closePreviewSoon() {
     window.clearTimeout(hoverTimer.current);
     hoverTimer.current = window.setTimeout(() => select(null), 320);
-  }
-
-  function enter(event: MouseEvent<HTMLAnchorElement>, index: number) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (navigating.current) return;
-    navigating.current = true;
-    const world = worlds[index];
-    const entry: HubEntry = { progress: Math.max(hubStart, progress.current), role: world.slug };
-    recordHubEntry(entry);
-    select(index);
-    const bounds = event.currentTarget.getBoundingClientRect();
-    setEntering(index);
-
-    const panel = transition.current;
-    const move = () => {
-      markWorldArrival(world.slug);
-      router.push('/' + world.slug, { scroll: true });
-    };
-    if (!panel || !panel.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      move();
-      return;
-    }
-    const x = bounds.x, y = bounds.y, w = bounds.width, h = bounds.height;
-    panel.dataset.world = world.slug;
-    const expansion = panel.animate([
-      { clipPath: `polygon(${x - 10}px ${y + 5}px, ${x + w + 15}px ${y - 11}px, ${x + w + 5}px ${y + h + 10}px, ${x - 15}px ${y + h}px)`, opacity: 1 },
-      { clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)', opacity: 1 },
-    ], { duration: 660, easing: 'cubic-bezier(.65,.04,.20,1)', fill: 'forwards' });
-    animation.current = expansion;
-    void expansion.finished.then(() => {
-      if (animation.current === expansion) move();
-    }, () => {});
   }
 
   const phase = chapters[chapter];
@@ -201,13 +145,12 @@ export function OpeningExperience() {
         {active && <CinematicCanvas progress={progress} selected={selected} links={projectedLinks}
           onReady={onReady} onFailure={onFailure} />}
         <div className={styles.hud}>
-          <span><span lang="ja">序章</span> / {active ? phase.name : 'Introduction'}</span>
           <a href="#worlds">Skip intro <span aria-hidden="true">↓</span></a>
         </div>
         {state === 'loading' && <p role="status" className={styles.loading}>Loading the private city preview…</p>}
         {portraitVisible ? (
           <div className={styles.caption}>
-            <p className="eyebrow">{active ? 'Sakura-dori / Yokohama' : 'One mind. Four worlds.'}</p>
+            {!active && <p className="eyebrow">One mind. Four worlds.</p>}
             <h1 className="display">ABITESH</h1>
             <p className="editorial">{profile.title}</p>
             <p className={styles.bio}><strong>{profile.name}</strong> · B.Tech Computer Science and Engineering at NIT Rourkela · Class of 2028</p>
@@ -227,8 +170,7 @@ export function OpeningExperience() {
                 onPointerEnter={event => { if (event.pointerType === 'mouse') select(i); }}
                 onPointerLeave={event => { if (event.currentTarget !== document.activeElement) closePreviewSoon(); }}
                 onFocus={() => select(i)}
-                onBlur={event => { if (!event.relatedTarget?.closest('[data-role-preview]')) select(null); }}
-                onClick={event => enter(event, i)}>
+                onBlur={event => { if (!event.relatedTarget?.closest('[data-role-preview]')) select(null); }}>
                 <span>{world.name} <span aria-hidden="true">↗</span></span>
               </Link>
             ))}
@@ -242,7 +184,7 @@ export function OpeningExperience() {
                 <span className="eyebrow"><span lang="ja">{role.japanese}</span> / {role.name}</span>
                 <strong>{role.title}</strong>
                 <p>{role.description}</p>
-                <Link href={'/' + role.slug} prefetch={false} onClick={event => enter(event, highlight)}>Enter {role.name} <span aria-hidden="true">↗</span></Link>
+                <Link href={'/' + role.slug} prefetch={false}>Enter {role.name} <span aria-hidden="true">↗</span></Link>
               </div>
             )}
             <div className={styles.levels} aria-label="Spiral stops">
@@ -264,7 +206,7 @@ export function OpeningExperience() {
               <button type="button" onClick={retry}>Retry preview</button>
             </div>}
             {active && debug && <span className={styles.notice}>Local review · preview actors and brain</span>}
-            {state === 'ready' && <details className={styles.scrub}>
+            {state === 'ready' && debug && <details className={styles.scrub}>
               <summary>Chapters</summary>
               <div>
                 {chapters.map((item, i) => (
@@ -284,9 +226,6 @@ export function OpeningExperience() {
           </div>
           <Link href="/resume">Recruiter mode <span aria-hidden="true">↗</span></Link>
         </div>
-      </div>
-      <div ref={transition} className={styles.transition} data-active={entering !== null} aria-hidden="true">
-        {entering !== null && <span>{worlds[entering].name}</span>}
       </div>
     </section>
   );

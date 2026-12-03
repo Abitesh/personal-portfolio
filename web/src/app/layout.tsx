@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Navigation } from '@/components/navigation';
+import { WorldTransition } from '@/components/world-transition';
 import { PortfolioFooter } from '@/components/day5/shared-portfolio';
 import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-900.css';
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Navigation />
         <main id="main">{children}</main>
         <PortfolioFooter />
+        <WorldTransition />
       </body>
     </html>
   );

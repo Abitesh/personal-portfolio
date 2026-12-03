@@ -80,3 +80,10 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 - [x] Inspect and prepare the supplied city, cast and brain GLBs for private preview.
 - [x] Integrate the outfitted Hachiman rig and the outward-facing rooftop corner perches.
 - [ ] Owner approves the Day 5.1B appearance, animation and asset rights. See [the review record](docs/testing/DAY5_1B_REVIEW.md).
+
+## Navigation refinement
+
+- [ ] Verify the clean cinematic controls.
+- [ ] Verify the animated navigation drawer.
+- [ ] Verify world-index, footer, drawer and cross-world entry transitions.
+- [ ] Verify reduced motion, keyboard navigation and hub restoration.

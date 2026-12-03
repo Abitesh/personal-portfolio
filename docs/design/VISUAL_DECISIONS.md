@@ -58,3 +58,10 @@ Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environment
 - The anatomical brain uses internal branches and outward formation. The crossing shot widens slightly for the moving figures. The four-position ceramic helix follows the existing arrangement. See [Day 5.1B](../testing/DAY5_1B_REVIEW.md).
 
 - The owner placed Totoro camera-left of the bench facing Hachiman and requested that nearby actors and the red machine remain staged. The owner set the neural and surface milestones and the brain-to-head sizing. The approved visual review still determines final acceptance.
+
+## Navigation refinement
+
+- Owner requested removal of public chapter indicators and the portrait location eyebrow.
+- Owner requested a three-line navigation toggle opening a drawer from right to left.
+- All identity hyperlinks should share the existing geometric world-entry effect.
+- Menu styling and transition integration are pending visual approval.

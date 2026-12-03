@@ -38,3 +38,9 @@ Local and GitHub main matched `b1f98fc52e793349a879de3a64c95ef5574fa429` before 
 ## Day 5.1B review delivery
 
 The review patch targets `fda79c4905943a670c5d495f2a1e941d04e0b1a7`. Run the bundled preflight and postflight around a plain `git apply`. The existing launcher reads the private, validated 39-model runtime pack. The owner reviews and commits the patch as one milestone. See [Day 5.1B](docs/testing/DAY5_1B_REVIEW.md) for setup and verification.
+
+## Navigation refinement
+
+Prepared against the verified Living Anime City baseline.
+Review the public interface, menu, identity-link transitions and hub restoration before committing.
+No private assets or cinematic camera data are modified.

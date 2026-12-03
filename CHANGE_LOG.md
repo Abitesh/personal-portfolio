@@ -56,3 +56,10 @@
 - Staged the supplied Hachiman model, expanded the cast and crossings, and added the rooftop and flying creatures. Used the supplied brain with a volume-based neural transition. See [the review record](docs/testing/DAY5_1B_REVIEW.md).
 
 - Added fine-pointer camera parallax that yields to scroll. Timed the supplied brain against face and neural formation milestones, matched its scale to Hachiman, and kept Naruto, Chainsaw Man and the vending machine in the exterior dissolve. Placed Totoro to the left of the bench facing Hachiman.
+
+## Navigation refinement — owner review
+
+- Remove public cinematic chapter labels, the chapter picker and the portrait location eyebrow.
+- Retain the chapter picker only behind the existing diagnostic query parameter.
+- Introduce a right-hand animated navigation drawer and a shared world-entry expansion.
+- Runtime, browser and owner verification remain pending.
