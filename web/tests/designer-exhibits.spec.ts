@@ -60,12 +60,14 @@ test('native scroll selects all five posters and reverses without trapping the p
   await expect(stage).toHaveAttribute('data-poster-index', '1');
   await stage.getByRole('button', { name: 'Next poster' }).click();
   await expect(stage).toHaveAttribute('data-poster-index', '2');
+  await expect.poll(() => stage.evaluate(el => Number((el as HTMLElement).dataset.posterPosition))).toBeCloseTo(2, 1);
   if (!info.project.use.hasTouch) {
-    const box = await stage.getByRole('button', { name: 'Select Poster 03' }).boundingBox();
+    const box = await stage.getByRole('button', { name: /^Select Poster 03:/ }).boundingBox();
     if (!box) throw new Error('Selected poster is missing');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 - 85, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.move(box.x + box.width / 2 - page.viewportSize()!.width / 5 * .8, box.y + box.height / 2, { steps: 8 });
+    await page.waitForTimeout(130); // release after velocity decays to test nearest-card settling
     await page.mouse.up();
     await expect(stage).toHaveAttribute('data-poster-index', '3');
   }
@@ -92,6 +94,37 @@ test('reduced motion retains poster controls, all nine static shirts and existin
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width);
 });
 
+test('manual poster selection owns incidental scroll events in either motion mode', async ({ page }) => {
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/designer#posters');
+    const stage = page.locator('[data-poster-index]');
+    await expect(stage).toHaveAttribute('data-poster-position', '0.000');
+    await stage.evaluate(el => {
+      // Reproduce focus/reveal scrolling queued in the same turn as a click.
+      el.querySelector<HTMLButtonElement>('[aria-label="Next poster"]')!.click();
+      window.scrollTo({ top: window.scrollY + 16, behavior: 'instant' });
+      window.dispatchEvent(new Event('scroll'));
+    });
+    await expect(stage).toHaveAttribute('data-poster-index', '1');
+    await expect(stage).toHaveAttribute('data-poster-position', '1.000');
+    await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+    if (reducedMotion === 'reduce') {
+      await page.locator('#interfaces').scrollIntoViewIfNeeded();
+      await stage.scrollIntoViewIfNeeded();
+      await expect(stage).toHaveAttribute('data-poster-index', '1');
+    } else {
+      // Explicit wheel input still hands control back to native scrolling.
+      const travel = await stage.evaluate(el => el.closest('section')!.offsetHeight - (el as HTMLElement).offsetHeight);
+      const bounds = (await stage.boundingBox())!;
+      await page.mouse.move(bounds.width / 2, bounds.y + bounds.height / 2);
+      await page.mouse.wheel(0, travel / 4);
+      await expect(stage).toHaveAttribute('data-poster-index', '2');
+      await expect(stage).toHaveAttribute('data-poster-position', '2.000');
+    }
+  }
+});
+
 test('apparel keeps the central mockup fixed while eight side slots cycle automatically', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/designer#identity');
@@ -110,4 +143,204 @@ test('apparel keeps the central mockup fixed while eight side slots cycle automa
   await expect(side).toHaveCSS('animation-play-state', 'paused');
   await section.getByRole('button', { name: 'Resume motion' }).click();
   await expect(side).toHaveCSS('animation-play-state', 'running');
+});
+
+test('one held drag crosses multiple posters, reverses, and settles without an accidental click', async ({ page }, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), 'Desktop pointer capture and drag; touch coverage is separate.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/designer#posters');
+  const stage = page.locator('[data-poster-index]');
+  await expect(stage).toHaveAttribute('data-poster-index', '0');
+  await expect(stage).toHaveAttribute('data-poster-position', '0.000');
+  const bounds = (await stage.boundingBox())!;
+  const x = bounds.width * .91;
+  const y = bounds.y + bounds.height * .55;
+  const position = () => stage.evaluate(el => Number((el as HTMLElement).dataset.posterPosition));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.width * .47, y, { steps: 12 });
+  await expect.poll(position).toBeGreaterThan(1.7);
+  await expect.poll(position).toBeLessThan(2.6);
+  await expect(stage).toHaveAttribute('data-poster-state', 'travelling');
+  await expect(stage.locator('[data-poster-circle]')).toHaveCSS('visibility', 'hidden');
+  await expect(stage.locator('[data-poster-gradient]')).toHaveCSS('visibility', 'hidden');
+  await expect(stage).toHaveAttribute('data-travel-index', '2');
+  await expect(stage).toHaveCSS('background-color', 'rgb(23, 23, 23)');
+  await expect(stage.locator('h3')).toHaveCount(1);
+  await expect(stage.locator('h3')).toHaveCSS('opacity', '0');
+  await page.mouse.move(bounds.width * .08, y, { steps: 12 });
+  await expect.poll(position).toBeGreaterThan(3.7);
+  await page.mouse.move(bounds.width * .52, y, { steps: 12 });
+  await expect.poll(position).toBeLessThan(2.4);
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect.poll(position).toBeCloseTo(2, 1);
+  await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+  await expect(stage.getByRole('heading', { name: 'Ink Study' })).toBeVisible();
+  await expect(stage.locator('h3')).toHaveCSS('opacity', '1');
+  await expect(stage.getByText('Bold contrasts and a restrained visual language.', { exact: true })).toBeVisible();
+  await stage.getByRole('button', { name: 'Previous poster' }).click();
+  await expect.poll(position).toBeCloseTo(1, 1);
+  await stage.getByRole('button', { name: 'Next poster' }).click();
+  await expect.poll(position).toBeCloseTo(2, 1);
+  const left = stage.locator('[data-poster-card="1"]');
+  const centre = stage.locator('[data-poster-card="2"]');
+  const before = await Promise.all([left, centre].map(el => el.evaluate(node => getComputedStyle(node).transform)));
+  await page.mouse.move(bounds.width * .65, y - 60);
+  await expect.poll(() => left.evaluate(node => getComputedStyle(node).transform)).not.toBe(before[0]);
+  await expect.poll(() => centre.evaluate(node => getComputedStyle(node).transform)).not.toBe(before[1]);
+  const after = await Promise.all([left, centre].map(el => el.evaluate(node => new DOMMatrix(getComputedStyle(node).transform).m41)));
+  const prior = before.map(value => value);
+  const priorX = await page.evaluate(values => values.map(value => new DOMMatrix(value).m41), prior);
+  expect(Math.abs((after[0] - priorX[0]) - (after[1] - priorX[1]))).toBeGreaterThan(.2);
+  await stage.getByRole('button', { name: /^Select Poster 04:/ }).click();
+  await expect.poll(position).toBeCloseTo(3, 1);
+  await expect(stage.getByRole('heading', { name: 'Negative Space' })).toBeVisible();
+});
+
+test('poster text, circular reveal and touch navigation stay synchronized', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/designer#posters');
+  const stage = page.locator('[data-poster-index]');
+  const names = ['Visual Rhythm', 'Form & Type', 'Ink Study', 'Negative Space', 'Print Study'];
+  const descriptions = ['An exploration of movement, geometry and visual balance.', 'Where typography meets expressive graphic composition.', 'Bold contrasts and a restrained visual language.', 'Exploring balance through simplicity and absence.', 'An experiment in texture, print and graphic form.'];
+  await expect(stage).toHaveAttribute('data-poster-ready', 'true');
+  await expect(stage.getByRole('heading', { name: names[0], exact: true })).toBeVisible();
+  if (info.project.use.hasTouch) {
+    const bounds = (await stage.boundingBox())!;
+    const session = await page.context().newCDPSession(page);
+    const y = bounds.y + bounds.height * .53;
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.width * .86, y }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: bounds.width * .28, y }] });
+    await expect.poll(() => stage.evaluate(el => Number((el as HTMLElement).dataset.posterPosition))).toBeGreaterThan(1.5);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+    // The swipe owns the position until it has settled. Do not mistake the
+    // still-mounted outgoing title for completion and overwrite the gesture.
+    await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+    const arrived = Number(await stage.getAttribute('data-poster-index'));
+    expect(arrived).toBeGreaterThan(0);
+    await expect(stage).toHaveAttribute('data-poster-position', arrived.toFixed(3));
+  }
+  for (const [i, name] of names.entries()) {
+    await stage.evaluate((el, n) => {
+      const section = el.closest('section')!;
+      const start = scrollY + section.getBoundingClientRect().top;
+      scrollTo(0, start + (section.offsetHeight - (el as HTMLElement).offsetHeight) * n / 4);
+    }, i);
+    await expect(stage).toHaveAttribute('data-poster-index', String(i));
+    await expect(stage).toHaveAttribute('data-poster-position', i.toFixed(3));
+    await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+    await expect(stage.getByRole('heading', { name, exact: true })).toHaveCSS('opacity', '1');
+    await expect(stage.getByText(descriptions[i], { exact: true })).toHaveCSS('opacity', '1');
+  }
+  await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+  await expect(stage.locator('[data-poster-gradient]')).toHaveCSS('opacity', '1');
+});
+
+test('fast release advances with momentum; the last poster can drag back to the first', async ({ page }, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), 'Desktop pointer velocity and capture.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/designer#posters');
+  const stage = page.locator('[data-poster-index]');
+  await expect(stage).toHaveAttribute('data-poster-position', '0.000');
+  const bounds = (await stage.boundingBox())!;
+  const y = bounds.y + bounds.height * .57;
+  const position = () => stage.evaluate(el => Number((el as HTMLElement).dataset.posterPosition));
+  // Real Chromium pointer events with deterministic timestamps: worker load must not
+  // silently turn the intended fast flick into a slow drag or a held release.
+  const session = await page.context().newCDPSession(page);
+  const t = Date.now() / 1000;
+  await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bounds.width * .78, y, timestamp: t });
+  await session.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: bounds.width * .78, y, button: 'left', buttons: 1, clickCount: 1, timestamp: t + .01 });
+  await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bounds.width * .52, y, button: 'left', buttons: 1, timestamp: t + .035 });
+  await session.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bounds.width * .52, y, button: 'left', buttons: 0, clickCount: 1, timestamp: t + .045 });
+  await session.detach();
+  await expect.poll(position).toBeGreaterThan(1.7);
+  await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+  await expect.poll(position).toBe(3);
+  await stage.evaluate(el => {
+    const section = el.closest('section')!;
+    scrollTo(0, scrollY + section.getBoundingClientRect().bottom - (el as HTMLElement).offsetHeight);
+  });
+  await expect.poll(position).toBeCloseTo(4, 1);
+  await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+  await page.mouse.move(bounds.width * .08, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.width * .91, y, { steps: 12 });
+  await expect.poll(position).toBeLessThan(.3);
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect.poll(position).toBeCloseTo(0, 1);
+});
+
+test('travel has only the right interval colour; arrival commits exact centre and one title', async ({ page }, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), 'Held desktop pointer; mobile swipe coverage is separate.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/designer#posters');
+  const stage = page.locator('[data-poster-index]');
+  await expect(stage).toHaveAttribute('data-poster-position', '0.000');
+  const bounds = (await stage.boundingBox())!;
+  const y = bounds.y + bounds.height * .55;
+  const colors = ['rgb(247, 243, 234)', 'rgb(23, 23, 23)', 'rgb(176, 170, 164)', 'rgb(133, 31, 44)'];
+  const x = bounds.width * .95;
+  const heading = stage.locator('h3');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (const i of [0, 1, 2, 3, 2, 1, 0]) {
+    await page.mouse.move(x - (i + .5) * bounds.width / 5, y, { steps: 5 });
+    await expect(stage).toHaveAttribute('data-poster-state', 'travelling');
+    await expect(stage).toHaveAttribute('data-travel-index', String(i + 1));
+    await expect(stage).toHaveCSS('background-color', colors[i]);
+    await expect(stage.locator('[data-poster-circle]')).toHaveCSS('visibility', 'hidden');
+    await expect(stage.locator('[data-poster-gradient]')).toHaveCSS('visibility', 'hidden');
+    await expect(stage).toHaveAttribute('data-poster-index', '0');
+    await expect(heading).toHaveCount(1);
+  }
+  await expect(heading).toHaveCSS('opacity', '0');
+  await page.mouse.move(x - .3 * bounds.width / 5, y);
+  await page.waitForTimeout(170);
+  await page.mouse.up();
+  await expect(stage).toHaveAttribute('data-poster-state', 'settling');
+  await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+  await expect(stage).toHaveAttribute('data-poster-position', '0.000');
+  await expect(stage.locator('[data-poster-gradient]')).toHaveCSS('opacity', '1');
+  await expect(heading).toHaveCSS('opacity', '1');
+  // Scroll to a non-integer position and let the scroll-idle settle complete.
+  await stage.evaluate(el => {
+    const section = el.closest('section')!;
+    scrollTo(0, scrollY + section.getBoundingClientRect().top + (section.offsetHeight - (el as HTMLElement).offsetHeight) * 1.7 / 4);
+  });
+  await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+  await expect(stage).toHaveAttribute('data-poster-position', '2.000');
+  await expect(stage).toHaveAttribute('data-poster-index', '2');
+  await expect(heading).toHaveText('Ink Study');
+  await expect(heading).toHaveCSS('opacity', '1');
+});
+
+test('spaced posters retain their central size and per-poster complementary accents', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/designer#posters');
+  const stage = page.locator('[data-poster-index]');
+  await expect(stage).toHaveAttribute('data-poster-ready', 'true');
+  const accents = ['#f7f3ea', '#d62937', '#d62937', '#f7f3ea', '#f7f3ea'];
+  for (let i = 0; i < 5; i++) {
+    if (i) await stage.getByRole('button', { name: 'Next poster' }).click();
+    await expect(stage).toHaveAttribute('data-poster-index', String(i));
+    await expect(stage).toHaveAttribute('data-poster-position', i.toFixed(3));
+    await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+    const geometry = await stage.evaluate((el, index) => {
+      const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-poster-card]'));
+      const centre = cards[index];
+      const neighbour = cards[index === 4 ? 3 : index + 1];
+      const x = (card: HTMLElement) => new DOMMatrix(getComputedStyle(card).transform).m41 + card.offsetWidth / 2;
+      return { centre: x(centre), step: Math.abs(x(neighbour) - x(centre)), old: el.querySelector<HTMLElement>('[data-poster-step]')!.offsetWidth,
+        accent: getComputedStyle(el).getPropertyValue('--arrival-accent').trim(), width: document.documentElement.scrollWidth, viewport: innerWidth };
+    }, i);
+    expect(geometry.centre).toBeCloseTo(0, 0);
+    expect(Math.abs(geometry.step - geometry.old * 1.30)).toBeLessThan(1);
+    expect(geometry.accent).toBe(accents[i]);
+    expect(geometry.width).toBe(geometry.viewport);
+    await expect(stage.locator('[data-poster-gradient]')).toHaveCSS('visibility', 'visible');
+  }
 });

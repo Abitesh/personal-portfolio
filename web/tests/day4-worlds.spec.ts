@@ -22,8 +22,17 @@ test('Designer chapters and artwork inspection support keyboard and touch', asyn
   await page.goto('/designer');
   await expect(page.getByRole('heading', { level: 1, name: 'Design is my language.' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Designer chapters' })).toHaveCount(0);
+  // A server-rendered heading is not proof the App Router has hydrated.
+  await expect(page.locator('[data-book-hydrated]')).toHaveAttribute('data-book-hydrated', 'true');
   await page.goto('/designer#process');
   await expect(page).toHaveURL(/#process$/);
+  await expect(page.locator('#process')).toBeInViewport();
+  // Also exercise a genuine document load with a direct fragment URL.
+  await page.reload();
+  await expect(page.locator('[data-book-hydrated]')).toHaveAttribute('data-book-hydrated', 'true');
+  await expect(page).toHaveURL(/#process$/);
+  await expect(page.locator('[data-book-phase]')).toHaveCount(0);
+  await expect(page.locator('#process')).toBeInViewport();
   const trigger = page.getByRole('button', { name: 'Enlarge Panel rhythm' });
   if (info.project.use.hasTouch) await trigger.tap();
   else { await trigger.focus(); await page.keyboard.press('Enter'); }
