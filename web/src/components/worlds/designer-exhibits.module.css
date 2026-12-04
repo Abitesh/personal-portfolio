@@ -1,0 +1,116 @@
+/* Original review compositions. Replace artwork independently of the motion. */
+.bookHost { position: relative; }
+.bookHost:has(.bookIntro) { min-height: calc(100svh - 76px); }
+.bookContent[inert] { min-height: inherit; }
+.bookIntro { position: absolute; inset: 0; min-height: calc(100svh - 76px); isolation: isolate; overflow: clip; display: grid; place-items: center; background: #171717; color: #f7f3ea; }
+.bookTexture { position: absolute; inset: -22%; z-index: -1; background: radial-gradient(ellipse at 23% 25%, #d6293780, transparent 45%), radial-gradient(ellipse at 77% 75%, #b0aaa475, transparent 42%), #171717; animation: drift 13s ease-in-out infinite alternate; }
+.bookIntro::after, .posterStage::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(circle, #fff 15%, transparent 24%) 0 0 / 4px 4px; opacity: .09; }
+@keyframes drift { from { transform: translate(-4%, -3%) rotate(-7deg); } to { transform: translate(5%, 4%) rotate(6deg); } }
+.bookHeading { position: absolute; inset: clamp(1rem, 2.5vw, 2rem) var(--edge) auto; font: 900 clamp(3rem, 10vw, 10rem)/.85 var(--font-display), sans-serif; letter-spacing: -.035em; text-align: center; color: #f7f3ea; }
+.bookHeading span { display: block; margin-top: .6rem; font: 700 .68rem/1.5 var(--font-body), sans-serif; letter-spacing: .16em; }
+.bookButton { --book-width: min(29vw, 34svh, 270px); position: relative; z-index: 2; display: block; width: calc(var(--book-width) * 2); height: calc(var(--book-width) * 1.4); padding: 0; border: 0; background: none; cursor: pointer; perspective: 1100px; }
+.bookButton:focus-visible { outline-offset: 8px; }
+.bookButton:disabled { cursor: default; }
+.spread { display: block; position: absolute; inset: 0; transform: translateX(-25%) rotate(-2deg); transform-style: preserve-3d; }
+.blankPage, .bookLeaf { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; }
+.blankPage { background: linear-gradient(90deg, #e5ded0 0%, #f7f3ea 7%, #f7f3ea 96%, #ded7c9 100%); box-shadow: 5px 7px 0 #d9d3ca, 14px 23px 34px #0008; border-radius: 0 2px 2px 0; }
+.bookLeaf { transform-origin: left center; transform-style: preserve-3d; }
+.bookFront, .bookBack { display: block; position: absolute; inset: 0; backface-visibility: hidden; border-radius: 0 2px 2px 0; overflow: hidden; }
+.bookFront { box-shadow: 3px 2px 0 #d9d3ca, 9px 13px 27px #0005; }
+.bookBack { transform: rotateY(180deg); background: linear-gradient(90deg, #f7f3ea 94%, #e5ded0); }
+.bookIntro[data-book-phase='opening'] { animation: book-fade 1.8s linear both; }
+.bookIntro[data-book-phase='opening'] .spread { animation: spread-zoom 1.8s cubic-bezier(.55,.07,.22,1) both; }
+.bookIntro[data-book-phase='opening'] .bookLeaf { animation: cover-turn .9s cubic-bezier(.35,.05,.28,1) forwards; }
+.bookIntro[data-book-phase='opening'] .bookHeading, .bookIntro[data-book-phase='opening'] .bookInstruction { animation: title-fade .45s ease both; }
+@keyframes cover-turn { to { transform: rotateY(-180deg); } }
+@keyframes spread-zoom { 0% { transform: translateX(-25%) rotate(-2deg); } 48% { transform: translateX(0) rotate(0); } 60% { transform: translateX(0) rotate(0); } 100% { transform: scale(9); } }
+@keyframes book-fade { 0%, 83% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes title-fade { to { opacity: 0; } }
+.bookInstruction { position: absolute; bottom: clamp(2rem, 6vh, 4rem); left: 0; right: 0; text-align: center; font-size: .85rem; font-weight: 800; }
+.bookInstruction small { display: block; margin-top: .35rem; color: #d5cdc7; font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; }
+.skipBook { position: absolute; bottom: .7rem; right: var(--edge); z-index: 4; min-height: 44px; border: 0; background: none; color: #f7f3ea; cursor: pointer; text-decoration: underline; font-size: .78rem; }
+
+.posterArt { display: flex; position: relative; isolation: isolate; flex-direction: column; justify-content: space-between; height: 100%; padding: 6%; overflow: hidden; color: var(--art-ink); background: var(--art-paper); text-align: left; }
+.posterArt::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle, currentColor 16%, transparent 22%) 0 0 / 5px 5px; opacity: .12; }
+.artTop, .artFoot { display: flex; justify-content: space-between; font-size: clamp(.45rem, .7vw, .75rem); letter-spacing: .09em; font-weight: 800; }
+.posterArt strong { font: 900 clamp(1.5rem, 4.2vw, 4.6rem)/.82 var(--font-display), sans-serif; letter-spacing: -.035em; z-index: 1; }
+.artShape { position: absolute; inset: 13% 9% 19%; z-index: -1; overflow: hidden; }
+.artShape i { position: absolute; display: block; }
+.artShape i:nth-child(1) { width: 83%; aspect-ratio: 1; border: 2px solid currentColor; border-radius: 50%; top: 8%; left: 7%; }
+.artShape i:nth-child(2) { width: 72%; height: 70%; background: currentColor; top: 10%; left: 20%; clip-path: polygon(50% 0,100% 100%,0 100%); transform: rotate(-20deg); opacity: .86; }
+.artShape i:nth-child(3) { width: 90%; height: 18%; background: var(--art-paper); border-block: 1px solid currentColor; top: 46%; left: 5%; transform: rotate(-35deg); }
+.art1 .artShape { transform: rotate(45deg) scale(.85); }
+.art1 .artShape i:nth-child(2) { clip-path: inset(0); }
+.art2 .artShape i:nth-child(1) { background: #d62937; border: 0; }
+.art2 .artShape i:nth-child(2) { clip-path: polygon(0 0,100% 32%,0 70%); }
+.art3 .artShape { transform: rotate(90deg); }
+.art3 .artShape i:nth-child(2) { clip-path: circle(42%); }
+.art4 .artShape { transform: rotate(-40deg); }
+.art4 .artShape i:nth-child(2) { clip-path: polygon(0 0,100% 0,50% 100%); }
+.artImage { object-fit: contain; }
+.bookFront .artImage { object-fit: cover; }
+.bookFront .posterArt strong { font-size: clamp(1.25rem, 3.1vw, 3rem); }
+
+/* One native scroll range, five dwell intervals, and no wheel interception. */
+.posterSection { --poster-top: 76px; position: relative; margin-inline: calc(-1 * var(--edge)); height: 415svh; scroll-margin-top: var(--poster-top); }
+.posterStage { position: sticky; top: var(--poster-top); height: calc(100svh - var(--poster-top)); isolation: isolate; overflow: clip; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: clamp(.7rem, 2.4vh, 1.6rem) var(--edge); color: #fff; background: #171717; }
+.posterBackdrop { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .55s ease; background-image: radial-gradient(ellipse at 50% 52%, var(--halo) 0%, transparent 63%); }
+.posterBackdrop[data-current='true'] { opacity: 1; }
+.posterStage::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(#17171790 0%, transparent 30%, transparent 70%, #171717b0 100%); }
+.posterHeading { position: relative; z-index: 2; text-align: center; color: white; text-shadow: 0 1px 4px #171717; }
+.posterHeading p { margin: 0 auto; font-size: .68rem; font-weight: 800; letter-spacing: .18em; }
+.posterStage .posterTitle { font: 900 clamp(2rem, 5.2vw, 5.5rem)/.92 var(--font-display), sans-serif; letter-spacing: -.025em; margin: .2em 0; text-transform: uppercase; }
+.posterHeading > span { font-size: .75rem; }
+.posterDeck { --tilt-x: 0deg; --tilt-y: 0deg; --drag-x: 0px; --poster-width: min(30vw, 36svh, 320px); --poster-step: min(25vw, 32svh, 285px); position: relative; flex: 1; width: min(100%, 1450px); min-height: 0; perspective: 1050px; touch-action: pan-y; cursor: grab; }
+.posterDeck:active { cursor: grabbing; }
+.posterCard { position: absolute; left: 50%; top: 50%; width: var(--poster-width); aspect-ratio: .72; border: 0; padding: 0; background: transparent; transform-style: preserve-3d; z-index: var(--order); transform: translate(calc(-50% + var(--offset) * var(--poster-step) + var(--drag-x)), -50%) rotateY(calc(var(--angle) + var(--tilt-y))) rotateX(var(--tilt-x)) scale(calc(1 - var(--distance) * .17)); transition: transform .48s cubic-bezier(.22,.75,.25,1); cursor: pointer; }
+.posterFloat { display: block; position: relative; width: 100%; height: 100%; background: #f7f3ea; box-shadow: 0 14px 23px #17171745, 0 4px 6px #17171744; animation: float 4.6s ease-in-out infinite; animation-delay: var(--float-delay); }
+.posterCard[data-current='true'] .posterFloat { box-shadow: 0 22px 40px #17171770, 0 5px 12px #17171745; }
+@keyframes float { 0%,100% { transform: translateY(-4px) rotate(-.8deg); } 50% { transform: translateY(5px) rotate(.8deg); } }
+.posterControls, .shirtControls { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: clamp(.6rem, 2vw, 1.4rem); text-align: center; }
+.posterControls { color: white; text-shadow: 0 1px 4px #171717; }
+.posterControls button, .shirtControls button { border: 1px solid currentColor; border-radius: 50%; background: transparent; color: inherit; width: 44px; height: 44px; padding: 0; cursor: pointer; font-size: 1.2rem; }
+.posterControls button:disabled, .shirtControls button:disabled { opacity: .35; cursor: default; }
+.posterControls p, .shirtControls p { font-weight: 800; margin: 0; }
+.posterControls div > span { font-size: .68rem; }
+.posterControls p span { opacity: .75; }
+
+.interfacePreview { margin-block: 1.6rem; }
+.interfacePreview > p { font-weight: 800; color: #ad1826; }
+.interfacePreview ul { list-style: none; padding: 0; margin: 0; }
+.interfacePreview li { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; border-top: 1px solid #b0aaa4; padding-block: .7rem; font-weight: 800; }
+.interfacePreview li span { font-size: .72rem; font-weight: 500; }
+.shirtShowcase { margin: 1.7rem 0; padding: 1rem; background: #171717; color: #f7f3ea; overflow: clip; }
+.shirtHeading { display: flex; justify-content: space-between; gap: .5rem; font-size: .67rem; font-weight: 800; letter-spacing: .1em; }
+.shirtDeck { --shirt-width: min(30vw, 255px); --shirt-step: min(17vw, 150px); position: relative; height: calc(var(--shirt-width) * 1.45 + 2rem); perspective: 900px; }
+.shirtCard { position: absolute; left: 50%; top: 50%; z-index: var(--order); width: var(--shirt-width); aspect-ratio: .79; display: flex; align-items: end; justify-content: center; padding: .6rem; border: 1px solid #ffffff26; border-radius: 6px; background: radial-gradient(ellipse at 50% 40%, #b0aaa440, transparent 68%), #303030; color: #f7f3ea; box-shadow: 0 12px 30px #0008; transform: translate(calc(-50% + var(--offset) * var(--shirt-step)), -50%) rotateY(var(--angle)) scale(calc(1 - var(--distance) * .13)); transition: transform .55s cubic-bezier(.22,.75,.25,1), border-color .3s; cursor: pointer; }
+.shirtCard[data-current='true'] { border-color: #d62937; }
+.shirtSvg, .shirtImageWrap { position: absolute; inset: 6% 4% 12%; width: 92%; height: 82%; object-fit: contain; filter: drop-shadow(0 7px 6px #0006); }
+.shirtImage { object-fit: contain; }
+.shirtCard > span:last-child { position: relative; font-size: clamp(.45rem, .75vw, .7rem); font-weight: 700; }
+.shirtControls p { font-size: .85rem; }
+@media (max-width: 700px) {
+  .bookButton { --book-width: min(45vw, 32svh, 235px); }
+  .bookHeading { font-size: clamp(2.9rem, 12vw, 5rem); }
+  .posterDeck { --poster-width: min(51vw, 34svh, 260px); --poster-step: min(43vw, 28svh, 220px); width: 100%; }
+  .posterStage .posterTitle { font-size: clamp(1.8rem, 7.2vw, 3rem); }
+  .posterArt strong { font-size: clamp(1.5rem, 7vw, 3rem); }
+  .shirtDeck { --shirt-width: min(50vw, 200px); --shirt-step: min(28vw, 115px); }
+  .shirtShowcase { margin-inline: calc(-.5 * var(--edge)); padding-inline: .7rem; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .bookHeading { font-size: 3rem; }
+  .bookInstruction { bottom: .8rem; }
+  .posterDeck { --poster-width: min(25vw, 30svh); --poster-step: min(23vw, 26svh); }
+  .posterStage .posterTitle { font-size: 1.8rem; }
+  .posterHeading > span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bookIntro { display: none; }
+  .posterSection { height: auto; }
+  .posterStage { position: relative; top: auto; height: min(760px, max(520px, 90svh)); }
+  .posterBackdrop, .posterCard, .shirtCard { transition: none; }
+  .posterFloat { animation: none; }
+}
+
+.bookButton:focus-visible .bookFront { outline: 3px solid #fff; outline-offset: 5px; }
