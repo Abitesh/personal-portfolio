@@ -1,24 +1,61 @@
 import { test, expect } from '@playwright/test';
 
-test('clean navigation drawer supports keyboard dismissal', async ({ page }) => {
+test('minimal navigation is horizontal, transparent and keyboard accessible', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Chapters', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Sakura-dori / Yokohama', { exact: true })).toHaveCount(0);
 
-  const toggle = page.getByRole('button', { name: 'Open navigation' });
-  await toggle.click();
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const toggle = nav.getByRole('button');
+  const menu = nav.locator('#site-menu');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeHidden();
+  await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(toggle).toHaveCSS('border-top-width', '0px');
+  await expect(toggle.locator('span')).toHaveCount(3);
 
-  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'Designer', exact: true })).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'About', exact: true })).toBeVisible();
+  await expect(menu.getByRole('link')).toHaveText(['Home', 'Worlds', 'About', 'Resume']);
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
 
+  const bounds = await menu.boundingBox();
+  const button = await toggle.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(button).not.toBeNull();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(button!.x + 1);
+  expect(button!.x + button!.width).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+  expect(Math.abs(bounds!.y + bounds!.height / 2 - button!.y - button!.height / 2)).toBeLessThan(2);
+  await expect(menu).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+  await page.keyboard.press('Tab');
+  await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
 
+  await toggle.click();
+  await page.mouse.click(8, 100);
+  await expect(menu).toBeHidden();
   await toggle.click();
   await menu.getByRole('link', { name: 'Resume', exact: true }).click();
   await expect(page).toHaveURL(new RegExp('/resume$'));
+  await expect(menu).toBeHidden();
+});
+
+test('opening shortcuts retain their destinations without boxes', async ({ page }) => {
+  await page.goto('/');
+  const opening = page.getByRole('region', { name: 'Opening cinematic' });
+  for (const [label, href] of [['Skip intro', '#worlds'], ['Recruiter mode', '/resume']]) {
+    const link = opening.getByRole('link', { name: label, exact: true });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(link).toHaveCSS('border-top-width', '0px');
+  }
 });
 
 test('world index and footer share the expansion overlay', async ({ page }) => {

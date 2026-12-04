@@ -52,44 +52,38 @@ p { max-width: 68ch; }
 .site-footer { padding: 1.5rem var(--edge); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; font-size: .85rem; }
 @media (max-width: 600px) { .project-row { grid-template-columns: 2rem 1fr; } .project-row > a { grid-column: 2; } .world-link { gap: .5rem; } .nav-links { gap: .7rem; } }
 
+/* Keep the header out of the cinematic pointer path except for its controls. */
 body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header {
   position: fixed; inset: 0 0 auto; background: transparent; border: 0;
   padding-top: env(safe-area-inset-top, 0px);
-  pointer-events: none;
+  color: #fff; pointer-events: none;
+  text-shadow: 0 1px 3px #101721d9, 0 2px 7px #10172180;
 }
 body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header nav {
   min-height: 64px; padding-block: .65rem;
 }
-body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header a {
-  color: #fbfaf7; background: #1a242ce0; border: 1px solid #ffffff26; border-radius: 5px;
-  display: inline-flex; align-items: center; min-height: 44px; padding: .25rem .72rem;
-  pointer-events: auto;
-}
-body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header a:hover { background: #27343e; }
-body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header .nav-links {
-  gap: clamp(.22rem, 1vw, .8rem);
-}
-@media (max-width: 410px) {
-  body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header nav { gap: .2rem; }
-  body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site-header a { padding-inline: .43rem; }
+body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .menu-toggle span {
+  filter: drop-shadow(0 1px 2px #101721b3);
 }
 
-/* Owner review: discreet navigation and sliding menu. */
+/* The toggle is first in keyboard order, but stays at the right visually. */
 .site-header nav {
-  justify-content: flex-end;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  gap: clamp(.25rem, 1.2vw, 1rem);
 }
 
 .menu-toggle {
   display: grid;
   place-content: center;
+  flex: 0 0 44px;
   gap: 5px;
-  width: 46px;
+  width: 44px;
   height: 44px;
   padding: 10px;
-  border: 1px solid #ffffff26;
-  border-radius: 5px;
-  background: #1a242ce0;
-  color: #fbfaf7;
+  border: 0;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -97,112 +91,46 @@ body:has([data-cinematic-state='loading'], [data-cinematic-state='ready']) .site
 .menu-toggle span {
   display: block;
   width: 23px;
-  height: 2px;
+  height: 1.5px;
   background: currentColor;
   border-radius: 2px;
 }
 
-.menu-toggle:hover {
-  background: #27343e;
-}
-
-.site-menu {
-  position: fixed;
-  inset: 0 0 0 auto;
-  margin: 0;
-  width: min(26rem, 100vw);
-  max-width: 100%;
-  height: 100dvh;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  background: var(--paper);
-  color: var(--ink);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.site-menu[open] {
-  animation: site-menu-in 420ms cubic-bezier(.22,.8,.25,1) both;
-}
-
-.site-menu::backdrop {
-  background: #171b2470;
-}
-
-.site-menu-inner {
-  min-height: 100%;
-  padding: max(1.5rem, env(safe-area-inset-top, 0px))
-    clamp(1.5rem, 5vw, 3rem)
-    max(2rem, env(safe-area-inset-bottom, 0px));
-}
-
-.site-menu-heading {
-  display: flex;
+.site-header .nav-links {
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2rem;
+  gap: clamp(.25rem, 1.4vw, 1.2rem);
+  white-space: nowrap;
 }
-
-.site-menu-heading h2 {
-  margin: 0;
-  font: 900 3.5rem/.9 var(--font-display), Impact, sans-serif;
-  text-transform: uppercase;
-}
-
-.site-menu-heading button {
-  width: 44px;
-  height: 44px;
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  font-size: 1.8rem;
-  cursor: pointer;
-}
-
-.site-menu nav {
-  display: grid;
-  gap: .6rem;
-}
-
-.site-menu nav > a {
-  display: flex;
+.site-header .nav-links a {
+  display: inline-flex;
+  justify-content: center;
   align-items: center;
   min-height: 44px;
-  font: 700 2.1rem/1 var(--font-display), Impact, sans-serif;
-  text-decoration: none;
+  padding-inline: .3rem;
+  pointer-events: auto;
 }
-
-.site-menu-worlds {
-  display: grid;
-  gap: .35rem;
-  padding: .4rem 0 1rem 1rem;
-  border-left: 1px solid var(--line);
-}
-
-.site-menu-worlds a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  font-size: .9rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.site-menu-worlds a:hover {
-  color: var(--world-accent);
+.site-header .nav-links a:hover { text-decoration: underline; }
+.site-header .site-menu[hidden] { display: none; }
+.site-header .site-menu:not([hidden]) {
+  animation: site-menu-in 380ms cubic-bezier(.22,.8,.25,1);
 }
 
 @keyframes site-menu-in {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+  from { opacity: 0; clip-path: inset(-8px -8px -8px 100%); }
+  to { opacity: 1; clip-path: inset(-8px -8px -8px -8px); }
 }
 
+/* With scripting disabled, the ordinary links replace the inert toggle. */
+.site-header nav:has(noscript .nav-links) .menu-toggle { display: none; }
+
+@media (max-width: 410px) {
+  .site-header nav { padding-inline: .625rem; gap: .15rem; }
+  .site-header .nav-links { gap: .2rem; font-size: .78rem; }
+  .site-header .nav-links a { padding-inline: .2rem; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .site-menu[open] { animation: none; }
+  .site-header .site-menu:not([hidden]) { animation: none; }
 }
-
 @media print {
-  .site-menu { display: none !important; }
+  .site-header .menu-toggle, .site-header .site-menu { display: none; }
 }

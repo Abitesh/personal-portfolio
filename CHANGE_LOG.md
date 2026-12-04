@@ -63,3 +63,9 @@
 - Retain the chapter picker only behind the existing diagnostic query parameter.
 - Introduce a right-hand animated navigation drawer and a shared world-entry expansion.
 - Runtime, browser and owner verification remain pending.
+
+## Navigation Change 02 — minimal transparent overlay
+
+- Supersede the drawer with four inline links (Home, Worlds, About, Resume) beside a transparent hamburger; reveal from the right, with Escape dismissal and reduced-motion support.
+- Remove boxes from Skip intro and Recruiter mode; retain dark ink on the non-cinematic fallback and white controls over the cinematic.
+- TypeScript syntax and isolated Chromium CSS checks passed at five viewport widths (320–1440px). Full application tests and owner visual approval remain pending. No cinematic or identity transition source changed.
