@@ -21,8 +21,8 @@ test('Developer case studies and workstation links work without WebGL', async ({
 test('Designer chapters and artwork inspection support keyboard and touch', async ({ page }, info) => {
   await page.goto('/designer');
   await expect(page.getByRole('heading', { level: 1, name: 'Design is my language.' })).toBeVisible();
-  const chapter = page.getByRole('navigation', { name: 'Designer chapters' });
-  await chapter.getByRole('link', { name: /Creative process/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Designer chapters' })).toHaveCount(0);
+  await page.goto('/designer#process');
   await expect(page).toHaveURL(/#process$/);
   const trigger = page.getByRole('button', { name: 'Enlarge Panel rhythm' });
   if (info.project.use.hasTouch) await trigger.tap();

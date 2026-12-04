@@ -93,6 +93,10 @@ test('worlds restore the hub through Back, Forward and return links', async ({ p
     if (test.info().project.use.hasTouch) await enter.tap();
     else await enter.click();
     await expect(page).toHaveURL(new RegExp('/' + slug + '$'));
+    if (slug === 'designer') {
+      await page.getByRole('button', { name: 'Open the Designer book' }).click();
+      await expect(page.locator('[data-book-phase]')).toHaveCount(0, { timeout: 5000 });
+    }
     await page.getByRole('link', { name: /Return/ }).click();
     await expect(opening(page)).toHaveAttribute('data-cinematic-chapter', 'Four worlds', { timeout: 75_000 });
   }

@@ -69,6 +69,8 @@ test('world index and footer share the expansion overlay', async ({ page }) => {
   await expect(transition).toHaveAttribute('data-world', 'designer');
   await expect(page).toHaveURL(new RegExp('/designer$'));
   await expect(transition).toHaveAttribute('data-active', 'false');
+  await page.getByRole('button', { name: 'Open the Designer book' }).click();
+  await expect(page.locator('[data-book-phase]')).toHaveCount(0, { timeout: 5000 });
 
   await page.getByRole('navigation', { name: 'Portfolio footer worlds' })
     .getByRole('link', { name: 'Video Editor', exact: true }).click();
@@ -76,4 +78,17 @@ test('world index and footer share the expansion overlay', async ({ page }) => {
   await expect(transition).toHaveAttribute('data-world', 'editor');
   await expect(page).toHaveURL(new RegExp('/editor$'));
   await expect(transition).toHaveAttribute('data-active', 'false');
+});
+
+test('every world has a transparent fixed navigation overlay', async ({ page }) => {
+  for (const world of ['designer', 'editor', 'developer', 'volleyball']) {
+    await page.goto('/' + world);
+    const header = page.locator('.site-header');
+    await expect(header).toHaveCSS('position', 'fixed');
+    await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(header).toHaveCSS('border-top-width', '0px');
+    const button = (await header.getByRole('button', { name: 'Open navigation' }).boundingBox())!;
+    expect(button.x + button.width).toBeGreaterThan(page.viewportSize()!.width - 20);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  }
 });

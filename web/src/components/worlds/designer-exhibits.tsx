@@ -21,6 +21,10 @@ const shirts = [
   { title: 'T-shirt 03', src: null as string | null, color: '#d62937', print: '#f7f3ea' },
   { title: 'T-shirt 04', src: null as string | null, color: '#b0aaa4', print: '#171717' },
   { title: 'T-shirt 05', src: null as string | null, color: '#f7f3ea', print: '#d62937' },
+  { title: 'T-shirt 06', src: null as string | null, color: '#851f2c', print: '#f7f3ea' },
+  { title: 'T-shirt 07', src: null as string | null, color: '#74716e', print: '#171717' },
+  { title: 'T-shirt 08', src: null as string | null, color: '#d9c4b5', print: '#851f2c' },
+  { title: 'T-shirt 09', src: null as string | null, color: '#171717', print: '#d62937' },
 ];
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const count = posters.length;
@@ -57,36 +61,43 @@ export function BookOpening({ children }: { children: ReactNode }) {
   const content = useRef<HTMLDivElement>(null);
   const active = !reduce && !hasHash && phase !== 'done';
 
-  function finish() {
-    setPhase('done');
-    requestAnimationFrame(() => content.current?.querySelector('h1')?.focus({ preventScroll: true }));
-  }
+  useEffect(() => {
+    if (!hydrated || !hasHash || phase === 'done') return;
+    const frame = requestAnimationFrame(() => {
+      const id = window.location.hash.slice(1);
+      try { document.getElementById(decodeURIComponent(id))?.scrollIntoView({ block: 'start' }); } catch { /* Ignore a malformed hash. */ }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hydrated, hasHash, phase]);
+
   useEffect(() => {
     if (phase !== 'opening' || !active) return;
     const timer = window.setTimeout(() => {
       setPhase('done');
       requestAnimationFrame(() => content.current?.querySelector('h1')?.focus({ preventScroll: true }));
-    }, 1850);
+    }, 2250);
     return () => window.clearTimeout(timer);
   }, [phase, active]);
 
   return <div className={styles.bookHost}>
-    <noscript><style>{`.${styles.bookIntro}{display:none!important}.${styles.bookHost}{min-height:0!important}`}</style></noscript>
+    <noscript><style>{`.${styles.bookIntro}{display:none!important}html,body{overflow:auto!important;position:static!important}body>footer{visibility:visible!important}`}</style></noscript>
     <div ref={content} inert={active && hydrated} className={styles.bookContent}>{children}</div>
-    {active && <section className={styles.bookIntro} data-book-phase={phase} aria-label="Designer book opening" onKeyDown={event => { if (event.key === 'Escape') finish(); }}>
+    {active && <section className={styles.bookIntro} data-book-phase={phase} aria-label="Designer book opening">
       <div className={styles.bookTexture} aria-hidden="true" />
-      <div className={styles.bookHeading} aria-hidden="true">THE DESIGNER<span>01 / THE VISUAL CHAPTERS</span></div>
+      <div className={styles.bookHeading} aria-hidden="true">THE DESIGNER</div>
+      <div className={styles.bookFrame} aria-hidden="true"><span>01 / THE VISUAL CHAPTERS</span><span>創造 / DESIGN</span></div>
       <button className={styles.bookButton} type="button" aria-label="Open the Designer book" disabled={phase === 'opening'} onClick={() => setPhase('opening')}>
-        <span className={styles.spread} aria-hidden="true">
-          <span className={styles.blankPage} />
-          <span className={styles.bookLeaf}>
-            <span className={styles.bookFront}><PosterArt art={bookCover} index={0} /></span>
-            <span className={styles.bookBack} />
+        <span className={styles.bookObject} aria-hidden="true">
+          <span className={styles.spread}>
+            <span className={styles.blankPage} />
+            <span className={styles.bookLeaf}>
+              <span className={styles.bookFront}><PosterArt art={bookCover} index={0} /></span>
+              <span className={styles.bookBack} />
+            </span>
           </span>
         </span>
       </button>
-      <span className={styles.bookInstruction} aria-hidden="true">{phase === 'closed' ? 'Click the book to open' : 'Turning the page…'}<small>{bookCover.src ? 'The visual chapters' : 'Cover artwork pending'}</small></span>
-      <button type="button" className={styles.skipBook} onClick={finish}>Skip opening ↗</button>
+      <span className={styles.bookInstruction} aria-hidden="true">{phase === 'closed' ? 'Click anywhere to open' : 'Turning the page…'}<small>{bookCover.src ? 'The visual chapters' : 'Cover artwork pending'}</small></span>
     </section>}
   </div>;
 }
@@ -131,18 +142,10 @@ export function PosterShowcase() {
       if (g) update(Math.floor(clamp((window.scrollY - g.start) / g.travel, 0, 1) * count));
     }
     function schedule() { if (!frame) frame = requestAnimationFrame(sync); }
-    function resize() {
-      const header = document.querySelector<HTMLElement>('.site-header');
-      outer?.style.setProperty('--poster-top', `${header?.offsetHeight ?? 56}px`);
-      schedule();
-    }
-    const header = document.querySelector<HTMLElement>('.site-header');
-    const observer = new ResizeObserver(resize);
-    if (header) observer.observe(header);
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', resize);
-    resize();
-    return () => { observer.disconnect(); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', resize); cancelAnimationFrame(frame); };
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => { window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); cancelAnimationFrame(frame); };
   }, [reduce, geometry, update]);
   useEffect(() => {
     function key(event: KeyboardEvent) {
@@ -166,18 +169,19 @@ export function PosterShowcase() {
 
   return <section ref={section} id="posters" className={styles.posterSection} aria-labelledby="poster-title">
     <div ref={stage} className={styles.posterStage} data-poster-index={index}>
-      {posters.map((art, i) => <div key={art.title} className={styles.posterBackdrop} aria-hidden="true" data-current={i === index} style={{ backgroundColor: art.background, '--halo': art.ink } as CSSProperties} />)}
+      {posters.map((art, i) => <div key={art.title} className={styles.posterBackdrop} aria-hidden="true" data-current={i === index} style={{ backgroundColor: art.background, '--halo': i === 1 || i === 3 ? '#d62937' : '#f7f3ea' } as CSSProperties} />)}
       <header className={styles.posterHeading}>
         <p>02 / SELECTED WORK</p><h2 id="poster-title" className={styles.posterTitle}>Posters &amp; visual communication</h2>
-        <span>Five poster slots · {posters.every(art => art.src) ? 'Selected artwork' : 'Artwork pending'}</span>
       </header>
       <div ref={cards} className={styles.posterDeck}
         onPointerDown={event => { if (!event.isPrimary || event.button !== 0) return; swallowClick.current = false; drag.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false }; }}
         onPointerMove={event => {
           const box = event.currentTarget.getBoundingClientRect();
           if (!reduce) {
-            event.currentTarget.style.setProperty('--tilt-x', `${(event.clientY - box.y - box.height / 2) / box.height * -8}deg`);
-            event.currentTarget.style.setProperty('--tilt-y', `${(event.clientX - box.x - box.width / 2) / box.width * 10}deg`);
+            event.currentTarget.style.setProperty('--tilt-x', `${(event.clientY - box.y - box.height / 2) / box.height * -34}deg`);
+            event.currentTarget.style.setProperty('--tilt-y', `${(event.clientX - box.x - box.width / 2) / box.width * 42}deg`);
+            event.currentTarget.style.setProperty('--pointer-x', `${clamp((event.clientX - box.x - box.width / 2) / box.width * 54, -27, 27)}px`);
+            event.currentTarget.style.setProperty('--pointer-y', `${clamp((event.clientY - box.y - box.height / 2) / box.height * 38, -19, 19)}px`);
           }
           const d = drag.current;
           if (!d || d.id !== event.pointerId) return;
@@ -197,7 +201,7 @@ export function PosterShowcase() {
           if (Math.abs(dx) > 32) select(current.current + (dx < 0 ? 1 : -1));
         }}
         onPointerCancel={() => { drag.current = null; cards.current?.style.removeProperty('--drag-x'); }}
-        onPointerLeave={event => { event.currentTarget.style.removeProperty('--tilt-x'); event.currentTarget.style.removeProperty('--tilt-y'); if (!drag.current?.moved) drag.current = null; }}
+        onPointerLeave={event => { event.currentTarget.style.removeProperty('--tilt-x'); event.currentTarget.style.removeProperty('--tilt-y'); event.currentTarget.style.removeProperty('--pointer-x'); event.currentTarget.style.removeProperty('--pointer-y'); if (!drag.current?.moved) drag.current = null; }}
         onClickCapture={event => { if (swallowClick.current && event.detail > 0) { swallowClick.current = false; event.preventDefault(); event.stopPropagation(); } }}>
         {posters.map((art, i) => {
           const delta = i - index;
@@ -208,7 +212,7 @@ export function PosterShowcase() {
       </div>
       <footer className={styles.posterControls}>
         <button type="button" aria-label="Previous poster" disabled={index === 0} onClick={() => select(index - 1)}>←</button>
-        <div><p aria-live="polite">{posters[index].title} <span> / 05</span></p><span>{reduce ? 'Drag · use ← →' : 'Scroll · drag · use ← →'}</span></div>
+        <span className={styles.visuallyHidden} aria-live="polite">{posters[index].title}, {index + 1} of {count}</span>
         <button type="button" aria-label="Next poster" disabled={index === count - 1} onClick={() => select(index + 1)}>→</button>
       </footer>
     </div>
@@ -235,16 +239,26 @@ function ShirtArt({ shirt }: { shirt: (typeof shirts)[number] }) {
 }
 
 export function ShirtShowcase() {
-  const [index, setIndex] = useState(2);
-  return <div className={styles.shirtShowcase} aria-label="T-shirt mockup preview" onKeyDown={event => {
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setIndex(old => clamp(old + (event.key === 'ArrowRight' ? 1 : -1), 0, shirts.length - 1)); }
-  }}>
-    <div className={styles.shirtHeading}><span>APPAREL / VISUAL IDENTITY</span><span>{shirts.every(shirt => shirt.src) ? 'Selected mockups' : 'Mockups pending'}</span></div>
-    <div className={styles.shirtDeck}>
-      {shirts.map((shirt, i) => <button key={shirt.title} type="button" aria-pressed={index === i} tabIndex={index === i ? 0 : -1} aria-label={`Select ${shirt.title}`} className={styles.shirtCard} data-current={index === i} onClick={() => setIndex(i)} style={{ '--offset': i - index, '--distance': Math.abs(i - index), '--angle': `${(i - index) * -8}deg`, '--order': shirts.length - Math.abs(i - index) } as CSSProperties}>
-        <ShirtArt shirt={shirt} /><span>{shirt.title} / {shirt.src ? 'Mockup' : 'Placeholder'}</span>
-      </button>)}
+  const [paused, setPaused] = useState(false);
+  const sides = [[0, 1, 3, 4], [5, 6, 7, 8]] as const;
+  return <section id="identity" className={styles.shirtShowcase} aria-labelledby="shirt-title" data-shirts-paused={paused}>
+    <header className={styles.shirtHeading}>
+      <p>04 / APPAREL &amp; IDENTITY</p>
+      <h2 id="shirt-title">Branding &amp; visual identity</h2>
+      <p>Design that carries beyond the page.</p>
+    </header>
+    <div className={styles.shirtDeck} aria-label="Apparel mockup collection">
+      {sides.map((items, side) => items.map((item, slot) => <div key={shirts[item].title} className={`${styles.shirtCard} ${styles.shirtSide}`} role="img" aria-label={shirts[item].title + (shirts[item].src ? ' mockup' : ' layout placeholder')} data-shirt-slot={slot + 1} data-shirt-side={side === 0 ? 'left' : 'right'} style={{ '--side': side === 0 ? -1 : 1, '--slot': slot + 1, '--cycle-delay': `${-slot * 3}s` } as CSSProperties}>
+        <ShirtArt shirt={shirts[item]} />
+      </div>))}
+      <div className={`${styles.shirtCard} ${styles.shirtCentre}`} role="img" aria-label={shirts[2].title + (shirts[2].src ? ' mockup' : ' layout placeholder')} data-shirt-centre>
+        <ShirtArt shirt={shirts[2]} />
+      </div>
     </div>
-    <div className={styles.shirtControls}><button type="button" aria-label="Previous T-shirt" disabled={index === 0} onClick={() => setIndex(i => clamp(i - 1, 0, shirts.length - 1))}>←</button><p aria-live="polite">{shirts[index].title} / 05</p><button type="button" aria-label="Next T-shirt" disabled={index === shirts.length - 1} onClick={() => setIndex(i => clamp(i + 1, 0, shirts.length - 1))}>→</button></div>
-  </div>;
+    <footer className={styles.shirtDescription}>
+      <strong>APPAREL / PRINT DESIGN</strong>
+      <p>{shirts.every(shirt => shirt.src) ? 'Selected apparel and visual identity designs.' : 'Apparel mockup studies for the exhibition layout. Approved brand designs will replace these placeholders.'}</p>
+      <button type="button" className={styles.motionControl} onClick={() => setPaused(value => !value)}>{paused ? 'Resume motion' : 'Pause motion'}</button>
+    </footer>
+  </section>;
 }
