@@ -5,11 +5,12 @@ import { SceneHost } from './scene-host';
 import { FilmPlayer } from './media';
 import { EditTimeline } from './edit-timeline';
 import styles from './editor.module.css';
+import '../world-fullscreen.css';
 
 export function EditorWorld() {
   return (
     <div className={`theme-editor ${styles.world}`}>
-      <section className={styles.hero}>
+      <section className={styles.hero} id="motion-studio">
         <div className={styles.heroText}>
           <WorldReturn world="editor" />
           <p className="eyebrow"><span lang="ja">映像</span> / The Motion Studio</p>
@@ -68,7 +69,7 @@ export function EditorWorld() {
           <p>Approved edits and source comparisons will appear here with credits and case notes.</p>
         </div>}
       </section>
-      <section className={styles.process}>
+      <section className={styles.process} id="editing-process">
         <div><p className="eyebrow">An editing workflow</p><h2>From footage<br />to finish.</h2>
           <p>{editing.software.join(' · ')}</p></div>
         <ol>{editSteps.map(({ title, description }) => <li key={title}><strong>{title}</strong><p>{description}</p></li>)}</ol>

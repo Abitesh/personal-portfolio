@@ -1,0 +1,11 @@
+/* Route-local links retain the original transparent disclosure, not a drawer. */
+.header[data-tone='dark'] { color: #171717; text-shadow: 0 0 4px #f7f3eaab; }
+.header[data-tone='dark'] :global(.menu-toggle) span { filter: drop-shadow(0 0 1px #f7f3eaab); }
+.contextual :global(.nav-links) { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 780px) {
+  .contextual { align-items: flex-start !important; }
+  .contextual :global(.nav-links) { max-width: calc(100vw - 68px); gap: 0 .45rem; }
+}
+
+/* Align the homepage toggle's visible 23px lines with the cinematic text. */
+.header[data-home='true'] nav { padding-right: max(4px, env(safe-area-inset-right, 0px)); }

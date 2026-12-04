@@ -5,6 +5,7 @@ import { WorldReturn } from '@/components/world-return';
 import { DeveloperWorkbench } from './developer-workbench';
 import { WorldEnd } from './world-end';
 import styles from './developer.module.css';
+import '../world-fullscreen.css';
 
 export function DeveloperWorld() {
   const featured = caseStudies[0];
@@ -72,7 +73,7 @@ export function DeveloperWorld() {
         </div>
       </section>
 
-      <section className={styles.method} aria-labelledby="method-title">
+      <section className={styles.method} id="technical-interests" aria-labelledby="method-title">
         <div>
           <p className={styles.kicker}>Technical interests</p>
           <h2 id="method-title">Follow the request.</h2>

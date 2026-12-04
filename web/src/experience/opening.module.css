@@ -122,3 +122,10 @@
 
 /* The chapter indicator is no longer part of the public HUD. */
 .hud { justify-content: flex-end; }
+
+/* Only the cinematic shortcuts change position; retain the portrait and scrub layout. */
+.stage { --cinematic-control-inset: max(4px, env(safe-area-inset-right, 0px)); }
+.hud { position: static; min-height: 44px; }
+.hud a { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 56px); right: var(--cinematic-control-inset); padding-inline: 10.5px; }
+.bottom { right: var(--cinematic-control-inset); }
+.bottom > a { padding-inline: 10.5px; }

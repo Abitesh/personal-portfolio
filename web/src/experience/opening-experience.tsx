@@ -145,7 +145,7 @@ export function OpeningExperience() {
         {active && <CinematicCanvas progress={progress} selected={selected} links={projectedLinks}
           onReady={onReady} onFailure={onFailure} />}
         <div className={styles.hud}>
-          <a href="#worlds">Skip intro <span aria-hidden="true">↓</span></a>
+          <a href="#worlds">Skip intro</a>
         </div>
         {state === 'loading' && <p role="status" className={styles.loading}>Loading the private city preview…</p>}
         {portraitVisible ? (
@@ -224,7 +224,7 @@ export function OpeningExperience() {
               </div>
             </details>}
           </div>
-          <Link href="/resume">Recruiter mode <span aria-hidden="true">↗</span></Link>
+          <Link href="/resume">Recruiter mode</Link>
         </div>
       </div>
     </section>

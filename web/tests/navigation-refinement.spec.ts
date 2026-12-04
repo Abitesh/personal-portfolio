@@ -53,9 +53,22 @@ test('opening shortcuts retain their destinations without boxes', async ({ page 
   for (const [label, href] of [['Skip intro', '#worlds'], ['Recruiter mode', '/resume']]) {
     const link = opening.getByRole('link', { name: label, exact: true });
     await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveText(label);
     await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(link).toHaveCSS('border-top-width', '0px');
   }
+  const skip = opening.getByRole('link', { name: 'Skip intro', exact: true });
+  const recruiter = opening.getByRole('link', { name: 'Recruiter mode', exact: true });
+  const toggle = page.locator('.site-header .menu-toggle');
+  const bounds = (await toggle.boundingBox())!;
+  const skipBounds = (await skip.boundingBox())!;
+  const recruiterBounds = (await recruiter.boundingBox())!;
+  expect(Math.abs(skipBounds.x + skipBounds.width - bounds.x - bounds.width)).toBeLessThan(1);
+  expect(Math.abs(recruiterBounds.x + recruiterBounds.width - bounds.x - bounds.width)).toBeLessThan(1);
+  expect(skipBounds.y).toBeGreaterThanOrEqual(bounds.y + bounds.height - 1);
+  expect(skipBounds.y - bounds.y - bounds.height).toBeLessThan(12);
+  expect(recruiterBounds.y).toBeGreaterThan(skipBounds.y);
+  expect(page.viewportSize()!.width - bounds.x - bounds.width).toBeLessThan(20);
 });
 
 test('world index and footer share the expansion overlay', async ({ page }) => {
@@ -91,4 +104,94 @@ test('every world has a transparent fixed navigation overlay', async ({ page }) 
     expect(button.x + button.width).toBeGreaterThan(page.viewportSize()!.width - 20);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   }
+});
+
+test('Designer chapter menu bypasses book, visits every section and resets Posters', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/designer');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const toggle = nav.getByRole('button');
+  const menu = nav.locator('#site-menu');
+  await expect(page.locator('[data-book-phase]')).toHaveCount(1);
+  const entries = [['The Designer', 'the-designer'], ['Posters', 'posters'], ['UI/UX', 'interfaces'], ['Branding', 'identity'], ['Leadership', 'leadership'], ['Process', 'process']];
+  for (const [label, id] of entries) {
+    await toggle.click();
+    await expect(menu.getByRole('link')).toHaveText(['Home', ...entries.map(([name]) => name)]);
+    await expect(menu.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', `/designer#${id}`);
+    await menu.getByRole('link', { name: label, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect(page.locator('[data-book-phase]')).toHaveCount(0);
+    await expect(menu).toBeHidden();
+    await expect.poll(() => page.locator(`#${id}`).evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(3);
+    await expect(page.locator('[data-world-transition]')).toHaveAttribute('data-active', 'false');
+  }
+  await toggle.click();
+  await menu.getByRole('link', { name: 'Posters', exact: true }).click();
+  const stage = page.locator('[data-poster-index]');
+  await expect(stage).toHaveAttribute('data-poster-index', '0');
+  await stage.getByRole('button', { name: 'Next poster' }).click();
+  await expect(stage).toHaveAttribute('data-poster-index', '1');
+  await toggle.click();
+  await menu.getByRole('link', { name: 'Posters', exact: true }).click();
+  await expect(stage).toHaveAttribute('data-poster-index', '0');
+  await expect.poll(() => page.locator('#posters').evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(3);
+  await page.goBack();
+  await expect(page.locator('[data-book-phase]')).toHaveCount(0);
+  await page.goForward();
+  await expect(page).toHaveURL(/#posters$/);
+  await expect(page.locator('[data-book-phase]')).toHaveCount(0);
+});
+
+test('all other world menus use real anchors and fit the viewport', async ({ page }) => {
+  const configurations = [
+    ['/editor', ['Home', 'Studio', 'Showreel', 'Timeline', 'Edits', 'Workflow']],
+    ['/volleyball', ['Home', 'Volleyball', 'Positions', 'Outside Hitter', 'Journey', 'Highlights']],
+    ['/developer', ['Home', 'Workbench', 'Sneak-Peek', 'Projects', 'Technical interests']],
+  ] as const;
+  for (const [route, labels] of configurations) {
+    await page.goto(route);
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    const menu = nav.locator('#site-menu');
+    const toggle = nav.getByRole('button');
+    await toggle.click();
+    await expect(menu.getByRole('link')).toHaveText([...labels]);
+    const links = await menu.getByRole('link').evaluateAll(els => els.map(el => (el as HTMLAnchorElement).hash).filter(Boolean));
+    for (const hash of links) await expect(page.locator(hash)).toHaveCount(1);
+    const bounds = (await menu.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    for (const [index, hash] of links.entries()) {
+      await toggle.click();
+      await menu.getByRole('link', { name: labels[index + 1], exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${hash}$`));
+      await expect(page.locator(hash)).toBeInViewport();
+      await expect(menu).toBeHidden();
+    }
+  }
+});
+
+test('expected WebGL refusal stays on the fallback without renderer exceptions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const noise: string[] = [];
+  page.on('console', message => {
+    if (message.text().includes('Error creating WebGL context')) noise.push(message.text());
+  });
+  await page.addInitScript(() => {
+    const state = window as unknown as { __refusedWebGL: number };
+    state.__refusedWebGL = 0;
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
+      if (String(args[0]).startsWith('webgl')) { state.__refusedWebGL++; return null; }
+      return Reflect.apply(getContext, this, args);
+    } as typeof getContext;
+  });
+  for (const route of ['developer', 'editor', 'volleyball']) {
+    await page.goto('/' + route);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __refusedWebGL: number }).__refusedWebGL)).toBeGreaterThan(0);
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await expect(page.locator(route === 'developer' ? '[data-scene=fallback]' : '[data-day5-scene=fallback]')).toBeVisible();
+  }
+  expect(noise).toEqual([]);
 });

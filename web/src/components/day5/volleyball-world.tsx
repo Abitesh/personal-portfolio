@@ -5,11 +5,12 @@ import { SceneHost } from './scene-host';
 import { CourtRoles } from './court-roles';
 import { MediaGallery } from './media';
 import styles from './volleyball.module.css';
+import '../world-fullscreen.css';
 
 export function VolleyballWorld() {
   return (
     <div className={`theme-volleyball ${styles.world}`}>
-      <section className={styles.hero}>
+      <section className={styles.hero} id="volleyball-intro">
         <div className={styles.intro}>
           <WorldReturn world="volleyball" />
           <p className="eyebrow"><span lang="ja">挑戦</span> / Volleyball</p>
@@ -34,7 +35,7 @@ export function VolleyballWorld() {
           <p>The role connects the first pass with the next attack. Outside hitters receive serve, transition into left-side approaches and take blocking assignments at the pin.</p>
         </div>
       </section>
-      <section className={styles.journey}>
+      <section className={styles.journey} id="volleyball-journey">
         <h2>On the court.</h2>
         <ol>{volleyball.journey.map(item => <li key={item.title}><strong>{item.title}</strong><p>{item.description}</p></li>)}</ol>
       </section>

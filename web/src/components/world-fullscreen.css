@@ -1,0 +1,39 @@
+html:has(main :is(#motion-studio, #volleyball-intro, #workbench, [data-designer-publication])) { scroll-padding-top: 0; }
+/* A viewport is a minimum composition, never a maximum content height.
+   Scope to the existing chapter anchors; shared footer/cinematic stay untouched. */
+main section:is(#the-designer, #interfaces, #leadership, #process,
+  #motion-studio, #showreel, #editing-timeline, #selected-edits, #editing-process,
+  #volleyball-intro, #positions, #outside-hitter, #volleyball-journey, #highlights,
+  #workbench, #sneak-peek, #projects, #technical-interests) {
+  min-height: 100svh;
+  padding-block: max(3.4rem, env(safe-area-inset-top, 0px)) max(clamp(1.5rem, 4svh, 3.5rem), env(safe-area-inset-bottom, 0px));
+  align-content: center;
+  scroll-margin-top: 0;
+  overflow-wrap: break-word;
+}
+main section:is(#selected-edits, #volleyball-journey, #highlights, #projects, #process) {
+  display: grid;
+  align-content: center;
+}
+/* The original two-column cover and folio are retained. */
+[data-designer-publication] #the-designer { grid-template-rows: minmax(min-content, 1fr) auto; align-items: center; }
+[data-designer-publication] #the-designer h1 { font-size: clamp(3.4rem, min(8.4vw, 15svh), 10.5rem); }
+[data-designer-publication] #the-designer > div:nth-child(2) { min-height: min(43vw, 68svh, 650px); }
+[data-designer-publication] #interfaces { align-items: center; }
+[data-designer-publication] #process > h2 { font-size: clamp(2.5rem, min(6.3vw, 11svh), 6.9rem); }
+/* On short wide windows, keep artwork large enough to read but leave room for the text and controls. */
+@media (min-width: 806px) and (max-height: 740px) {
+  main section:is(#the-designer, #interfaces, #leadership, #process,
+    #motion-studio, #showreel, #editing-timeline, #selected-edits, #editing-process,
+    #volleyball-intro, #positions, #outside-hitter, #volleyball-journey, #highlights,
+    #workbench, #sneak-peek, #projects, #technical-interests) { padding-block: 2.7rem 1.5rem; row-gap: clamp(.6rem, 2svh, 1.5rem); }
+  main section:is(#motion-studio, #volleyball-intro, #workbench) h1 { font-size: clamp(3rem, min(7vw, 14svh), 7rem); }
+  main section:is(#showreel, #editing-timeline, #selected-edits, #editing-process, #positions, #outside-hitter, #volleyball-journey, #highlights, #sneak-peek, #projects, #technical-interests) > h2 { font-size: clamp(2.5rem, min(6vw, 11svh), 6rem); }
+  [data-designer-publication] #process > div { max-width: min(100%, 112svh); margin-inline: auto; }
+}
+@media (max-width: 805px) {
+  [data-designer-publication] #the-designer { grid-template-rows: auto auto auto; }
+  [data-designer-publication] #the-designer h1 { font-size: clamp(3.5rem, min(12vw, 15svh), 7.5rem); }
+  [data-designer-publication] #the-designer > div:nth-child(2) { min-height: 0; }
+  [data-designer-publication] #interfaces { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+}
