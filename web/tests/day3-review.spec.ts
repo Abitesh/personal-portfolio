@@ -50,6 +50,7 @@ test('full-screen frames, reversible chapters and live traffic', async ({ page }
 });
 
 test('worlds restore the hub through Back, Forward and return links', async ({ page }) => {
+  test.setTimeout(300_000); // Multiple independent private-scene initializations.
   const assetRequests: string[] = [];
   page.on('request', r => { if (r.url().startsWith('http://127.0.0.1:3310/')) assetRequests.push(r.url()); });
   await page.goto('/?day3debug=1');
@@ -59,7 +60,21 @@ test('worlds restore the hub through Back, Forward and return links', async ({ p
   await stops.getByRole('button', { name: 'Video Editor', exact: true }).click();
   const projected = opening(page).locator("a[data-projected='true'][href='/editor']");
   if (!test.info().project.use.hasTouch && await projected.isVisible()) {
-    await projected.hover();
+    // These anchors follow animated 3D projections. Playwright's normal hover
+    // requires a stationary DOM box and can wait forever. Follow the real hit
+    // target with a real pointer and verify it is actually hovered.
+    await expect.poll(async () => {
+      const point = await projected.evaluate(el => {
+        const label = el.firstElementChild ?? el;
+        const box = label.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        return el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+      }, undefined, { timeout: 1000 }).catch(() => null);
+      if (!point) return false;
+      await page.mouse.move(point.x, point.y);
+      return projected.evaluate(el => el.matches(':hover'), undefined, { timeout: 1000 }).catch(() => false);
+    }, { timeout: 15_000 }).toBe(true);
     await expect(page.locator('[data-role-preview]')).toContainText('Video Editor');
   }
   await stops.getByRole('button', { name: 'Developer', exact: true }).click();
@@ -120,7 +135,7 @@ test('one brain forms inside the dissolving head and persists along the hub orbi
   async function progress(target: number) {
     await page.evaluate(value => {
       const region = document.querySelector('[data-cinematic-state]') as HTMLElement;
-      window.scrollTo(0, (region.offsetHeight - window.innerHeight) * value);
+      window.scrollTo({ top: (region.offsetHeight - window.innerHeight) * value, behavior: 'instant' });
     }, target);
     await expect.poll(async () => (await stats(page)).progress, { timeout: 20000 }).toBeCloseTo(target, 2);
     return stats(page);

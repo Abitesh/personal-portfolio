@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { cancelHomepageNavigation, isOrdinaryLinkClick, navigateHomepage } from '@/experience/homepage-navigation';
 import { chapterLinks } from './world-navigation';
 import styles from './navigation-context.module.css';
 import { useEffect, useRef, useState } from 'react';
@@ -15,8 +16,9 @@ const generalLinks = [
 
 export function Navigation() {
   const pathname = usePathname();
+  const router = useRouter();
   const chapters = chapterLinks[pathname];
-  const links = chapters ? [{ href: '/', label: 'Home' }, ...chapters.map(({ id, label }) => ({ href: `${pathname}#${id}`, label }))] : generalLinks;
+  const links = chapters ? [...generalLinks.slice(0, 2), ...chapters.map(({ id, label }) => ({ href: `${pathname}#${id}`, label }))] : generalLinks;
   const nav = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
   const chapterFrame = useRef(0);
@@ -25,7 +27,6 @@ export function Navigation() {
 
   useEffect(() => {
     // Inspect the visible section rather than assuming every world has one palette.
-    if (!chapterLinks[pathname]) { header.current?.removeAttribute('data-tone'); return; }
     let frame = 0;
     function sample() {
       frame = 0;
@@ -58,12 +59,18 @@ export function Navigation() {
     }
     function schedule() { if (!frame) frame = requestAnimationFrame(sample); }
     const observer = new MutationObserver(schedule);
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-nav-tone', 'data-book-phase'] });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-nav-tone', 'data-book-phase', 'data-cinematic-state'] });
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     schedule();
     return () => { observer.disconnect(); cancelAnimationFrame(frame); cancelAnimationFrame(chapterFrame.current); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); };
   }, [pathname]);
+
+  useEffect(() => {
+    const events = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'popstate'] as const;
+    for (const event of events) window.addEventListener(event, cancelHomepageNavigation, { passive: true });
+    return () => { for (const event of events) window.removeEventListener(event, cancelHomepageNavigation); };
+  }, []);
 
   function navigateChapter(href: string) {
     const url = new URL(href, window.location.href);
@@ -142,8 +149,15 @@ export function Navigation() {
         <div id="site-menu" className="site-menu nav-links" hidden={!open}>
           {links.map(({ href, label }) => (
             <Link key={href} href={href} onClick={event => {
-              if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                if (chapters && href.startsWith(`${pathname}#`)) { event.preventDefault(); navigateChapter(href); }
+              if (isOrdinaryLinkClick(event)) {
+                cancelAnimationFrame(chapterFrame.current);
+                if (href === '/' || href === '/#worlds') {
+                  event.preventDefault();
+                  navigateHomepage(href === '/' ? 'home' : 'worlds', url => router.push(url, { scroll: false }));
+                  toggle.current?.focus({ preventScroll: true });
+                } else if (chapters && href.startsWith(`${pathname}#`)) {
+                  event.preventDefault(); navigateChapter(href);
+                } else cancelHomepageNavigation();
                 setOpen(false);
               }
             }}>{label}</Link>

@@ -66,7 +66,10 @@ export function BookOpening({ children }: { children: ReactNode }) {
   const activation = useRef<number | null>(null);
   useEffect(() => {
     entranceStart.current = performance.now();
-    return () => { if (activation.current !== null) window.clearTimeout(activation.current); };
+    return () => {
+      if (activation.current !== null) window.clearTimeout(activation.current);
+      activation.current = null;
+    };
   }, []);
   function openBook() {
     if (activation.current !== null) return;
@@ -107,7 +110,7 @@ export function BookOpening({ children }: { children: ReactNode }) {
       <div className={styles.bookTexture} aria-hidden="true" />
       <div className={styles.bookHeading} aria-hidden="true">{['THE', 'DESIGNER'].map((word, i) => <span className={styles.bookWord} key={word}><span style={{ '--word-delay': `${.12 + i * .16}s` } as CSSProperties}>{word}</span></span>)}</div>
       <div className={styles.bookFrame} aria-hidden="true"><i /><i /><i /><i /><span>01 / THE VISUAL CHAPTERS</span><span>創造 / DESIGN</span></div>
-      <button className={styles.bookButton} type="button" aria-label="Open the Designer book" disabled={phase === 'opening'} onClick={openBook}>
+      <button className={styles.bookButton} type="button" aria-label="Open the Designer book" disabled={!hydrated || phase === 'opening'} onClick={openBook}>
         <span className={styles.bookObject} aria-hidden="true">
           <span className={styles.bookShadow} />
           <span className={styles.spread}>

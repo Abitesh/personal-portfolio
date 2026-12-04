@@ -1,14 +1,14 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { profile, worlds } from '@/content/portfolio';
 import { chapters, hubOrbitStart, hubStart, mindFrame, portrait, spiral, unit } from './cinematic';
 import { readEntry, readSessionEntry, type HubEntry } from './hub-navigation';
+import { homepageNavigationEvent, isOrdinaryLinkClick, landHomepageDestination, matchesHomepageDestination, navigateHomepage, takeHomepageNavigation, type HomepageDestination } from './homepage-navigation';
 import styles from './opening.module.css';
+import './homepage-navigation.css';
 
 const CinematicCanvas = dynamic(() => import('./cinematic-canvas'), { ssr: false });
 const reviewEnabled = process.env.NEXT_PUBLIC_DAY3_REVIEW === '1';
@@ -16,11 +16,12 @@ type PreviewState = 'idle' | 'loading' | 'ready' | 'fallback';
 
 export function OpeningExperience() {
   const section = useRef<HTMLElement>(null);
-  const trigger = useRef<ScrollTrigger | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
   const selected = useRef(-1);
   const projectedLinks = useRef<(HTMLAnchorElement | null)[]>([]);
   const restore = useRef<HubEntry | null>(null);
+  const destination = useRef<HomepageDestination | null>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
   const stopButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const restoreFocus = useRef<number | null>(null);
@@ -38,6 +39,7 @@ export function OpeningExperience() {
   }, []);
 
   useEffect(() => {
+    destination.current ??= takeHomepageNavigation() ?? (window.location.hash === '#worlds' ? 'worlds' : null);
     if (!reviewEnabled || window.location.hostname !== '127.0.0.1') return;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     function configure() {
@@ -46,7 +48,9 @@ export function OpeningExperience() {
       setFailure('');
     }
     try {
-      if (window.location.hash === '#spiral') {
+      if (destination.current) {
+        restore.current = null;
+      } else if (window.location.hash === '#spiral') {
         restore.current = readSessionEntry();
       } else if (!window.location.hash) {
         restore.current = readEntry(history.state?.day3Hub);
@@ -57,36 +61,130 @@ export function OpeningExperience() {
     return () => preference.removeEventListener('change', configure);
   }, []);
 
-  const scrubTo = useCallback((value: number) => {
-    if (!trigger.current) return;
-    const { start, end } = trigger.current;
-    progress.current = unit(value);
-    window.scrollTo({ top: start + (end - start) * unit(value), behavior: 'instant' });
-    ScrollTrigger.update();
+  // The opening already uses CSS sticky positioning. Derive its progress from
+  // that same geometry, including the initial frame and explicit scroll jumps.
+  // This avoids a second asynchronous scroll owner and stale trigger measurements.
+  const geometry = useCallback(() => {
+    const opening = section.current;
+    const viewport = stage.current;
+    if (!opening || !viewport) return null;
+    const bounds = opening.getBoundingClientRect();
+    return { top: window.scrollY + bounds.top, travel: Math.max(0, bounds.height - viewport.getBoundingClientRect().height) };
   }, []);
 
+  const syncProgress = useCallback(() => {
+    const bounds = geometry();
+    if (!bounds || !section.current) return;
+    const value = bounds.travel > 0 ? unit((window.scrollY - bounds.top) / bounds.travel) : 0;
+    progress.current = value;
+    section.current.dataset.cinematicProgress = String(value);
+    section.current.style.setProperty('--portrait-ink', String(mindFrame(value).title));
+    const index = chapters.findLastIndex(item => value + .00025 >= item.start);
+    setChapter(Math.max(0, index));
+    if (value < hubStart) { setHighlight(null); selected.current = -1; }
+  }, [geometry]);
+
+  const scrubTo = useCallback((value: number) => {
+    const bounds = geometry();
+    if (!bounds) return;
+    window.scrollTo({ top: bounds.top + bounds.travel * unit(value), behavior: 'instant' });
+    syncProgress();
+  }, [geometry, syncProgress]);
+
   useEffect(() => {
-    if (!active || !section.current) return;
-    gsap.registerPlugin(ScrollTrigger);
-    const update = ({ progress: value }: ScrollTrigger) => {
-      progress.current = value;
-      section.current?.setAttribute('data-cinematic-progress', String(value));
-      section.current?.style.setProperty('--portrait-ink', String(mindFrame(value).title));
-      const index = chapters.findLastIndex(item => value + .00025 >= item.start);
-      setChapter(Math.max(0, index));
-      if (value < hubStart) { setHighlight(null); selected.current = -1; }
+    const opening = section.current;
+    const viewport = stage.current;
+    if (!active || !opening || !viewport) return;
+    // Publish zero as well as every subsequent scroll position. Observe both
+    // sizes because mobile viewport changes alter the sticky travel distance.
+    syncProgress();
+    const observer = new ResizeObserver(syncProgress);
+    observer.observe(opening);
+    observer.observe(viewport);
+    window.addEventListener('scroll', syncProgress, { passive: true });
+    window.addEventListener('resize', syncProgress);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', syncProgress);
+      window.removeEventListener('resize', syncProgress);
     };
-    const instance = ScrollTrigger.create({
-      trigger: section.current,
-      start: 'top top',
-      end: 'bottom bottom',
-      invalidateOnRefresh: true,
-      onUpdate: update,
-      onRefresh: update,
-    });
-    trigger.current = instance;
-    return () => { instance.kill(); trigger.current = null; };
-  }, [active]);
+  }, [active, syncProgress]);
+
+  useEffect(() => {
+    const opening = section.current;
+    if (!opening) return;
+    let frame = 0;
+    const layoutSettled = state === 'ready' || state === 'fallback' ||
+      !reviewEnabled || window.location.hostname !== '127.0.0.1';
+    function land() {
+      frame = 0;
+      const requested = destination.current;
+      if (!requested) return;
+      if (!matchesHomepageDestination(requested, window.location)) { destination.current = null; return; }
+      if (!landHomepageDestination(requested)) return;
+      if (requested === 'home') {
+        progress.current = 0;
+        selected.current = -1;
+        restoreFocus.current = null;
+        window.clearTimeout(hoverTimer.current);
+        setChapter(0);
+        setHighlight(null);
+      }
+      syncProgress();
+      // Loading can expand or collapse the opening. Re-land only until its
+      // actual state is resolved, never after the visitor takes control.
+      if (layoutSettled) destination.current = null;
+    }
+    function schedule() {
+      if (destination.current && !frame) frame = requestAnimationFrame(land);
+    }
+    function cancel() {
+      destination.current = null;
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    function explicit() {
+      const requested = takeHomepageNavigation();
+      if (!requested) return;
+      cancel();
+      restore.current = null;
+      restoreFocus.current = null;
+      destination.current = requested;
+      schedule();
+    }
+    function historyChanged() {
+      cancel();
+      // History owns its own restoration; never treat a Back/Forward as Home.
+      // A Worlds history entry still needs exact anchor alignment, even when
+      // the native history/hash scroll happens after popstate.
+      restore.current = !layoutSettled && !window.location.hash ? readEntry(history.state?.day3Hub) : null;
+      if (window.location.hash === '#worlds') {
+        destination.current = 'worlds';
+        schedule();
+      }
+    }
+    function hashChanged() {
+      if (destination.current && !matchesHomepageDestination(destination.current, window.location)) cancel();
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(opening);
+    const inputs = ['pointerdown', 'wheel', 'touchstart', 'keydown'] as const;
+    for (const event of inputs) window.addEventListener(event, cancel, { passive: true });
+    window.addEventListener(homepageNavigationEvent, explicit);
+    window.addEventListener('popstate', historyChanged);
+    window.addEventListener('hashchange', hashChanged);
+    opening.dataset.homepageNavigationReady = 'true';
+    schedule();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      for (const event of inputs) window.removeEventListener(event, cancel);
+      window.removeEventListener(homepageNavigationEvent, explicit);
+      window.removeEventListener('popstate', historyChanged);
+      window.removeEventListener('hashchange', hashChanged);
+      delete opening.dataset.homepageNavigationReady;
+    };
+  }, [state, syncProgress]);
 
   useEffect(() => {
     if (!active && window.location.hash === '#spiral') {
@@ -94,7 +192,8 @@ export function OpeningExperience() {
     }
     if (state !== 'ready') return;
     const frame = requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
+      if (destination.current || (window.location.hash && window.location.hash !== '#spiral')) return;
+      syncProgress();
       const entry = restore.current;
       const explicit = window.location.hash === '#spiral';
       if (!entry && !explicit) return;
@@ -111,7 +210,7 @@ export function OpeningExperience() {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [active, scrubTo, state]);
+  }, [active, scrubTo, state, syncProgress]);
 
   useEffect(() => {
     return () => window.clearTimeout(hoverTimer.current);
@@ -128,6 +227,13 @@ export function OpeningExperience() {
     hoverTimer.current = window.setTimeout(() => select(null), 320);
   }
 
+  function openWorlds(event: MouseEvent<HTMLAnchorElement>) {
+    if (!isOrdinaryLinkClick(event)) return;
+    event.preventDefault();
+    // This control lives on the homepage; native href remains the no-JS fallback.
+    navigateHomepage('worlds', href => window.location.assign(href));
+  }
+
   const phase = chapters[chapter];
   const hub = state === 'ready' && phase.start >= hubStart;
   useEffect(() => {
@@ -140,12 +246,12 @@ export function OpeningExperience() {
   const role = highlight === null ? null : worlds[highlight];
   return (
     <section ref={section} className={`${styles.opening} ${active ? styles.enhanced : ''}`}
-      aria-label="Opening cinematic" data-cinematic-state={state} data-cinematic-chapter={phase.name}>
-      <div className={styles.stage}>
+      aria-label="Opening cinematic" data-nav-tone="dark" data-cinematic-state={state} data-cinematic-chapter={phase.name}>
+      <div ref={stage} className={styles.stage}>
         {active && <CinematicCanvas progress={progress} selected={selected} links={projectedLinks}
           onReady={onReady} onFailure={onFailure} />}
         <div className={styles.hud}>
-          <a href="#worlds">Skip intro</a>
+          <a href="#worlds" onClick={openWorlds}>Skip intro</a>
         </div>
         {state === 'loading' && <p role="status" className={styles.loading}>Loading the private city preview…</p>}
         {portraitVisible ? (
@@ -154,7 +260,7 @@ export function OpeningExperience() {
             <h1 className="display">ABITESH</h1>
             <p className="editorial">{profile.title}</p>
             <p className={styles.bio}><strong>{profile.name}</strong> · B.Tech Computer Science and Engineering at NIT Rourkela · Class of 2028</p>
-            {!active && <a className="button" href="#worlds">Explore worlds ↗</a>}
+            {!active && <a className="button" href="#worlds" onClick={openWorlds}>Explore worlds ↗</a>}
           </div>
         ) : <h1 className={styles.srOnly}>{profile.displayName} — {profile.title}</h1>}
         {hub && (

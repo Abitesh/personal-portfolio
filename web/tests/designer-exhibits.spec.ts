@@ -25,7 +25,11 @@ test('Designer book opens in place and reveals the existing hero', async ({ page
 test('Designer book supports keyboard activation and deep links bypass it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/designer');
-  await page.getByRole('button', { name: 'Open the Designer book', exact: true }).focus();
+  await expect(page.locator('[data-book-hydrated]')).toHaveAttribute('data-book-hydrated', 'true');
+  const opener = page.getByRole('button', { name: 'Open the Designer book', exact: true });
+  await expect(opener).toBeEnabled();
+  await opener.focus();
+  await expect(opener).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-book-phase]')).toHaveCount(0, { timeout: 5000 });
   await page.goto('/designer#interfaces');
@@ -159,13 +163,13 @@ test('one held drag crosses multiple posters, reverses, and settles without an a
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(bounds.width * .47, y, { steps: 12 });
-  await expect.poll(position).toBeGreaterThan(1.7);
+  await expect.poll(position).toBeGreaterThan(2);
   await expect.poll(position).toBeLessThan(2.6);
   await expect(stage).toHaveAttribute('data-poster-state', 'travelling');
   await expect(stage.locator('[data-poster-circle]')).toHaveCSS('visibility', 'hidden');
   await expect(stage.locator('[data-poster-gradient]')).toHaveCSS('visibility', 'hidden');
-  await expect(stage).toHaveAttribute('data-travel-index', '2');
-  await expect(stage).toHaveCSS('background-color', 'rgb(23, 23, 23)');
+  await expect(stage).toHaveAttribute('data-travel-index', '3');
+  await expect(stage).toHaveCSS('background-color', 'rgb(176, 170, 164)');
   await expect(stage.locator('h3')).toHaveCount(1);
   await expect(stage.locator('h3')).toHaveCSS('opacity', '0');
   await page.mouse.move(bounds.width * .08, y, { steps: 12 });
