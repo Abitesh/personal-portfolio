@@ -1,21 +1,23 @@
 import { expect, test } from '@playwright/test';
 
-test('editor links, pending reel, and accessible timeline are independent of WebGL', async ({ page }) => {
+test('editor links, placeholder footage, and accessible timeline are independent of WebGL', async ({ page }) => {
   await page.goto('/editor');
   await expect(page.getByRole('heading', { level: 1, name: 'Every frame tells a story.' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
-  await page.getByRole('link', { name: /Main monitor/ }).click();
-  await expect(page).toHaveURL(/#showreel$/);
-  await expect(page.getByText('Awaiting approved footage')).toBeVisible();
-  await expect(page.locator('video')).toHaveCount(0);
-  const slider = page.getByRole('slider', { name: 'Move playhead' });
-  await slider.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(slider).toHaveAttribute('aria-valuetext', 'Cut');
-  await page.getByRole('button', { name: 'Motion pass' }).click();
-  await expect(slider).toHaveAttribute('aria-valuetext', 'Animate');
+  await expect(page.getByRole('link', { name: /Main monitor/ })).toHaveCount(0);
+  await page.goto('/editor#showreel');
+  const stage = page.locator('[data-edit-index]');
+  await expect(stage).toHaveAttribute('data-edit-index', '0');
+  await expect(stage.getByRole('heading', { name: 'The First Cut' })).toBeVisible();
+  const clip = stage.getByRole('button', { name: 'Edit 3: Beyond the Frame' });
+  await clip.focus();
+  await page.keyboard.press('Enter');
+  await expect(stage).toHaveAttribute('data-edit-index', '2');
+  await expect(stage).toHaveAttribute('data-edit-settled', 'true');
+  await expect(stage.getByRole('heading', { name: 'Beyond the Frame' })).toBeVisible();
+  await expect(stage.locator('video')).toHaveCount(1);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'The reel.' })).toBeVisible();
+  await expect(stage.getByRole('heading', { name: 'The First Cut' })).toBeVisible();
 });
 
 test('court roles, libero replacement, and enlargement support keyboard and touch', async ({ page }, info) => {
@@ -54,7 +56,7 @@ test('court roles, libero replacement, and enlargement support keyboard and touc
   await expect(trigger).toBeFocused();
 });
 
-test('studio monitor opens the reel and court ball turns in the real scenes', async ({ page }) => {
+test('studio monitor opens the editing journey and court ball turns in the real scenes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -64,7 +66,7 @@ test('studio monitor opens the reel and court ball turns in the real scenes', as
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error('Studio did not render.');
   await page.mouse.click(bounds.x + .35 * bounds.width, bounds.y + .34 * bounds.height);
-  await expect(page).toHaveURL(/#showreel$/);
+  await expect(page).toHaveURL(/#editing-journey$/);
   await page.goto('/volleyball');
   await expect(canvas).toBeVisible({ timeout: 30_000 });
   const button = page.getByRole('button', { name: 'Turn ball' });
@@ -93,7 +95,9 @@ test('failed canvas leaves both new worlds and recruiter content reachable', asy
     } as typeof getContext;
   });
   await page.goto('/editor');
-  await expect(page.getByRole('link', { name: /Timeline monitor/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Timeline monitor/ })).toHaveCount(0);
+  await page.goto('/editor#editing-journey');
+  await expect(page.getByRole('group', { name: 'Editing journey timeline' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Portfolio footer worlds' }).getByRole('link', { name: 'Volleyball Player' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Beyond the net.' })).toBeVisible();

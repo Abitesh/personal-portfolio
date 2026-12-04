@@ -144,7 +144,7 @@ test('Designer chapter menu bypasses book, visits every section and resets Poste
 
 test('all other world menus use real anchors and fit the viewport', async ({ page }) => {
   const configurations = [
-    ['/editor', ['Home', 'Worlds', 'Studio', 'Showreel', 'Timeline', 'Edits', 'Workflow']],
+    ['/editor', ['Home', 'Worlds', 'Studio', 'Editing Journey', 'Workflow']],
     ['/volleyball', ['Home', 'Worlds', 'Volleyball', 'Positions', 'Outside Hitter', 'Journey', 'Highlights']],
     ['/developer', ['Home', 'Worlds', 'Workbench', 'Sneak-Peek', 'Projects', 'Technical interests']],
   ] as const;

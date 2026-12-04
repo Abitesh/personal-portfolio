@@ -6,8 +6,7 @@ export const chapterLinks: Readonly<Record<string, readonly { label: string; id:
     { label: 'Leadership', id: 'leadership' }, { label: 'Process', id: 'process' },
   ],
   '/editor': [
-    { label: 'Studio', id: 'motion-studio' }, { label: 'Showreel', id: 'showreel' },
-    { label: 'Timeline', id: 'editing-timeline' }, { label: 'Edits', id: 'selected-edits' },
+    { label: 'Studio', id: 'motion-studio' }, { label: 'Editing Journey', id: 'editing-journey' },
     { label: 'Workflow', id: 'editing-process' },
   ],
   '/volleyball': [
