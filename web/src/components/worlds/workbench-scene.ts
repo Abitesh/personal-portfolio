@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { disposeScene } from '@/experience/scene-resources';
+import { createReviewRenderer } from '@/experience/review-webgl';
 
 function screen(label: string, small = false) {
   const canvas = document.createElement('canvas');
@@ -96,7 +97,9 @@ function equipment() {
 }
 
 export function mountWorkbench(host: HTMLDivElement, select: (index: number) => void) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  const candidate = createReviewRenderer(true);
+  if (!candidate) { host.dataset.scene = 'fallback'; return () => {}; }
+  const renderer: THREE.WebGLRenderer = candidate;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;

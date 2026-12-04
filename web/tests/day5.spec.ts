@@ -69,9 +69,17 @@ test('studio monitor opens the reel and court ball turns in the real scenes', as
   await expect(canvas).toBeVisible({ timeout: 30_000 });
   const button = page.getByRole('button', { name: 'Turn ball' });
   await expect(button).toBeVisible();
+  const host = page.locator('[data-day5-scene=ready]');
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(host).toHaveAttribute('data-scene-entrance', '1.0000', { timeout: 15_000 });
+  await expect(host).toHaveAttribute('data-ball-angle', '0.0000');
   const before = await canvas.screenshot();
   await button.click();
-  await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+  // Assert a completed *rendered* turn as well as the original visual comparison.
+  await expect(host).toHaveAttribute('data-ball-target', '0.5500', { timeout: 15_000 });
+  await expect(host).toHaveAttribute('data-ball-angle', '0.5500', { timeout: 15_000 });
+  await canvas.scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await canvas.screenshot()).equals(before), { timeout: 15_000 }).toBe(false);
   expect(errors).toEqual([]);
 });
 
