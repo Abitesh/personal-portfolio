@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { journeyProgress, journeyIndex, clipProgress, layerTransform, inquiryURL, advanceJourney, characterProgress, mixHex, rulerProgress, manualClip, beginGesture, retargetGesture, boundedGesturePosition, gestureFraction, settlePosition, SCROLL_TRAVEL_FACTOR, SETTLE_MS, EXIT_MS, PHOTO_MS, HEADING_MS, VIDEO_MS, TITLE_MS, DESCRIPTION_MS } from '../src/components/day5/journey-motion.ts';
+import { journeyProgress, journeyIndex, clipProgress, layerTransform, inquiryURL, advanceJourney, characterProgress, mixHex, rulerProgress, manualClip, beginGesture, retargetGesture, boundedGesturePosition, gestureFraction, settlePosition, SCROLL_TRAVEL_FACTOR, SETTLE_MS, EXIT_MS, PHOTO_MS, HEADING_MS, VIDEO_MS, TITLE_MS, DESCRIPTION_MS, wheelIntent, nextDestination, entranceJourney, departJourney, resumeJourney, MAX_DRIVE_MS, WHEEL_GAP } from '../src/components/day5/journey-motion.ts';
 const near = (a, b, tolerance = 1e-8) => assert.ok(Math.abs(a - b) <= tolerance, `${a} != ${b}`);
 const start = (slot = 0) => advanceJourney(null, slot, 5, 0);
 function tick(state, target, now, fraction = null) { return advanceJourney(state, target, 5, now, fraction); }
@@ -97,4 +97,66 @@ test('email draft encodes visitor detail without submission', () => {
   const result = new URL(inquiryURL('review@example.com','visitor+test@example.com'));
   assert.equal(result.protocol,'mailto:'); assert.equal(result.searchParams.get('subject'),'Video editing project inquiry');
   assert.match(result.searchParams.get('body'),/visitor\+test@example\.com/);
+});
+
+
+test('wheel intent separates inertia, renewed effort, quiet gaps and accumulated reversal', () => {
+  let burst = null, accepted = [];
+  for (const [t,d] of [[0,70],[15,95],[30,80],[45,45],[60,22],[80,7],[150,3],[180,66],[196,80],[212,24],[235,5],[360,60],[375,-3],[390,-5],[405,-6]]) {
+    const next = wheelIntent(burst,d,t); burst = next.burst;
+    if (next.accepted) accepted.push([t,burst.direction]);
+  }
+  assert.deepEqual(accepted, [[0,1],[180,1],[360,1],[405,-1]]);
+  assert.ok(MAX_DRIVE_MS < SETTLE_MS); assert.ok(WHEEL_GAP < SETTLE_MS);
+  burst = null; let count = 0;
+  for(let t=0;t<1200;t+=20) { const next=wheelIntent(burst,90,t); burst=next.burst; count+=Number(next.accepted); }
+  assert.equal(count,1);
+});
+test('requested destinations accept new input independently of composition completion', () => {
+  let d = -1;
+  d=nextDestination(d,1,5,false); assert.equal(d,0);
+  assert.equal(nextDestination(d,1,5,false),0);
+  for (const expected of [1,2,3,4,5]) { d=nextDestination(d,1,5,true); assert.equal(d,expected); }
+  for (const expected of [4,3,2,1,0,-1]) { d=nextDestination(d,-1,5,true); assert.equal(d,expected); }
+  assert.equal(nextDestination(0,-1,5,false),-1);
+});
+test('initial entry starts hidden and completes the original independent timing', () => {
+  let state=entranceJourney(null,0,5,0);
+  assert.equal(state.phase,'enter'); assert.equal(state.pose.photoOpacity,0); assert.equal(state.pose.videoOpacity,0);
+  assert.equal(state.pose.headingProgress,0); assert.equal(state.pose.titleOpacity,0);
+  state=tick(state,0,PHOTO_MS); near(state.pose.photoY,0); near(state.pose.photoScale,1); near(state.pose.headingProgress,.8);
+  state=finish(state,0,PHOTO_MS); assert.equal(state.pose.stable,true);
+  const reduced=entranceJourney(null,0,5,0,true); assert.equal(reduced.pose.stable,true);
+});
+test('return departure becomes blank without triggering another entrance, and can reverse', () => {
+  const rest=start(0), mid=departJourney(rest,0,EXIT_MS/2).motion;
+  assert.ok(mid.pose.photoY>0 && mid.pose.videoX>0 && mid.pose.photoOpacity<1);
+  const resumed=resumeJourney(mid,0,5,EXIT_MS/2);
+  near(resumed.pose.photoY,mid.pose.photoY); near(resumed.pose.videoX,mid.pose.videoX);
+  finish(resumed,0,EXIT_MS/2);
+  const end=departJourney(rest,0,EXIT_MS);
+  assert.equal(end.done,true); near(end.motion.pose.photoScale,.7); near(end.motion.pose.videoScale,.8);
+  near(end.motion.pose.photoOpacity,0); near(end.motion.pose.videoOpacity,0); near(end.motion.pose.titleOpacity,0);
+  assert.equal(end.motion.phase,'exit'); assert.equal(end.motion.pose.stable,false);
+});
+
+test('large wheel bursts tolerate delayed delivery without skipping; discrete input remains responsive', () => {
+  let burst = null, accepted = 0;
+  for (const [t, delta] of [[0,220],[125,220],[260,220],[395,220],[530,220],[665,220]]) {
+    const next = wheelIntent(burst, delta, t); burst = next.burst; accepted += Number(next.accepted);
+  }
+  assert.equal(accepted, 1);
+  let next = wheelIntent(burst, 80, 900);
+  assert.equal(next.accepted, true);
+  next = wheelIntent(next.burst, 80, 1035);
+  assert.equal(next.accepted, true);
+  next = wheelIntent(next.burst, -80, 1045);
+  assert.equal(next.accepted, true);
+  burst = wheelIntent(null, 220, 0).burst;
+  next = wheelIntent(burst, 25, 150);
+  assert.equal(next.accepted, false);
+  next = wheelIntent(next.burst, 8, 225);
+  assert.equal(next.accepted, false);
+  next = wheelIntent(next.burst, 90, 260);
+  assert.equal(next.accepted, true);
 });

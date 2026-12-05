@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, Fragment, type CSSProperties, type PointerEvent } from 'react';
 import Image from 'next/image';
 import { editorEdits, type EditComposition } from '@/content/editor-journey';
-import { advanceJourney, beginGesture, boundedGesturePosition, characterProgress, clipProgress, gestureFraction, journeyIndex, journeyProgress, layerTransform, manualClip, mixHex, retargetGesture, rulerProgress, settlePosition, clamp01, INTENT_PX, SCROLL_IDLE, SETTLE_MS, type Direction, type JourneyMotion, type ScrollGesture } from './journey-motion';
+import { advanceJourney, characterProgress, clipProgress, journeyIndex, journeyProgress, layerTransform, manualClip, mixHex, rulerProgress, settlePosition, clamp01, wheelIntent, nextDestination, entranceJourney, departJourney, resumeJourney, INTENT_PX, SCROLL_IDLE, SETTLE_MS, MAX_DRIVE_MS, EXIT_MS, type Direction, type JourneyMotion, type WheelBurst } from './journey-motion';
 import { EditViewer } from './editor-viewer';
 import styles from './editing-journey.module.css';
 
@@ -198,176 +198,357 @@ export function EditingJourney() {
 
   useEffect(() => {
     const regionNode = region.current, stageNode = stage.current;
-    if (!regionNode || !stageNode) return;
-    const element: HTMLElement = regionNode, frame: HTMLDivElement = stageNode;
+    const cover = regionNode?.closest<HTMLElement>('[data-editor-cover]');
+    const studio = cover?.querySelector<HTMLElement>('#motion-studio');
+    const workflow = document.getElementById('editing-process');
+    if (!regionNode || !stageNode || !cover || !studio || !workflow) return;
+    const element = regionNode, frame = stageNode, wrapper = cover, workflowNode = workflow, studioNode = studio;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let raf = 0, target = 0, direction: Direction = 1;
-    let gesture: ScrollGesture | null = null;
-    let pending = 0, pendingAt = 0, reversal = 0, escape: Direction | null = null;
-    let owner = 'history', restoreUntil = 0, anchorLanding = false;
+    type Travel = { from: number; goal: number; desired: number; began: number; last: number; settle?: { from: number; since: number }; direction: Direction; panel: boolean };
+    let raf = 0, target = 0, destination = -1, direction: Direction = 1;
+    let burst: WheelBurst | null = null, travel: Travel | null = null;
+    let departure: { from: JourneyMotion; since: number } | null = null;
+    let owner = 'history', initialized = false, panelArrived = false, chromeSince = 0;
     let manualGeometry: { start: number; travel: number } | null = null;
-    let lastY = scrollY, lastTravel = 0, wasPinned = false, initialized = false;
-    let lastPaintProgress = -1, lastPaintOwner = '';
+    let lastY = scrollY, lastTravel = 0, lastStart = 0, wasPinned = false;
+    let lastPaintProgress = -1, lastPaintOwner = '', lastPanel = '';
+    let entryUntil = 0, historyPending = false;
+    // Legacy fragments are explicit chapter destinations, not saved fractional
+    // playhead positions. Keep their history entries in manual restoration mode
+    // even after a timeline seek; a reload must start at Edit 01.
+    let restorationBeforeLegacy: ScrollRestoration | null = null;
+    const syncLegacyRestoration = () => {
+      if (aliases.includes(location.hash.slice(1))) {
+        if (restorationBeforeLegacy === null) {
+          const saved = history.state?.portfolioEditorLegacyRestoration;
+          restorationBeforeLegacy = saved === 'auto' || saved === 'manual' ? saved : history.scrollRestoration;
+          // Merge with Next's existing history metadata; never replace its state.
+          history.replaceState({ ...history.state, portfolioEditorLegacyRestoration: restorationBeforeLegacy }, '');
+        }
+        history.scrollRestoration = 'manual';
+      } else if (restorationBeforeLegacy !== null) {
+        history.scrollRestoration = restorationBeforeLegacy;
+        restorationBeforeLegacy = null;
+      }
+    };
+    const studioWasInert = studioNode.inert;
+    let touch: { x: number; y: number; delta: number; accepted: boolean; controlled: boolean } | null = null;
     const geometry = () => {
       const rect = element.getBoundingClientRect(), bounds = frame.getBoundingClientRect();
-      const travel = Math.max(1, rect.height - frame.offsetHeight);
-      return { p: journeyProgress(rect.top, rect.height, frame.offsetHeight), travel,
-        start: scrollY + rect.top, pinned: rect.top <= 1 && rect.bottom >= frame.offsetHeight - 1,
-        visible: Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, 0) > bounds.height * .45 };
+      const length = Math.max(1, rect.height - frame.offsetHeight), start = scrollY + rect.top;
+      const studioStart = scrollY + wrapper.getBoundingClientRect().top;
+      return { p: journeyProgress(rect.top, rect.height, frame.offsetHeight), travel: length, start, studioStart,
+        entryStart: Math.max(studioStart, start - frame.offsetHeight), workflow: scrollY + workflowNode.getBoundingClientRect().top,
+        // Mobile device-pixel rounding can leave the measured anchor a fraction
+        // of a CSS pixel from zero even after an exact scrollTo.
+        pinned: rect.top <= 2 && rect.bottom >= frame.offsetHeight - 2,
+        visible: Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, 0) > bounds.height * .45,
+        panel: clamp01(1 - rect.top / Math.max(1, frame.offsetHeight)) };
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(sample); };
-    function cancelGesture() { gesture = null; pending = 0; reversal = 0; escape = null; }
+    function cancelInput() { travel = null; burst = null; departure = null; touch = null; }
+    function writeY(y: number) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      lastY = scrollY;
+      navigationProgress.current = geometry().p;
+    }
     function write(progress: number) {
       const g = geometry(), p = clamp01(progress);
+      writeY(g.start + p * g.travel);
+      // Preserve the requested fraction rather than the rounded device pixel.
       navigationProgress.current = p;
-      window.scrollTo({ top: g.start + p * g.travel, behavior: 'instant' });
-      // The browser may round scroll coordinates to device pixels. Retain the
-      // requested fractional position until a genuinely new scroll occurs.
-      lastY = scrollY;
       if (owner === 'timeline') manualGeometry = { start: g.start, travel: g.travel };
     }
-    function move(delta: number, desired: number, now: number, travel: number): boolean {
-      if (Math.abs(delta) < .01) return Boolean(gesture);
-      const dir: Direction = delta > 0 ? 1 : -1;
-      if (escape === dir) return false;
-      if (escape !== null) { escape = null; pending = 0; }
-      if (!gesture) {
-        if (target + dir < 0 || target + dir >= count) { escape = dir; owner = 'native'; return false; }
-        pending = now - pendingAt < SCROLL_IDLE && Math.sign(pending) === dir ? pending + delta : delta;
-        pendingAt = now;
-        if (Math.abs(pending) < INTENT_PX) return true;
-        gesture = beginGesture(target, navigationProgress.current, dir, count, now);
-        if (!gesture) return false;
-        // Preserve all intentional movement, not just the threshold-crossing event.
-        desired = navigationProgress.current + pending / travel;
-        pending = 0;
-      } else {
-        if (dir !== gesture.direction) {
-          reversal += Math.abs(delta);
-          if (reversal < INTENT_PX) { gesture.last = now; gesture.settle = undefined; return true; }
-          gesture = retargetGesture(gesture, navigationProgress.current, dir, count, now);
-          reversal = 0;
-        } else { reversal = 0; gesture = retargetGesture(gesture, navigationProgress.current, dir, count, now); }
+    function resetPanel() {
+      panelArrived = false; departure = null; motion.current = null; chromeSince = 0;
+      target = 0;
+    }
+    function adopt(g = geometry()) {
+      navigationProgress.current = g.p;
+      destination = scrollY < g.start - 1 ? -1 : scrollY >= g.workflow - 1 ? count : journeyIndex(g.p, count);
+      target = destination < 0 ? 0 : Math.min(count - 1, destination);
+      if (destination < 0 || destination === count) resetPanel();
+      else if (!panelArrived && g.pinned) { panelArrived = true; chromeSince = performance.now(); motion.current = entranceJourney(motion.current, target, count, chromeSince, media.matches); }
+    }
+    function canControl(delta: number, g = geometry()) {
+      if (viewerActive.current || !delta) return false;
+      if (travel) return true;
+      if (scrollY >= g.workflow - 1 || scrollY < g.studioStart - 1) return false;
+      if (scrollY < g.entryStart - 1 && scrollY + delta < g.entryStart) return false;
+      // Native scrolling through tall Studio content and outside the exhibition.
+      if (destination < 0 && scrollY <= g.studioStart + 1 && delta < 0) return false;
+      return true;
+    }
+    function accept(dir: Direction, delta: number, now: number) {
+      const g = geometry();
+      entryUntil = 0; manualGeometry = null; direction = dir;
+      // A fresh gesture retargets from the requested edit, not the unfinished
+      // photograph/video. An entry cannot skip Edit 01 before the panel arrives.
+      const priorDestination = destination;
+      const next = nextDestination(destination, dir, count, panelArrived);
+      destination = next; owner = 'native';
+      if (next >= 0 && next < count) target = next;
+      if (next === -1 && panelArrived && motion.current) departure = { from: motion.current, since: now };
+      else if (departure) {
+        if (motion.current && panelArrived) motion.current = resumeJourney(motion.current, target, count, now);
+        departure = null;
       }
-      direction = gesture.direction; target = gesture.target; owner = 'native';
-      write(boundedGesturePosition(gesture, desired));
-      schedule(); return true;
+      const goal = next < 0 ? g.studioStart : next === count ? g.workflow :
+        next === 0 && (priorDestination < 0 || !panelArrived) ? g.start : g.start + clipProgress(next, count) * g.travel;
+      travel = { from: scrollY, goal, desired: scrollY, began: now, last: now, direction: dir, panel: next === -1 || !panelArrived };
+      drive(delta, now);
+    }
+    function drive(delta: number, now: number) {
+      const active = travel;
+      if (!active || active.settle) return;
+      active.last = now;
+      const low = Math.min(active.from, active.goal), high = Math.max(active.from, active.goal);
+      // The scroll displacement is bounded by the selected destination. Keep
+      // a reverse panel stationary until the outgoing media has disappeared.
+      active.desired = Math.max(low, Math.min(high, active.desired + delta));
+      if (!departure) writeY(active.desired);
+      schedule();
     }
     function sample(now: number) {
       raf = 0;
+      wrapper.style.setProperty('--editor-studio-height', `${studioNode.offsetHeight}px`);
       let g = geometry();
+      if (!initialized) { initialized = true; adopt(g); historyPending = false; }
+      const guardingEntry = !viewerActive.current && entryUntil > now;
+      if (guardingEntry) {
+        // Both canonical and legacy chapter entry own the initial anchor while
+        // hydration, mobile viewport sizing and native hash restoration settle.
+        // Do not let an incidental scroll adopt Studio or another clip.
+        if (Number.isFinite(entryUntil) && lastTravel > 0 && (Math.abs(g.start - lastStart) > 1 || Math.abs(g.travel - lastTravel) > 1)) entryUntil = now + 850;
+        if (Math.abs(scrollY - g.start) > .5) { write(0); g = geometry(); }
+        destination = 0; target = 0; navigationProgress.current = 0;
+      }
       const p = navigationProgress.current;
-      if (!viewerActive.current && anchorLanding && now < restoreUntil) {
-        // Legacy deep links explicitly open the first edit. Browser reload
-        // restoration may run after hydration and try to restore an old clip.
-        if (!g.pinned || g.p > .0001) { write(0); g = geometry(); }
-        navigationProgress.current = 0; target = 0;
-      } else if (anchorLanding) anchorLanding = false;
-      if (!initialized) {
-        initialized = true; navigationProgress.current = g.p; target = journeyIndex(g.p, count);
-      } else if (!viewerActive.current) {
+      if (!viewerActive.current && !guardingEntry) {
+        const changedGeometry = Math.abs(g.start - lastStart) > 1 || Math.abs(g.travel - lastTravel) > 1;
         if (owner === 'timeline' && manualGeometry &&
           (Math.abs(g.start - manualGeometry.start) > 1 || Math.abs(g.travel - manualGeometry.travel) > 1)) {
-          // A layout change can move the stage offscreen before ResizeObserver
-          // fires. Reproject the requested fraction, not an incidental offset.
           write(p); g = geometry();
-        } else if (wasPinned && Math.abs(g.travel - lastTravel) > 1) {
-          // Reproject a held manual fraction on resize; do not replay its edit.
+        } else if (travel && changedGeometry && lastTravel > 0) {
+          // Resize invalidates pixel endpoints. Retain the logical request.
+          travel.goal = destination < 0 ? g.studioStart : destination === count ? g.workflow :
+            destination === 0 && !panelArrived ? g.start : g.start + clipProgress(destination, count) * g.travel;
+          travel.from = scrollY; travel.desired = scrollY; travel.settle = { from: scrollY, since: now };
+        } else if (!travel && wasPinned && changedGeometry && owner !== 'history' && destination >= 0 && destination < count) {
           write(p); g = geometry();
         } else if (Math.abs(scrollY - lastY) > .1) {
-          const delta = scrollY - lastY;
-          if (owner === 'timeline' && g.pinned) {
-            // Focus/scroll anchoring is not a new wheel, touch or key gesture.
-            write(p);
-          } else if (owner === 'timeline' || now < restoreUntil || !wasPinned) {
-            // An external jump out of the stage must not trap the visitor.
-            manualGeometry = null;
-            cancelGesture(); owner = 'history'; navigationProgress.current = g.p; target = journeyIndex(g.p, count);
-          } else {
-            const consumed = move(delta, g.p, now, g.travel);
-            if (!consumed) { navigationProgress.current = g.p; if (!g.pinned) cancelGesture(); }
-            else if (!gesture || Math.abs(scrollY - lastY) > .1) write(navigationProgress.current);
+          // Scroll observation is not an input gesture. It can adopt history,
+          // native/scrollbar movement, or protect a held manual fraction, but
+          // never starts a new destination or restarts a settle clock.
+          if (travel) {
+            if (scrollY < g.studioStart - 2 || scrollY > g.workflow + 2) { cancelInput(); owner = 'history'; adopt(g); }
+          } else if (owner === 'timeline' && g.pinned) { write(p); g = geometry(); }
+          else { manualGeometry = null; owner = 'history'; adopt(g); }
+        }
+        if (departure) {
+          const exit = departJourney(departure.from, departure.since, now, media.matches);
+          motion.current = exit.motion;
+          if (exit.done) {
+            resetPanel();
+            if (travel) {
+              // If input is still active, the blank panel can follow it. Otherwise
+              // the stored return destination resolves without another gesture.
+              travel.from = scrollY; travel.desired = scrollY; travel.began = now;
+            }
+          }
+        }
+        if (travel && !departure) {
+          const active = travel;
+          // Momentum cannot postpone settling. A still-active, non-decaying
+          // covering gesture may keep driving the panel directly; once it
+          // decays or goes idle, settle to the accepted destination.
+          const driveExpired = now - active.began >= MAX_DRIVE_MS && (!active.panel || Boolean(burst?.decaying));
+          if (media.matches || now - active.last >= SCROLL_IDLE || driveExpired || Math.abs(active.goal - scrollY) < 1) {
+            active.settle ??= { from: scrollY, since: now };
+          }
+          if (active.settle) {
+            owner = 'settling';
+            const elapsed = now - active.settle.since;
+            writeY(media.matches ? active.goal : settlePosition(active.settle.from, active.goal, elapsed));
+            if (media.matches || elapsed >= SETTLE_MS || Math.abs(active.goal - scrollY) < .5) {
+              writeY(active.goal); travel = null; owner = 'native';
+            }
           }
           g = geometry();
         }
-        if (gesture && now - gesture.last >= SCROLL_IDLE) {
-          if (!gesture.settle) gesture.settle = { from: navigationProgress.current, since: now };
-          owner = 'settling';
-          const elapsed = now - gesture.settle.since;
-          write(media.matches ? gesture.goal : settlePosition(gesture.settle.from, gesture.goal, elapsed));
-          if (media.matches || elapsed >= SETTLE_MS) { gesture = null; owner = 'native'; }
-          g = geometry();
-        }
       }
-      lastY = scrollY; lastTravel = g.travel; wasPinned = g.pinned;
+      if (!departure && !panelArrived && g.pinned && destination >= 0 && destination < count) {
+        panelArrived = true; chromeSince = now;
+        motion.current = entranceJourney(motion.current, target, count, now, media.matches);
+      }
+      if (!travel && !departure && scrollY < g.start - 1 && panelArrived) resetPanel();
+      lastY = scrollY; lastTravel = g.travel; lastStart = g.start; wasPinned = g.pinned;
       const progress = navigationProgress.current, old = previousStatus.current, prior = motion.current;
-      const fraction = gesture && target === gesture.target ? gestureFraction(gesture, progress) : null;
-      const next = advanceJourney(prior, target, count, now, fraction, media.matches || !g.visible);
-      motion.current = next;
-      if (next !== prior || progress !== lastPaintProgress || owner !== lastPaintOwner) {
-        paint(frame, next, progress, direction, owner); lastPaintProgress = progress; lastPaintOwner = owner;
+      const fraction = travel && destination >= 0 && destination < count && panelArrived &&
+        Math.abs(travel.goal - travel.from) > 1 ? clamp01((scrollY - travel.from) / (travel.goal - travel.from)) : null;
+      const outside = scrollY >= g.workflow - 1;
+      const next = departure && motion.current ? motion.current : panelArrived ?
+        advanceJourney(prior, target, count, now, fraction, media.matches || outside) :
+        advanceJourney(null, 0, count, now, null, true);
+      if (panelArrived || departure) motion.current = next;
+      const panel = departure ? 'departing' : !panelArrived ? (g.panel > 0 && g.panel < 1 ? 'covering' : 'waiting') : next.pose.stable ? 'established' : 'arriving';
+      // Keep the covered Studio out of the keyboard/accessibility order.
+      const covered = scrollY >= g.start - 1;
+      if (studioNode.inert !== covered) studioNode.inert = covered;
+      frame.dataset.panelState = panel;
+      frame.dataset.panelProgress = g.panel.toFixed(5);
+      frame.dataset.navigationTarget = String(destination);
+      const chrome = departure ? clamp01(1 - (now - departure.since) / EXIT_MS) : panelArrived ? (media.matches ? 1 : clamp01((now - chromeSince) / 480)) : 0;
+      frame.style.setProperty('--journey-chrome', String(chrome));
+      if (departure || next !== prior || progress !== lastPaintProgress || owner !== lastPaintOwner || panel !== lastPanel) {
+        paint(frame, next, progress, direction, owner);
+        if (!panelArrived || departure) frame.dataset.editSettled = 'false';
+        lastPaintProgress = progress; lastPaintOwner = owner; lastPanel = panel;
       }
-      const state = { index: next.pose.slot, target: next.target, ready: next.pose.stable,
-        preview: next.video.phase !== 'exit' || next.pose.videoOpacity > .001, visible: g.visible, reduced: media.matches };
+      // Keep the departing preview alive, but never mount media on a blank panel.
+      const state = { index: next.pose.slot, target: next.target, ready: panelArrived && !departure && next.pose.stable,
+        preview: (panelArrived || Boolean(departure)) && next.pose.videoOpacity > .001,
+        visible: g.visible && !outside && (panelArrived || Boolean(departure)), reduced: media.matches };
       if (old.index !== state.index || old.target !== state.target || old.ready !== state.ready || old.preview !== state.preview || old.visible !== state.visible || old.reduced !== state.reduced) {
         previousStatus.current = state; setStatus(state);
       }
-      if (gesture || next.phase !== 'rest') schedule();
+      if (travel || departure || (Number.isFinite(entryUntil) && entryUntil > now && !g.pinned) || (panelArrived && !outside && (next.phase !== 'rest' || chrome < 1))) schedule();
     }
     function wheel(event: WheelEvent) {
       if (event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaX) > Math.abs(event.deltaY) || viewerActive.current) return;
-      const g = geometry();
-      if (!g.pinned) return;
-      restoreUntil = 0; anchorLanding = false; manualGeometry = null;
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? frame.offsetHeight : 1);
-      if (move(delta, navigationProgress.current + delta / g.travel, performance.now(), g.travel)) {
-        event.preventDefault(); schedule();
-      }
+      if (delta) entryUntil = 0;
+      if (!canControl(delta)) return;
+      const now = performance.now();
+      const result = wheelIntent(burst, delta, event.timeStamp); burst = result.burst;
+      event.preventDefault();
+      if (result.accepted) accept(burst.direction, burst.direction * burst.total, now);
+      else if (result.continuation) drive(delta, now);
+      schedule();
     }
-    const nativeInput = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest('[data-editor-ruler],[data-editor-playhead],input,textarea,select,[contenteditable=true]')) return;
-      restoreUntil = 0; anchorLanding = false; manualGeometry = null;
-      if (owner === 'timeline') owner = 'native';
+    const excluded = (event: Event) => event.target instanceof Element && Boolean(event.target.closest('[data-editor-ruler],[data-editor-playhead],input,textarea,select,[contenteditable=true],dialog'));
+    const touchStart = (event: TouchEvent) => {
+      if (excluded(event) || event.touches.length !== 1 || viewerActive.current) return;
+      const point = event.touches[0]; touch = { x: point.clientX, y: point.clientY, delta: 0, accepted: false, controlled: false };
+      entryUntil = 0;
+    };
+    const touchMove = (event: TouchEvent) => {
+      if (!touch || event.touches.length !== 1 || viewerActive.current) return;
+      const point = event.touches[0], delta = touch.y - point.clientY;
+      if (!touch.controlled && Math.abs(point.clientX - touch.x) > Math.abs(delta) + 8) { touch = null; return; }
+      touch.y = point.clientY;
+      if (!touch.controlled && !canControl(delta)) return;
+      if (!event.cancelable) return;
+      event.preventDefault(); touch.controlled = true; touch.delta += delta;
+      const now = performance.now();
+      if (!touch.accepted && Math.abs(touch.delta) >= INTENT_PX) {
+        touch.accepted = true; burst = null; accept(touch.delta > 0 ? 1 : -1, touch.delta, now);
+      } else if (touch.accepted && travel && Math.sign(delta) === travel.direction) drive(delta, now);
+      else if (touch.accepted && travel && Math.abs(delta) >= INTENT_PX) accept(delta > 0 ? 1 : -1, delta, now);
+    };
+    const touchEnd = () => { if (touch?.controlled && travel) travel.last = performance.now() - SCROLL_IDLE; touch = null; schedule(); };
+    const pageKey = (event: KeyboardEvent) => {
+      // Tab and assistive keyboard navigation must also release legacy arrival ownership.
+      if (event.isTrusted) entryUntil = 0;
+      if (event.defaultPrevented || excluded(event) || viewerActive.current || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Home' || event.key === 'End') { cancelInput(); entryUntil = 0; manualGeometry = null; owner = 'history'; schedule(); return; }
+      const step = event.key === 'ArrowDown' ? 60 : event.key === 'ArrowUp' ? -60 : event.key === 'PageDown' ? frame.offsetHeight : event.key === 'PageUp' ? -frame.offsetHeight : event.key === ' ' && !(event.target instanceof Element && event.target.closest('button,a')) ? (event.shiftKey ? -1 : 1) * frame.offsetHeight : 0;
+      if (step) entryUntil = 0;
+      if (!step || !canControl(step)) return;
+      event.preventDefault(); if (event.repeat) return;
+      burst = null; accept(step > 0 ? 1 : -1, step, performance.now()); schedule();
     };
     const scrollbarInput = (event: globalThis.PointerEvent) => {
-      if (event.clientX >= document.documentElement.clientWidth && event.target === document.documentElement) nativeInput(event);
+      // Any real pointer interaction releases the short arrival guard.
+      if (event.isTrusted) entryUntil = 0;
+      if (event.clientX >= document.documentElement.clientWidth && event.target === document.documentElement) {
+        cancelInput(); manualGeometry = null; owner = 'history'; schedule();
+      }
     };
-    const pageKey = (event: KeyboardEvent) => {
-      if (['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key)) nativeInput(event);
-    };
-    const restore = () => { cancelGesture(); owner = 'history'; anchorLanding = false; manualGeometry = null; restoreUntil = performance.now() + 850; schedule(); };
-    const hash = () => {
-      restore();
+    function directChapter(id: string) {
+      syncLegacyRestoration();
+      cancelInput(); manualGeometry = null; entryUntil = 0; initialized = true; owner = 'chapter';
+      resetPanel();
+      const g = geometry();
+      if (id === 'motion-studio') { destination = -1; studioNode.inert = false; writeY(g.studioStart); }
+      else if (id === 'editing-journey' || aliases.includes(id)) {
+        destination = 0; target = 0; write(0);
+        // A legacy URL is an explicit request for the opening edit, including
+        // on reload. Browser history restoration may arrive after load or a
+        // timer deadline. Keep anchor ownership until actual user input, a
+        // timeline seek, or a chapter/history change; no input is locked.
+        entryUntil = aliases.includes(id) ? Number.POSITIVE_INFINITY : performance.now() + 850;
+      } else if (id === 'editing-process') { destination = count; writeY(g.workflow); }
+      else { owner = 'history'; adopt(g); }
+      schedule();
+    }
+    const restore = () => {
       const id = location.hash.slice(1);
-      const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-      anchorLanding = aliases.includes(id) || (!initialized && id === 'editing-journey' && navigation?.type === 'navigate');
-      if (anchorLanding) { target = 0; write(0); }
+      syncLegacyRestoration();
+      if (aliases.includes(id)) {
+        // A reload or traversal can emit popstate before native scroll
+        // restoration. Never discard an explicit legacy entry in that path.
+        historyPending = false;
+        if (entryUntil !== Number.POSITIVE_INFINITY) directChapter(id);
+        else schedule();
+        return;
+      }
+      cancelInput(); entryUntil = 0; manualGeometry = null; owner = 'history';
+      historyPending = true; initialized = false; schedule();
     };
-    const pageShown = () => { if (anchorLanding) { restoreUntil = performance.now() + 850; schedule(); } };
+    const hash = () => {
+      const id = location.hash.slice(1);
+      syncLegacyRestoration();
+      if (aliases.includes(id)) {
+        historyPending = false;
+        if (entryUntil !== Number.POSITIVE_INFINITY) directChapter(id);
+        else schedule();
+        return;
+      }
+      if (historyPending) { historyPending = false; schedule(); return; }
+      directChapter(id);
+    };
+    const chapter = (event: Event) => { historyPending = false; directChapter(String((event as CustomEvent<string>).detail)); };
+    const pageShown = () => {
+      syncLegacyRestoration();
+      if (entryUntil && Number.isFinite(entryUntil)) entryUntil = performance.now() + 850;
+      schedule();
+    };
     seekRef.current = (p, final = false) => {
       const next = clamp01(p), old = navigationProgress.current;
-      cancelGesture(); restoreUntil = 0; anchorLanding = false; owner = 'timeline'; initialized = true;
+      cancelInput(); entryUntil = 0; owner = 'timeline'; initialized = true;
       if (next !== old) direction = next > old ? 1 : -1;
-      target = manualClip(next, target, count, final); write(next); schedule();
+      target = manualClip(next, target, count, final); destination = target;
+      write(next); schedule();
     };
-    holdRef.current = () => { cancelGesture(); restoreUntil = 0; anchorLanding = false; owner = 'timeline'; write(navigationProgress.current); schedule(); };
-    const resize = new ResizeObserver(schedule); resize.observe(element); resize.observe(frame);
-    element.addEventListener('wheel', wheel, { passive: false });
-    element.addEventListener('touchstart', nativeInput, { passive: true });
+    holdRef.current = () => { cancelInput(); entryUntil = 0; owner = 'timeline'; write(navigationProgress.current); schedule(); };
+    const resize = new ResizeObserver(schedule); resize.observe(element); resize.observe(frame); resize.observe(wrapper); resize.observe(studioNode);
+    // Exactly one wheel owner, scoped by the measured Editor cover interval.
+    // Native scroll events never call accept() or drive().
+    window.addEventListener('wheel', wheel, { passive: false });
+    wrapper.addEventListener('touchstart', touchStart, { passive: true });
+    wrapper.addEventListener('touchmove', touchMove, { passive: false });
+    wrapper.addEventListener('touchend', touchEnd); wrapper.addEventListener('touchcancel', touchEnd);
     window.addEventListener('keydown', pageKey); window.addEventListener('pointerdown', scrollbarInput); window.addEventListener('pageshow', pageShown); window.addEventListener('scroll', schedule, { passive: true }); window.addEventListener('resize', schedule);
-    window.addEventListener('hashchange', hash); window.addEventListener('popstate', restore); window.addEventListener('portfolio:chapter', restore);
-    media.addEventListener('change', schedule); hash();
-    return () => { cancelAnimationFrame(raf); cancelGesture(); resize.disconnect(); seekRef.current = () => {}; holdRef.current = () => {};
-      element.removeEventListener('wheel', wheel); element.removeEventListener('touchstart', nativeInput); window.removeEventListener('keydown', pageKey); window.removeEventListener('pointerdown', scrollbarInput); window.removeEventListener('pageshow', pageShown);
+    window.addEventListener('hashchange', hash); window.addEventListener('popstate', restore); window.addEventListener('portfolio:chapter', chapter);
+    media.addEventListener('change', schedule);
+    wrapper.style.setProperty('--editor-studio-height', `${studioNode.offsetHeight}px`);
+    const id = location.hash.slice(1), navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (aliases.includes(id) || (navigation?.type !== 'back_forward' && navigation?.type !== 'reload' && ['motion-studio','editing-journey','editing-process'].includes(id))) directChapter(id);
+    else schedule();
+    return () => { cancelAnimationFrame(raf); cancelInput();
+      if (restorationBeforeLegacy !== null) history.scrollRestoration = restorationBeforeLegacy;
+      studioNode.inert = studioWasInert; resize.disconnect(); seekRef.current = () => {}; holdRef.current = () => {};
+      window.removeEventListener('wheel', wheel); wrapper.removeEventListener('touchstart', touchStart); wrapper.removeEventListener('touchmove', touchMove); wrapper.removeEventListener('touchend', touchEnd); wrapper.removeEventListener('touchcancel', touchEnd);
+      window.removeEventListener('keydown', pageKey); window.removeEventListener('pointerdown', scrollbarInput); window.removeEventListener('pageshow', pageShown);
       window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); window.removeEventListener('hashchange', hash);
-      window.removeEventListener('popstate', restore); window.removeEventListener('portfolio:chapter', restore); media.removeEventListener('change', schedule); };
+      window.removeEventListener('popstate', restore); window.removeEventListener('portfolio:chapter', chapter); media.removeEventListener('change', schedule); };
   }, []);
-
   function seek(p: number, final = false) { seekRef.current(p, final); }
   const palette = { '--left': editorEdits[0].left, '--right': editorEdits[0].right, '--left-ink': editorEdits[0].leftInk, '--right-ink': editorEdits[0].rightInk, '--accent': editorEdits[0].accent } as CSSProperties;
   return <section id="editing-journey" ref={region} className={styles.journey} aria-labelledby="journey-title" style={{ '--edits': count } as CSSProperties}>
     {aliases.map(id => <span key={id} id={id} className={styles.alias} aria-hidden="true" />)}
-    <div ref={stage} className={styles.stage} style={palette} data-nav-tone="light" data-edit-index="0" data-edit-settled="true" data-journey-progress="0.00000">
+    <div ref={stage} className={styles.stage} style={palette} data-nav-tone="light" data-panel-state="waiting" data-edit-index="0" data-edit-settled="true" data-journey-progress="0.00000">
       <div className={styles.left}>
         <div className={styles.leftHead}><p className="eyebrow" id="journey-title">THE EDITING JOURNEY</p><div className={styles.headingStack}>{editorEdits.map((item, i) => <h2 key={item.id} data-photo-heading={i} aria-hidden={i !== 0} aria-label={item.photoHeading}><HeadingLetters text={item.photoHeading} /></h2>)}</div></div>
         <div className={styles.photoRegion}>{editorEdits.map((item, i) => <div key={item.id} className={styles.photoLayer} data-journey-layer="photo" data-edit-slot={i} aria-hidden={i !== 0}><Cutout edit={item} slot={i} /></div>)}</div>

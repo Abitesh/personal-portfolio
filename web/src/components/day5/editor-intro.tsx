@@ -14,11 +14,18 @@ export function EditorIntro() {
   useEffect(() => {
     const element = node.current;
     if (!element) return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) { setEntered(true); observer.disconnect(); }
-    }, { threshold: .1 });
+    const check = () => {
+      const rect = element.getBoundingClientRect();
+      const foreground = document.getElementById('editing-journey')?.getBoundingClientRect();
+      // IntersectionObserver alone sees the sticky Studio even behind the Journey.
+      if (rect.bottom <= 0 || rect.top >= innerHeight || (foreground && foreground.top < innerHeight * .5)) return;
+      setEntered(true); observer.disconnect(); window.removeEventListener('scroll', check);
+    };
+    const observer = new IntersectionObserver(check, { threshold: .1 });
     observer.observe(element);
-    return () => observer.disconnect();
+    window.addEventListener('scroll', check, { passive: true });
+    check();
+    return () => { observer.disconnect(); window.removeEventListener('scroll', check); };
   }, []);
   return <div ref={node} className={`${editor.heroText} ${styles.intro}`} data-editor-intro={entered ? 'entered' : 'waiting'}>
     <WorldReturn world="editor" />

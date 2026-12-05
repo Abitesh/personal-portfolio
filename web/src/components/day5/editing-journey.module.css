@@ -11,7 +11,7 @@
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .journey { position: relative; min-height: calc((var(--edits) * .6 + 1) * 100svh); isolation: isolate; }
 .alias { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
-.stage { --journey-progress: 0%; position: sticky; top: 0; display: grid; grid-template-columns: 35% 65%; height: 100svh; min-width: 0; background: var(--right); }
+.stage { --journey-progress: 0%; overflow: clip; position: sticky; top: 0; display: grid; grid-template-columns: 35% 65%; height: 100svh; min-width: 0; background: var(--right); }
 .left,.right { min-width: 0; min-height: 0; position: relative; display: grid; gap: clamp(.45rem,1.6svh,1.2rem); padding: max(3.6rem,env(safe-area-inset-top,0px)) clamp(.8rem,3vw,3.25rem) max(1rem,env(safe-area-inset-bottom,0px)); }
 .left { grid-template-rows: auto minmax(0,1fr); background: var(--left); color: var(--left-ink); }
 .right { grid-template-rows: auto minmax(0,1fr) auto auto; background: var(--right); color: var(--right-ink); }
@@ -106,3 +106,27 @@
 /* Only the Editor's redundant fallback is hidden. WorldReturn still handles
    cinematic arrival focus and exposes a real saved spiral destination. */
 .intro :global(.back-link[href="/#worlds"]) { display: none; }
+
+/* The Studio occupies its original document interval and sticks underneath the
+   foreground panel. The Journey still has exactly 300svh effective travel. */
+.cover { position: relative; isolation: isolate; overflow-anchor: none; }
+.cover > :global(#motion-studio) { position: sticky; top: min(0px, calc(100svh - var(--editor-studio-height, 100svh))); z-index: 0; }
+.cover > .journey { z-index: 1; overflow-anchor: none; }
+@media (scripting: enabled) {
+  .stage:is([data-panel-state='waiting'],[data-panel-state='covering']) .left > *,
+  .stage:is([data-panel-state='waiting'],[data-panel-state='covering']) .right > * { visibility: hidden; pointer-events: none; }
+  .stage:is([data-panel-state='waiting'],[data-panel-state='covering']) .openFilm { visibility: hidden !important; }
+  .stage .leftHead > p, .stage .rightHead > span, .stage .timeline { opacity: var(--journey-chrome, 1); }
+  .stage .rightHead > span:first-child { transform: translateX(calc(-16px * (1 - var(--journey-chrome, 1)))); }
+  .stage .rightHead > span:last-child { transform: translateX(calc(16px * (1 - var(--journey-chrome, 1)))); }
+}
+/* Fail-open waiting state: no initial flash before hydration, but visible even
+   if the observer never initializes. The entered animation retains its timing. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .intro[data-editor-intro='waiting'] :is(.introLabel,.letter,.introDescription) { animation: fade-in .01s 1.5s both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover > :global(#motion-studio) { position: relative; }
+  .stage .rightHead > span:first-child,
+  .stage .rightHead > span:last-child { transform: none; }
+}

@@ -88,13 +88,17 @@ export function Navigation() {
       if (document.querySelector('[data-book-phase]') && attempts++ < 60) { chapterFrame.current = requestAnimationFrame(land); return; }
       const destination = document.getElementById(id);
       if (!destination) return;
-      const direct = fromBook || id === 'posters' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-      destination.scrollIntoView({ block: 'start', behavior: direct ? 'instant' : 'smooth' });
+      const editor = url.pathname === '/editor';
+      const direct = editor || fromBook || id === 'posters' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // The Studio is sticky within the Editor cover; its wrapper owns the true anchor.
+      const landing = editor && id === 'motion-studio' ? destination.closest('[data-editor-cover]') ?? destination : destination;
+      landing.scrollIntoView({ block: 'start', behavior: direct ? 'instant' : 'smooth' });
       if (id === 'posters') window.dispatchEvent(new CustomEvent('portfolio:chapter', { detail: id }));
       if (!destination.hasAttribute('tabindex')) destination.setAttribute('tabindex', '-1');
       destination.focus({ preventScroll: true });
     }
-    chapterFrame.current = requestAnimationFrame(land);
+    if (url.pathname === '/editor') land();
+    else chapterFrame.current = requestAnimationFrame(land);
   }
 
   useEffect(() => {

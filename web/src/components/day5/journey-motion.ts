@@ -177,3 +177,73 @@ export function rulerProgress(x: number, left: number, width: number) {
 export function layerTransform(kind: 'photo' | 'video', pose: JourneyPose) {
   return kind === 'photo' ? `translate3d(0,${pose.photoY}%,0) scale(${pose.photoScale})` : `translate3d(${pose.videoX}%,0,0) scale(${pose.videoScale})`;
 }
+
+// The input burst and the scroll movement are deliberately separate. A late
+// inertial event cannot extend the lifetime of a destination's settle clock.
+export const WHEEL_GAP = 105;
+export const MAX_DRIVE_MS = 180;
+export type WheelBurst = { direction: Direction; last: number; magnitude: number; peak: number; total: number; accepted: boolean; decaying: boolean; opposite: number };
+export function wheelIntent(previous: WheelBurst | null, delta: number, now: number): { burst: WheelBurst; accepted: boolean; continuation: boolean } {
+  const magnitude = Math.abs(delta), direction: Direction = delta > 0 ? 1 : -1;
+  const gap = previous ? now - previous.last : Infinity;
+  // Accumulate a genuine reversal while filtering a single tiny opposite event.
+  const reversal = previous && direction !== previous.direction && gap < WHEEL_GAP ? previous.opposite + magnitude : magnitude;
+  if (previous && previous.accepted && direction !== previous.direction && reversal < INTENT_PX && gap < WHEEL_GAP) {
+    return { burst: { ...previous, opposite: reversal }, accepted: false, continuation: false };
+  }
+  const renewed = previous && previous.accepted && previous.decaying && gap >= 24 &&
+    magnitude >= Math.max(INTENT_PX, previous.magnitude * 2.5, previous.peak * .35);
+  // A delayed weaker sample can be the start of inertia even if no decay
+  // was observed yet. Large, near-identical pixel deltas can also be a
+  // single burst delivered across a busy frame; keep that envelope short.
+  // Smaller discrete gestures still use WHEEL_GAP and renewed effort.
+  const sameDirection = previous && direction === previous.direction;
+  const weakTail = sameDirection && previous.accepted && gap < 260 &&
+    (magnitude < Math.max(INTENT_PX, previous.peak * .15) ||
+      (previous.decaying && magnitude <= previous.magnitude && magnitude < previous.peak * .45));
+  const flatLargeBurst = sameDirection && previous.accepted && gap < 200 &&
+    magnitude >= 160 && previous.magnitude >= 160 &&
+    magnitude >= previous.magnitude * .8 && magnitude <= previous.magnitude * 1.25;
+  const fresh = !previous || direction !== previous.direction ||
+    (gap >= WHEEL_GAP && !weakTail && !flatLargeBurst) || renewed;
+  const burst: WheelBurst = fresh ? { direction, last: now, magnitude, peak: magnitude, total: reversal, accepted: false, decaying: false, opposite: 0 } : {
+    ...previous, last: now, magnitude, peak: Math.max(previous.peak, magnitude), total: previous.total + magnitude,
+    decaying: previous.decaying || magnitude < previous.peak * .45, opposite: 0,
+  };
+  const accepted = !burst.accepted && burst.total >= INTENT_PX;
+  burst.accepted ||= accepted;
+  return { burst, accepted, continuation: !fresh && burst.accepted && !accepted };
+}
+
+// Destination -1 is Studio, 0..count-1 are edits, count is Workflow. The
+// first covering gesture stops at Edit 01; the next accepted gesture is
+// evaluated from the requested destination, never from the rendered video.
+export function nextDestination(requested: number, direction: Direction, count: number, panelArrived: boolean) {
+  if (!panelArrived && requested === 0 && direction === 1) return 0;
+  return Math.max(-1, Math.min(count, requested + direction));
+}
+export function entranceJourney(previous: JourneyMotion | null, target: number, count: number, now: number, reduced = false): JourneyMotion {
+  if (reduced) return advanceJourney(null, target, count, now, null, true);
+  const photo = restingPhoto(target, count, now), video = restingVideo(target, now);
+  return combine(target, photoPhase(photo, 'enter', now, hiddenPhoto(target)),
+    videoPhase(video, 'enter', now, hiddenVideo(target)), (previous?.serial ?? 0) + 1);
+}
+// A return to Studio ends in a blank panel, not in another edit's entrance.
+export function departJourney(from: JourneyMotion, since: number, now: number, reduced = false): { motion: JourneyMotion; done: boolean } {
+  const q = reduced ? 1 : clamp01((now - since) / EXIT_MS), media = q * q, text = ease(q);
+  const p = from.photo.pose, v = from.video.pose;
+  const photo: PhotoChannel = { ...from.photo, phase: 'exit', pose: { ...p, photoY: lerp(p.photoY, 112, media),
+    photoScale: lerp(p.photoScale, .7, media), photoOpacity: p.photoOpacity * (1 - media),
+    headingOpacity: p.headingOpacity * (1 - text), headingX: lerp(p.headingX, 12, text) } };
+  const video: VideoChannel = { ...from.video, phase: 'exit', pose: { ...v, videoX: lerp(v.videoX, 112, media),
+    videoScale: lerp(v.videoScale, .8, media), videoOpacity: v.videoOpacity * (1 - media),
+    titleOpacity: v.titleOpacity * (1 - text), descriptionOpacity: v.descriptionOpacity * (1 - text),
+    titleY: lerp(v.titleY, -10, text), descriptionY: lerp(v.descriptionY, -6, text) } };
+  return { motion: combine(from.target, photo, video, from.serial), done: q >= 1 };
+}
+export function resumeJourney(previous: JourneyMotion, target: number, count: number, now: number): JourneyMotion {
+  // A return interrupted before the panel moves can resume from the visible
+  // pose, without flashing a full resting composition or replaying an exit.
+  if (previous.photo.pose.slot !== target || previous.video.pose.slot !== target) return advanceJourney(previous, target, count, now, null);
+  return combine(target, photoPhase(previous.photo, 'enter', now), videoPhase(previous.video, 'enter', now), previous.serial + 1);
+}

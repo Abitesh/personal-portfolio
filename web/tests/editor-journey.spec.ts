@@ -13,6 +13,7 @@ async function expectPosition(page: Page, value: number) {
 async function progress(page: Page, value: number) {
   const view = stage(page);
   await expect(view).toHaveAttribute('data-journey-owner', /.+/);
+  await expect(view).toHaveAttribute('data-panel-state', /arriving|established/);
   await expect(view).toBeInViewport({ ratio: .98 });
   // Wait for the resize/scroll observer to paint the current measured geometry
   // before reading pointer coordinates. The ruler uses absolute seeking.
@@ -60,7 +61,11 @@ test('ordinary scroll moves one edit at a time and settles in the intended direc
   }
   // An entire inertial burst remains one gesture, even when it is larger than a clip.
   await progress(page,.3); await arrived(page,1);
-  for (let i=0;i<6;i++) { await wheel(page,220); await page.waitForTimeout(25); }
+  const burstBounds = (await view.boundingBox())!;
+  await page.mouse.move(burstBounds.x + burstBounds.width * .15, Math.max(10, burstBounds.y + burstBounds.height * .5));
+  // Keep the pointer stationary during one physical-style burst. Repeated
+  // bounding-box reads and pointer moves can insert unrelated scheduler gaps.
+  for (let i=0;i<6;i++) { await page.mouse.wheel(0,220); await page.waitForTimeout(25); }
   await arrived(page,2); await expectPosition(page,.5);
   await wheel(page,80); await expect(view).toHaveAttribute('data-edit-target','3');
   await wheel(page,-80); await arrived(page,2); await expectPosition(page,.5);
@@ -68,7 +73,9 @@ test('ordinary scroll moves one edit at a time and settles in the intended direc
   await wheel(page,1500); await expect(page.locator('#editing-process')).toBeInViewport();
   await expect(view.locator('video')).toHaveCount(0);
   await page.goto('/editor#motion-studio'); await page.goto('/editor#editing-journey'); await progress(page,.1); await arrived(page,0);
-  await wheel(page,-1500); await expect(page.locator('#motion-studio')).toBeInViewport();
+  await wheel(page,-1500); await expect(view).toHaveAttribute('data-navigation-target','-1');
+  await expect.poll(() => page.locator('[data-editor-cover]').evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(0,0);
+  await expect(view).toHaveAttribute('data-panel-state','waiting');
 });
 test('preview, on-demand full media, viewer close, focus and scroll restoration', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -287,6 +294,41 @@ test('studio removes redundant fallback link and contact leads directly to share
   await arrived(page,0); await expectPosition(page,0);
   // Catch a late browser scroll restoration after the legacy hash is aligned.
   await page.waitForTimeout(950); await expectPosition(page,0);
+  // Legacy URLs explicitly reset to Edit 01 even when the browser restores
+  // an obsolete saved position after the initial short arrival window.
+  await page.locator('#editing-journey').evaluate(el => {
+    const frame = el.querySelector<HTMLElement>('[data-edit-index]')!;
+    scrollTo({ top: scrollY + el.getBoundingClientRect().top + .473 * (el.getBoundingClientRect().height - frame.offsetHeight), behavior: 'instant' });
+  });
+  await expectPosition(page,0); await arrived(page,0);
+  await progress(page,.473); await arrived(page,2);
+});
+
+test('blank stage stays within viewport and direct Journey entry recovers late anchor restoration', async ({ page }) => {
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/about');
+    await page.goto('/editor');
+    const view = stage(page);
+    await expect(view).toHaveAttribute('data-journey-owner', /.+/);
+    await expect(view).toHaveAttribute('data-panel-state', 'waiting');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+    await page.goto('/editor#editing-journey');
+    await arrived(page, 0);
+    // Reproduce a browser applying an old scroll position after an explicit
+    // chapter request, before the initial arrival frame is painted.
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('portfolio:chapter', { detail: 'editing-journey' }));
+      window.scrollBy({ top: -48, behavior: 'instant' });
+    });
+    await expect.poll(() => page.locator('#editing-journey').evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThanOrEqual(2);
+    await arrived(page, 0);
+    await expectPosition(page, 0);
+    await expect(view.getByRole('heading', { name: 'AUTHENTIC.', exact: true })).toBeVisible();
+    await expect(view.getByRole('heading', { name: 'The First Cut', exact: true })).toBeVisible();
+    await expect(view.getByRole('group', { name: 'Editing journey timeline' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  }
 });
 
 test('native keyboard and touch gestures settle while timeline keyboard remains fractional', async ({ page }, info) => {
@@ -311,4 +353,141 @@ test('native keyboard and touch gestures settle while timeline keyboard remains 
   const head = view.getByRole('slider',{name:'Editing journey progress'});
   await head.focus(); await page.keyboard.press('ArrowRight'); await expectPosition(page,.51);
   await page.waitForTimeout(700); await expectPosition(page,.51); await arrived(page,2);
+});
+
+
+test('rapid consecutive gestures retarget before media completion without inertial skipping', async ({ page }) => {
+  test.setTimeout(35_000);
+  await page.emulateMedia({reducedMotion:'no-preference'}); await page.goto('/editor#editing-journey');
+  await progress(page,.1); await arrived(page,0);
+  const view=stage(page);
+  // The second input arrives well before a 450ms settle or the incoming
+  // typography can finish. Only an input gap, not edit completion, separates it.
+  await wheel(page,65); await expect(view).toHaveAttribute('data-navigation-target','1');
+  for(let i=0;i<4;i++){ await wheel(page,35); await page.waitForTimeout(18); }
+  await expect(view).toHaveAttribute('data-navigation-target','1');
+  await page.waitForTimeout(135); await wheel(page,90); await expect(view).toHaveAttribute('data-navigation-target','2');
+  await expect(view).toHaveAttribute('data-edit-settled','false'); await arrived(page,2); await expectPosition(page,.5);
+  await wheel(page,80); await expect(view).toHaveAttribute('data-navigation-target','3');
+  await page.waitForTimeout(135); await wheel(page,80); await expect(view).toHaveAttribute('data-navigation-target','4');
+  await arrived(page,4); await expectPosition(page,.9);
+  await wheel(page,-80); await expect(view).toHaveAttribute('data-navigation-target','3');
+  await page.waitForTimeout(135); await wheel(page,-80); await expect(view).toHaveAttribute('data-navigation-target','2');
+  await arrived(page,2); await expectPosition(page,.5);
+  await wheel(page,-80); await expect(view).toHaveAttribute('data-navigation-target','1');
+  await page.waitForTimeout(135); await wheel(page,-80); await expect(view).toHaveAttribute('data-navigation-target','0');
+  await arrived(page,0); await expectPosition(page,.1);
+  await wheel(page,80); await expect(view).toHaveAttribute('data-navigation-target','1');
+  await wheel(page,-80); await expect(view).toHaveAttribute('data-navigation-target','0'); await arrived(page,0);
+  await wheel(page,-80); await expect(view).toHaveAttribute('data-navigation-target','-1');
+  await expect.poll(()=>page.locator('[data-editor-cover]').evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(0,0);
+});
+
+test('Studio cover rises over stationary studio, arrives blank first and reverses after content exit', async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.emulateMedia({reducedMotion:'no-preference'}); await page.goto('/editor');
+  const view=stage(page), studio=page.locator('#motion-studio');
+  await expect(view).toHaveAttribute('data-panel-state','waiting');
+  await expect(view).toHaveAttribute('data-journey-owner', /.+/);
+  await expect(page.locator('[data-editor-intro]')).toHaveAttribute('data-editor-intro','entered');
+  expect(await studio.locator('[data-editor-intro] h1 span[style*="--delay"]').first().evaluate(el=>getComputedStyle(el).animationName)).not.toBe('none');
+  // Short mobile studios may exceed a viewport. Start at their last full
+  // screen, which is the measured beginning of the covering interval.
+  await page.locator('#editing-journey').evaluate(el=>scrollTo({top:scrollY+el.getBoundingClientRect().top-innerHeight,behavior:'instant'}));
+  const start=await studio.evaluate(el=>el.getBoundingClientRect().top);
+  const size=page.viewportSize()!; await page.mouse.move(size.width*.15,size.height*.5);
+  await page.mouse.wheel(0,Math.round(size.height*.2));
+  await expect(view).toHaveAttribute('data-panel-state','covering');
+  expect(Math.abs((await studio.evaluate(el=>el.getBoundingClientRect().top))-start)).toBeLessThan(3);
+  await expect(view.getByText('映像 / MOTION WORK',{exact:true})).toBeHidden();
+  await expect(view.locator('video')).toHaveCount(0);
+  // Reverse before arrival, then enter again using one large burst.
+  await page.mouse.wheel(0,-Math.round(size.height*.2));
+  await expect(view).toHaveAttribute('data-navigation-target','-1');
+  await expect.poll(()=>page.locator('[data-editor-cover]').evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(0,0);
+  await page.locator('#editing-journey').evaluate(el=>scrollTo({top:scrollY+el.getBoundingClientRect().top-innerHeight,behavior:'instant'}));
+  await page.waitForTimeout(140);
+  await view.evaluate(el=>{
+    const frame=el as HTMLElement;
+    const observer=new MutationObserver(()=>{
+      if(frame.dataset.panelState!=='arriving') return;
+      frame.dataset.testFirstArrival=JSON.stringify({progress:frame.dataset.panelProgress, chrome:Number(frame.style.getPropertyValue('--journey-chrome')), heading:Number(frame.dataset.headingProgress), title:Number(frame.dataset.titleProgress)});
+      observer.disconnect();
+    });
+    observer.observe(frame,{attributes:true,attributeFilter:['data-panel-state']});
+  });
+  await page.mouse.wheel(0,size.height*3); await expect(view).toHaveAttribute('data-navigation-target','0');
+  await expect(view).toHaveAttribute('data-panel-state','arriving');
+  await expect(view).toHaveAttribute('data-panel-progress','1.00000');
+  await expect(view).toHaveAttribute('data-test-first-arrival', /.+/);
+  const first=JSON.parse((await view.getAttribute('data-test-first-arrival'))!);
+  expect(first.progress).toBe('1.00000'); expect(first.chrome).toBeLessThan(.2);
+  expect(first.heading).toBeLessThan(.2); expect(first.title).toBe(0);
+  await arrived(page,0); await expectPosition(page,0);
+  await wheel(page,-80); await expect(view).toHaveAttribute('data-panel-state','departing');
+  await expect(view).toHaveAttribute('data-panel-progress','1.00000');
+  await expect.poll(()=>page.locator('[data-editor-cover]').evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(0,0);
+  await expect(view).toHaveAttribute('data-panel-state','waiting');
+});
+
+test('Editor menu lands directly and cancels pending travel while preserving history routes', async ({ page }) => {
+  test.setTimeout(35_000);
+  await page.emulateMedia({reducedMotion:'no-preference'}); await page.goto('/editor');
+  const view=stage(page);
+  const menu=page.getByRole('navigation',{name:'Main navigation'});
+  async function chapter(label:string,id:string) {
+    await menu.getByRole('button',{name:'Open navigation'}).click();
+    await menu.getByRole('link',{name:label,exact:true}).click();
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    const anchor=id==='motion-studio'?'[data-editor-cover]':`#${id}`;
+    await expect.poll(()=>page.locator(anchor).evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(0,0);
+    await page.waitForTimeout(700);
+    await expect.poll(()=>page.locator(anchor).evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(0,0);
+  }
+  await chapter('Workflow','editing-process');
+  await expect(view.locator('video')).toHaveCount(0);
+  await chapter('Editing Journey','editing-journey'); await arrived(page,0);
+  await progress(page,.5); await arrived(page,2); await wheel(page,100);
+  await chapter('Workflow','editing-process'); await expect(view.locator('video')).toHaveCount(0);
+  await chapter('Editing Journey','editing-journey'); await arrived(page,0);
+  await progress(page,.9); await arrived(page,4); await chapter('Studio','motion-studio');
+  await page.locator('#editor-contact').scrollIntoViewIfNeeded(); await chapter('Studio','motion-studio');
+  await chapter('Workflow','editing-process'); await page.goBack();
+  await expect(page).toHaveURL(/#motion-studio$/);
+  await expect.poll(()=>page.locator('[data-editor-cover]').evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(0,0);
+});
+
+test('legacy reload starts at Edit 01 after selection and survives history restoration', async ({ page }) => {
+  test.setTimeout(45_000);
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/editor');
+    await page.goto('/editor#showreel');
+    await arrived(page,0);
+    const view = stage(page);
+    // Next and the browser can choose their own restoration policy. The
+    // contract is the actual Edit 01 composition and its document position.
+    await expectPosition(page,0);
+    const clip = view.getByRole('button', { name: 'Edit 3: Beyond the Frame' });
+    await clip.focus();
+    await page.keyboard.press('Enter');
+    await arrived(page,2); await expectPosition(page,.5);
+    await expect(page).toHaveURL(/#showreel$/);
+    // Exercise the real reload even when automatic restoration is enabled.
+    await page.evaluate(() => { history.scrollRestoration = 'auto'; });
+    await page.reload();
+    await arrived(page,0); await expectPosition(page,0);
+    // Exercise a history notification followed by a late native restoration,
+    // rather than only a scroll event after the old restoration deadline.
+    await page.evaluate(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+      const region = document.getElementById('editing-journey')!;
+      const frame = region.querySelector<HTMLElement>('[data-edit-index]')!;
+      window.scrollTo({ top: scrollY + region.getBoundingClientRect().top +
+        .5 * (region.offsetHeight - frame.offsetHeight), behavior: 'instant' });
+    });
+    await arrived(page,0); await expectPosition(page,0);
+    await clip.focus(); await page.keyboard.press('Enter');
+    await arrived(page,2); await expectPosition(page,.5);
+  }
 });
