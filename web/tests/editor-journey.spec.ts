@@ -461,9 +461,13 @@ test('legacy reload starts at Edit 01 after selection and survives history resto
   test.setTimeout(45_000);
   for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await page.emulateMedia({ reducedMotion });
-    await page.goto('/editor');
+    // Start with a real document navigation at the legacy URL in each motion
+    // mode, rather than racing a same-document hash change against hydration.
+    // The existing day5 test separately exercises entry from /editor.
+    await page.goto('about:blank');
     await page.goto('/editor#showreel');
     await arrived(page,0);
+    await expect(page).toHaveURL(/#showreel$/);
     const view = stage(page);
     // Next and the browser can choose their own restoration policy. The
     // contract is the actual Edit 01 composition and its document position.
@@ -477,6 +481,7 @@ test('legacy reload starts at Edit 01 after selection and survives history resto
     await page.evaluate(() => { history.scrollRestoration = 'auto'; });
     await page.reload();
     await arrived(page,0); await expectPosition(page,0);
+    await expect(page).toHaveURL(/#showreel$/);
     // Exercise a history notification followed by a late native restoration,
     // rather than only a scroll event after the old restoration deadline.
     await page.evaluate(() => {
