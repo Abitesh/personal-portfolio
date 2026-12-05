@@ -12,103 +12,156 @@ export function inquiryURL(recipient: string, visitor: string) {
   return `mailto:${recipient}?subject=${encodeURIComponent('Video editing project inquiry')}&body=${encodeURIComponent(`Hello,\n\nI would like to discuss a video editing project.\n\nProject idea:\nTimeline:\n\nMy email: ${visitor}\n`)}`;
 }
 
-// A transition straddles each clip boundary. The rest of each clip is a
-// stable viewing interval. Both directions use the same scroll distance.
-export const TRANSITION_HALF = .225; // in units of one clip
-export const OUTGOING_SHARE = .36;
+// Navigation and composition clocks are independent, but only one requested
+// edit owns either clock. No per-layer animation queues or completion promises.
+export const SCROLL_TRAVEL_FACTOR = .6;
+export const SCROLL_IDLE = 150;
+export const SETTLE_MS = 450;
+export const INTENT_PX = 12;
+export const EXIT_MS = 280;
+export const PHOTO_MS = 640;
+export const HEADING_MS = 800;
+export const VIDEO_MS = 640;
+export const TITLE_MS = 400;
+export const DESCRIPTION_MS = 320;
 export type Direction = 1 | -1;
-export type JourneyPose = {
-  slot: number; stable: boolean;
-  photoY: number; videoX: number; mediaScale: number; mediaOpacity: number;
-  headingProgress: number; headingOpacity: number; headingX: number;
-  titleProgress: number; descriptionProgress: number;
-  titleOpacity: number; descriptionOpacity: number; titleY: number; descriptionY: number;
-};
-export type JourneySample = {
-  progress: number; direction: Direction; boundary: number | null;
-  lower: number; upper: number; paletteMix: number; pose: JourneyPose;
-};
-export type JourneyMotion = JourneySample & {
-  bridge?: { start: number; distance: number; pose: JourneyPose };
-};
-const ease = (p: number) => { const t = clamp01(p); return t * t * (3 - 2 * t); };
+export const ease = (p: number) => { const t = clamp01(p); return t * t * (3 - 2 * t); };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const windowProgress = (p: number, start: number, end: number) => clamp01((p - start) / (end - start));
-
-export function incomingChoreography(progress: number) {
-  const p = clamp01(progress);
-  return {
-    media: windowProgress(p, 0, .8), heading: p,
-    title: windowProgress(p, .64, .88), description: windowProgress(p, .832, 1),
-  };
-}
 export function characterProgress(progress: number, character: number, length: number) {
-  // Keep 38% of the normalized entrance for each letter's movement.
   const start = .62 * character / Math.max(1, length - 1);
   return ease(windowProgress(progress, start, start + .38));
 }
-function rest(slot: number): JourneyPose {
-  return { slot, stable: true, photoY: 0, videoX: 0, mediaScale: 1, mediaOpacity: 1,
-    headingProgress: 1, headingOpacity: 1, headingX: 0, titleProgress: 1, descriptionProgress: 1,
+export function manualClip(progress: number, selected: number, count: number, final = false) {
+  const next = journeyIndex(progress, count);
+  const edge = Math.max(next, selected) / count;
+  return !final && Math.abs(next - selected) === 1 && Math.abs(progress - edge) < .0015 ? selected : next;
+}
+export type ScrollGesture = { base: number; target: number; start: number; goal: number; direction: Direction; last: number; settle?: { from: number; since: number } };
+export function beginGesture(base: number, progress: number, direction: Direction, count: number, now: number): ScrollGesture | null {
+  const target = base + direction;
+  if (target < 0 || target >= count) return null;
+  return { base, target, start: progress, goal: clipProgress(target, count), direction, last: now };
+}
+export function retargetGesture(gesture: ScrollGesture, progress: number, direction: Direction, count: number, now: number): ScrollGesture {
+  if (gesture.direction === direction) return { ...gesture, last: now, settle: undefined };
+  const target = gesture.target === gesture.base ? Math.max(0, Math.min(count - 1, gesture.base + direction)) : gesture.base;
+  return { ...gesture, target, start: progress, goal: clipProgress(target, count), direction, last: now, settle: undefined };
+}
+export function boundedGesturePosition(gesture: ScrollGesture, progress: number) {
+  return Math.max(Math.min(gesture.start, gesture.goal), Math.min(Math.max(gesture.start, gesture.goal), progress));
+}
+export function gestureFraction(gesture: ScrollGesture, progress: number) {
+  return Math.abs(gesture.goal - gesture.start) < 1e-8 ? 1 : clamp01((progress - gesture.start) / (gesture.goal - gesture.start));
+}
+export function settlePosition(from: number, to: number, elapsed: number) {
+  return lerp(from, to, ease(elapsed / SETTLE_MS));
+}
+type Phase = 'rest' | 'exit' | 'enter';
+type PhotoPose = { slot: number; photoY: number; photoScale: number; photoOpacity: number; headingProgress: number; headingOpacity: number; headingX: number };
+type VideoPose = { slot: number; videoX: number; videoScale: number; videoOpacity: number; titleProgress: number; descriptionProgress: number; titleOpacity: number; descriptionOpacity: number; titleY: number; descriptionY: number };
+type Channel<P> = { phase: Phase; pose: P; from: P; since: number };
+type PhotoChannel = Channel<PhotoPose> & { palette: number[]; fromPalette: number[] };
+type VideoChannel = Channel<VideoPose> & { progress: number; last: number; titleSince: number | null };
+export type JourneyPose = Omit<PhotoPose, 'slot'> & VideoPose & { photoSlot: number; stable: boolean };
+export type JourneyMotion = {
+  target: number; phase: Phase; pose: JourneyPose; photo: PhotoChannel; video: VideoChannel;
+  palette: number[]; serial: number; videoProgress: number; titleSince: number | null;
+};
+function restPhoto(slot: number): PhotoPose {
+  return { slot, photoY: 0, photoScale: 1, photoOpacity: 1, headingProgress: 1, headingOpacity: 1, headingX: 0 };
+}
+function restVideo(slot: number): VideoPose {
+  return { slot, videoX: 0, videoScale: 1, videoOpacity: 1, titleProgress: 1, descriptionProgress: 1,
     titleOpacity: 1, descriptionOpacity: 1, titleY: 0, descriptionY: 0 };
 }
-function incoming(slot: number, progress: number): JourneyPose {
-  const p = incomingChoreography(progress), m = ease(p.media), t = ease(p.title), d = ease(p.description);
-  return { ...rest(slot), stable: false, photoY: 112 * (1 - m), videoX: 112 * (1 - m),
-    mediaScale: .8 + .2 * m, mediaOpacity: m, headingProgress: p.heading,
-    titleProgress: p.title, descriptionProgress: p.description, titleOpacity: t, descriptionOpacity: d,
-    titleY: 18 * (1 - t), descriptionY: 10 * (1 - d) };
+function hiddenPhoto(slot: number): PhotoPose {
+  return { ...restPhoto(slot), photoY: 112, photoScale: .8, photoOpacity: 0, headingProgress: 0 };
 }
-function outgoing(slot: number, progress: number): JourneyPose {
-  const p = ease(progress), alpha = 1 - p;
-  return { ...rest(slot), stable: false, photoY: -112 * p, videoX: 112 * p,
-    mediaScale: 1 - .2 * p, mediaOpacity: alpha, headingOpacity: alpha, headingX: 12 * p,
-    titleOpacity: alpha, descriptionOpacity: alpha, titleY: -10 * p, descriptionY: -6 * p };
+function hiddenVideo(slot: number): VideoPose {
+  return { ...restVideo(slot), videoX: 112, videoScale: .8, videoOpacity: 0, titleProgress: 0,
+    descriptionProgress: 0, titleOpacity: 0, descriptionOpacity: 0, titleY: 18, descriptionY: 10 };
 }
-export function journeySample(progress: number, count: number, direction: Direction = 1, reduced = false): JourneySample {
-  const p = clamp01(progress), clips = Math.max(1, count), scaled = p * clips;
-  const slot = journeyIndex(p, clips), edge = Math.round(scaled);
-  if (reduced || edge <= 0 || edge >= clips || Math.abs(scaled - edge) >= TRANSITION_HALF - 1e-9) {
-    return { progress: p, direction, boundary: null, lower: slot, upper: slot, paletteMix: 0, pose: rest(slot) };
+function weights(slot: number, count: number) { return Array.from({ length: count }, (_, i) => Number(i === slot)); }
+function restingPhoto(slot: number, count: number, now: number): PhotoChannel {
+  const pose = restPhoto(slot), palette = weights(slot, count);
+  return { phase: 'rest', pose, from: pose, since: now, palette, fromPalette: palette };
+}
+function restingVideo(slot: number, now: number): VideoChannel {
+  const pose = restVideo(slot);
+  return { phase: 'rest', pose, from: pose, since: now, progress: 1, last: now, titleSince: null };
+}
+function combine(target: number, photo: PhotoChannel, video: VideoChannel, serial: number): JourneyMotion {
+  const stable = photo.phase === 'rest' && video.phase === 'rest';
+  return { target, phase: video.phase === 'rest' ? photo.phase : video.phase,
+    pose: { ...photo.pose, ...video.pose, photoSlot: photo.pose.slot, stable }, photo, video,
+    palette: photo.palette, serial, videoProgress: video.progress, titleSince: video.titleSince };
+}
+function photoPhase(state: PhotoChannel, phase: 'exit' | 'enter', now: number, pose = state.pose): PhotoChannel {
+  return { ...state, phase, pose, from: pose, since: now, fromPalette: state.palette };
+}
+function videoPhase(state: VideoChannel, phase: 'exit' | 'enter', now: number, pose = state.pose): VideoChannel {
+  return { ...state, phase, pose, from: pose, since: now, last: now, progress: 0, titleSince: null };
+}
+function advancePhoto(state: PhotoChannel, target: number, count: number, now: number, changed: boolean): PhotoChannel {
+  if (changed && !(state.phase === 'exit' && target !== state.pose.slot)) {
+    if (state.phase !== 'rest' || target !== state.pose.slot) state = photoPhase(state, target === state.pose.slot ? 'enter' : 'exit', now);
   }
-  const fraction = windowProgress(scaled, edge - TRANSITION_HALF, edge + TRANSITION_HALF);
-  const q = direction === 1 ? fraction : 1 - fraction;
-  const from = direction === 1 ? edge - 1 : edge, to = direction === 1 ? edge : edge - 1;
-  const pose = q < OUTGOING_SHARE ? outgoing(from, q / OUTGOING_SHARE) : incoming(to, windowProgress(q, OUTGOING_SHARE, 1));
-  return { progress: p, direction, boundary: edge, lower: edge - 1, upper: edge, paletteMix: ease(fraction), pose };
-}
-const poseFields = ['photoY', 'videoX', 'mediaScale', 'mediaOpacity', 'headingProgress', 'headingOpacity', 'headingX', 'titleProgress', 'descriptionProgress', 'titleOpacity', 'descriptionOpacity', 'titleY', 'descriptionY'] as const;
-function blendPose(a: JourneyPose, b: JourneyPose, progress: number): JourneyPose {
-  const t = ease(progress);
-  const result = { ...b, stable: false };
-  for (const key of poseFields) result[key] = lerp(a[key], b[key], t);
-  return result;
-}
-function bridgePose(a: JourneyPose, b: JourneyPose, progress: number): JourneyPose {
-  if (a.slot === b.slot) return blendPose(a, b, progress);
-  // If reversal changes the visible slot, perform a non-overlapping handover
-  // instead of flashing a different fully opaque layer at the same position.
-  if (progress < .5) return blendPose(a, outgoing(a.slot, 1), progress * 2);
-  const hidden = { ...incoming(b.slot, 0), headingOpacity: 0 };
-  return blendPose(hidden, b, (progress - .5) * 2);
-}
-export function advanceJourney(previous: JourneyMotion | null, progress: number, count: number, reduced = false): JourneyMotion {
-  const p = clamp01(progress), delta = previous ? p - previous.progress : 0;
-  const direction: Direction = delta === 0 ? previous?.direction ?? 1 : delta > 0 ? 1 : -1;
-  const next = journeySample(p, count, direction, reduced);
-  if (!previous || reduced || next.boundary === null || previous.boundary !== next.boundary) return next;
-  let bridge = previous.bridge;
-  if (direction !== previous.direction) {
-    // Reversal is path-dependent: a strictly reversible transform cannot also
-    // enter from below in both directions. Retarget over a short scroll distance,
-    // not wall-clock time, preserving the last visible pose at the reversal.
-    const edge = (next.boundary + direction * TRANSITION_HALF) / Math.max(1, count);
-    bridge = { start: previous.progress, distance: Math.max(1e-6, Math.min(.012, Math.abs(edge - previous.progress))), pose: previous.pose };
+  const from = state.from, elapsed = Math.max(0, now - state.since);
+  if (state.phase === 'rest') return state;
+  if (state.phase === 'exit') {
+    const q = clamp01(elapsed / EXIT_MS), media = q * q, text = ease(q);
+    if (q >= 1) return photoPhase(state, 'enter', now, hiddenPhoto(target));
+    return { ...state, pose: { ...from, photoY: lerp(from.photoY, 112, media), photoScale: lerp(from.photoScale, .7, media),
+      photoOpacity: from.photoOpacity * (1 - media), headingOpacity: from.headingOpacity * (1 - text), headingX: lerp(from.headingX, 12, text) } };
   }
-  if (!bridge) return next;
-  const t = clamp01(Math.abs(p - bridge.start) / bridge.distance);
-  if (t >= 1) return next;
-  return { ...next, pose: bridgePose(bridge.pose, next.pose, t), bridge };
+  const photoQ = clamp01(elapsed / PHOTO_MS), headingQ = clamp01(elapsed / HEADING_MS);
+  const media = 1 - (1 - photoQ) ** 3, text = ease(headingQ);
+  if (headingQ >= 1 && photoQ >= 1) return restingPhoto(target, count, now);
+  return { ...state, pose: { ...restPhoto(target), photoY: lerp(from.photoY, 0, media), photoScale: lerp(from.photoScale, 1, media),
+    photoOpacity: lerp(from.photoOpacity, 1, media), headingProgress: lerp(from.headingProgress, 1, headingQ),
+    headingOpacity: lerp(from.headingOpacity, 1, text), headingX: lerp(from.headingX, 0, text) },
+    palette: state.fromPalette.map((weight, i) => lerp(weight, Number(i === target), text)) };
+}
+// Native video progress is bounded by the gesture's travel fraction. A slew
+// limit keeps large scroll deltas from teleporting media. The photo channel
+// never waits for this fraction; both channels share only the requested edit.
+function advanceVideo(state: VideoChannel, target: number, now: number, nativeFraction: number | null, changed: boolean): VideoChannel {
+  if (changed && !(state.phase === 'exit' && target !== state.pose.slot)) {
+    if (state.phase !== 'rest' || target !== state.pose.slot) state = videoPhase(state, target === state.pose.slot ? 'enter' : 'exit', now);
+  }
+  if (state.phase === 'rest') return state;
+  const elapsed = Math.max(0, now - state.since), dt = Math.max(0, now - state.last), from = state.from;
+  const desired = nativeFraction === null ? 1 : state.phase === 'exit' ? clamp01(nativeFraction / .4) : windowProgress(nativeFraction, .4, 1);
+  const progress = Math.max(state.progress, Math.min(desired, state.progress + dt / (state.phase === 'exit' ? EXIT_MS : VIDEO_MS)));
+  if (state.phase === 'exit') {
+    const q = clamp01(elapsed / EXIT_MS), text = ease(q), media = ease(progress);
+    if (q >= 1 && progress >= 1) return videoPhase(state, 'enter', now, hiddenVideo(target));
+    return { ...state, last: now, progress, pose: { ...from,
+      videoX: lerp(from.videoX, 112, media), videoScale: lerp(from.videoScale, .8, media), videoOpacity: from.videoOpacity * (1 - media),
+      titleOpacity: from.titleOpacity * (1 - text), descriptionOpacity: from.descriptionOpacity * (1 - text),
+      titleY: lerp(from.titleY, -10, text), descriptionY: lerp(from.descriptionY, -6, text) } };
+  }
+  const media = 1 - (1 - progress) ** 3;
+  const titleSince = state.titleSince ?? (progress >= .8 || from.titleOpacity > 0 ? now : null);
+  const titleElapsed = titleSince === null ? 0 : Math.max(0, now - titleSince);
+  const titleQ = clamp01(titleElapsed / TITLE_MS), descQ = clamp01((titleElapsed - .8 * TITLE_MS) / DESCRIPTION_MS);
+  const title = ease(titleQ), desc = ease(descQ);
+  if (progress >= 1 && titleQ >= 1 && descQ >= 1) return restingVideo(target, now);
+  return { ...state, last: now, progress, titleSince, pose: { ...restVideo(target),
+    videoX: lerp(from.videoX, 0, media), videoScale: lerp(from.videoScale, 1, media), videoOpacity: lerp(from.videoOpacity, 1, media),
+    titleProgress: lerp(from.titleProgress, 1, titleQ), descriptionProgress: lerp(from.descriptionProgress, 1, descQ),
+    titleOpacity: lerp(from.titleOpacity, 1, title), descriptionOpacity: lerp(from.descriptionOpacity, 1, desc),
+    titleY: lerp(from.titleY, 0, title), descriptionY: lerp(from.descriptionY, 0, desc) } };
+}
+export function advanceJourney(previous: JourneyMotion | null, target: number, count: number, now: number, nativeFraction: number | null = null, reduced = false): JourneyMotion {
+  target = Math.max(0, Math.min(count - 1, target));
+  const changed = previous?.target !== target, serial = (previous?.serial ?? 0) + Number(changed);
+  if (!previous || reduced) return combine(target, restingPhoto(target, count, now), restingVideo(target, now), serial);
+  const photo = advancePhoto(previous.photo, target, count, now, changed);
+  const video = advanceVideo(previous.video, target, now, nativeFraction, changed);
+  if (!changed && photo === previous.photo && video === previous.video) return previous;
+  return combine(target, photo, video, serial);
 }
 export function mixHex(a: string, b: string, progress: number) {
   const t = clamp01(progress);
@@ -122,5 +175,5 @@ export function rulerProgress(x: number, left: number, width: number) {
 }
 
 export function layerTransform(kind: 'photo' | 'video', pose: JourneyPose) {
-  return kind === 'photo' ? `translate3d(0,${pose.photoY}%,0) scale(${pose.mediaScale})` : `translate3d(${pose.videoX}%,0,0) scale(${pose.mediaScale})`;
+  return kind === 'photo' ? `translate3d(0,${pose.photoY}%,0) scale(${pose.photoScale})` : `translate3d(${pose.videoX}%,0,0) scale(${pose.videoScale})`;
 }

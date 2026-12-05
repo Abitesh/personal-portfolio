@@ -1,39 +1,80 @@
 import { test, expect, type Page } from '@playwright/test';
 const stage = (page: Page) => page.locator('[data-edit-index]');
-async function progress(page: Page, value: number) {
-  await page.locator('#editing-journey').evaluate((element, p) => {
-    const stage = element.querySelector<HTMLElement>('[data-edit-index]')!;
-    scrollTo({ top: scrollY + element.getBoundingClientRect().top + (element.getBoundingClientRect().height - stage.offsetHeight) * p, behavior: 'instant' });
-  }, value);
-  await expect.poll(() => stage(page).evaluate(element => Number((element as HTMLElement).dataset.journeyProgress))).toBeCloseTo(value, 2);
+async function readProgress(page: Page) {
+  return stage(page).evaluate(el => Number((el as HTMLElement).dataset.journeyProgress));
 }
-test('five edits, native reversible scroll, continuous ruler, and direction-specific media paths', async ({ page }) => {
+async function expectPosition(page: Page, value: number) {
+  await expect.poll(() => readProgress(page)).toBeCloseTo(value, 2);
+  await expect.poll(() => page.locator('#editing-journey').evaluate(el => {
+    const frame = el.querySelector<HTMLElement>('[data-edit-index]')!;
+    return Math.max(0, Math.min(1, -el.getBoundingClientRect().top / (el.getBoundingClientRect().height - frame.offsetHeight)));
+  })).toBeCloseTo(value, 2);
+}
+async function progress(page: Page, value: number) {
+  const view = stage(page);
+  await expect(view).toHaveAttribute('data-journey-owner', /.+/);
+  await expect(view).toBeInViewport({ ratio: .98 });
+  // Wait for the resize/scroll observer to paint the current measured geometry
+  // before reading pointer coordinates. The ruler uses absolute seeking.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const ruler = (await view.locator('[data-editor-ruler]').boundingBox())!;
+  const current = await readProgress(page);
+  const grab = Math.max(ruler.x + 1, Math.min(ruler.x + ruler.width - 1, ruler.x + ruler.width * current));
+  const y = ruler.y + ruler.height / 2;
+  await page.mouse.move(grab, y); await page.mouse.down();
+  await page.mouse.move(ruler.x + ruler.width * value, y); await page.mouse.up();
+  await expectPosition(page, value);
+}
+const titles = ['The First Cut','In Motion','Beyond the Frame','A Different Rhythm','The Final Frame'];
+const headings = ['AUTHENTIC.','EXPRESSIVE.','CURIOUS.','INSTINCTIVE.','EVOLVING.'];
+async function arrived(page: Page, slot: number) {
+  const view = stage(page);
+  await expect(view).toHaveAttribute('data-edit-target', String(slot));
+  await expect(view).toHaveAttribute('data-edit-index', String(slot));
+  await expect(view).toHaveAttribute('data-edit-settled', 'true', { timeout: 6000 });
+  await expect(view.getByRole('heading', { name: titles[slot], exact: true })).toBeVisible();
+  await expect(view.getByRole('heading', { name: headings[slot], exact: true })).toBeVisible();
+  await expect(view.locator('[data-track=V1] button[aria-pressed=true]')).toHaveCount(1);
+  await expect(view.locator('[data-track=V2] button[aria-pressed=true]')).toHaveCount(1);
+  await expect(view.locator('video')).toHaveCount(1);
+  await expect(view.locator('video')).toHaveAttribute('aria-label', `${titles[slot]} short preview`);
+}
+async function wheel(page: Page, delta: number) {
+  const bounds = (await stage(page).boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width * .15, Math.max(10, bounds.y + bounds.height * .5));
+  await page.mouse.wheel(0, delta);
+}
+test('ordinary scroll moves one edit at a time and settles in the intended direction', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/editor#editing-journey');
+  await progress(page,.1); await arrived(page,0);
   const view = stage(page);
-  await expect(view).toHaveAttribute('data-edit-index', '0');
-  const titles = ['The First Cut','In Motion','Beyond the Frame','A Different Rhythm','The Final Frame'];
-  for (const i of [0,1,2,3,4,3,2,1,0]) {
-    await progress(page, (i + .5)/5);
-    await expect(view).toHaveAttribute('data-edit-index', String(i));
-    await expect(view).toHaveAttribute('data-edit-settled','true');
-    await expect(view.getByRole('heading', { name: titles[i], exact: true })).toBeVisible();
-    await expect(view.locator('[data-track=V1] button[aria-pressed=true]')).toHaveCount(1);
-    await expect(view.locator('[data-track=V2] button[aria-pressed=true]')).toHaveCount(1);
-    await expect(view.locator('video')).toHaveCount(1);
+  const before = await view.getAttribute('data-edit-transition');
+  await wheel(page,4); await page.waitForTimeout(350);
+  expect(await view.getAttribute('data-edit-transition')).toBe(before); await expectPosition(page,.1);
+  for (const i of [1,2,3,4,3,2,1,0]) {
+    await wheel(page, i > Number(await view.getAttribute('data-edit-index')) ? 60 : -60);
+    await expect(view).toHaveAttribute('data-edit-target',String(i));
+    await arrived(page,i); await expectPosition(page,(i+.5)/5);
   }
-  await progress(page,.03); const x = (await view.locator('[data-editor-playhead]').boundingBox())!.x;
-  await progress(page,.11); expect((await view.locator('[data-editor-playhead]').boundingBox())!.x).toBeGreaterThan(x);
-  await view.getByRole('button', { name: 'Photo 5: The Final Frame' }).click();
-  await expect(view).toHaveAttribute('data-edit-index','4');
-  await page.locator('#editing-process').scrollIntoViewIfNeeded();
+  // An entire inertial burst remains one gesture, even when it is larger than a clip.
+  await progress(page,.3); await arrived(page,1);
+  for (let i=0;i<6;i++) { await wheel(page,220); await page.waitForTimeout(25); }
+  await arrived(page,2); await expectPosition(page,.5);
+  await wheel(page,80); await expect(view).toHaveAttribute('data-edit-target','3');
+  await wheel(page,-80); await arrived(page,2); await expectPosition(page,.5);
+  await progress(page,.9); await arrived(page,4);
+  await wheel(page,1500); await expect(page.locator('#editing-process')).toBeInViewport();
   await expect(view.locator('video')).toHaveCount(0);
+  await page.goto('/editor#motion-studio'); await page.goto('/editor#editing-journey'); await progress(page,.1); await arrived(page,0);
+  await wheel(page,-1500); await expect(page.locator('#motion-studio')).toBeInViewport();
 });
 test('preview, on-demand full media, viewer close, focus and scroll restoration', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const full: string[] = []; page.on('request', request => { if (request.url().includes('-full.mp4')) full.push(request.url()); });
-  await page.goto('/editor#editing-journey'); await progress(page,.3);
-  const view = stage(page); await expect(view).toHaveAttribute('data-edit-settled','true');
+  await page.goto('/editor#editing-journey'); await progress(page,.273);
+  const view = stage(page); await arrived(page,1);
   const preview = view.locator('video'); await expect(preview).toHaveCount(1);
   expect(await preview.evaluate((el: HTMLVideoElement) => el.muted && el.loop && el.playsInline)).toBe(true);
   expect(full).toEqual([]);
@@ -46,6 +87,7 @@ test('preview, on-demand full media, viewer close, focus and scroll restoration'
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused(); await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(before,0);
   await expect(view).toHaveAttribute('data-edit-index','1'); await expect(view.locator('video')).toHaveCount(1);
+  await expectPosition(page,.273);
 });
 test('contact is honest, validates email and follows workflow', async ({ page }) => {
   await page.goto('/editor#editor-contact');
@@ -62,17 +104,27 @@ test('contact is honest, validates email and follows workflow', async ({ page })
 test('responsive journey fits viewport with 35/65 desktop split and no overlap', async ({ page }, info) => {
   const sizes = info.project.use.hasTouch ? [[390,844],[320,568],[844,390]] : [[1440,900],[1280,720],[1280,600],[1024,768],[768,1024]];
   await page.goto('/editor#editing-journey');
+  await progress(page,.1); await arrived(page,0);
+  let retained = .1;
   for (const [width,height] of sizes) {
-    await page.setViewportSize({width,height}); await progress(page,.1);
+    const serial = await stage(page).getAttribute('data-edit-transition');
+    await page.setViewportSize({width,height});
+    await expectPosition(page,retained);
+    await expect(stage(page)).toBeInViewport({ ratio: .98 });
+    expect(await stage(page).getAttribute('data-edit-transition')).toBe(serial);
+    await progress(page,.1); await arrived(page,0);
     const view = stage(page); const bounds = await view.boundingBox();
     expect(bounds!.height).toBe(height);
+    const ratio = await view.evaluate(el => (el.closest('section')!.getBoundingClientRect().height - el.getBoundingClientRect().height) / (5 * el.getBoundingClientRect().height));
+    expect(ratio).toBeCloseTo(.6,2);
+    await expect(view.getByText('PERSONAL PERSPECTIVE', { exact: true })).toHaveCount(0);
     if(width > 820 || width > height) expect(await view.evaluate(el => el.firstElementChild!.getBoundingClientRect().width / el.getBoundingClientRect().width)).toBeCloseTo(.35,2);
     await expect(view.getByRole('group',{name:'Editing journey timeline'})).toBeInViewport();
     await expect(view.getByRole('button',{name:'Open full video: The First Cut'})).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     for (const i of [1,2,3,4]) {
       await progress(page,(i+.5)/5);
-      await expect(view).toHaveAttribute('data-edit-index',String(i));
+      await arrived(page,i);
       const layout = await view.evaluate(el => {
         const heading = el.querySelector<HTMLElement>('[data-photo-heading][aria-hidden=false]')!;
         const text = heading.firstElementChild!.getBoundingClientRect();
@@ -83,52 +135,77 @@ test('responsive journey fits viewport with 35/65 desktop split and no overlap',
       expect(layout.headingWidth).toBeLessThanOrEqual(layout.available+1);
       expect(layout.metadataBottom).toBeLessThanOrEqual(layout.rulerTop+1);
     }
+    // Preserve a non-centre fraction across the next responsive resize.
+    retained = .827; await progress(page,retained); await arrived(page,4);
   }
 });
 
-test('fractional motion freezes, reverses without flashing and keeps media and typography coordinated', async ({ page }) => {
+test('manual fractions finish automatically, direct jumps hand over only current and requested edits', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/editor#editing-journey');
   const view = stage(page);
-  const sample = () => view.evaluate(el => {
-    const index = Number((el as HTMLElement).dataset.editIndex);
-    const layers = Array.from(el.querySelectorAll<HTMLElement>('[data-journey-layer]'));
-    const photo = layers.find(node => node.dataset.journeyLayer === 'photo' && Number(node.dataset.editSlot) === index)!;
-    const video = layers.find(node => node.dataset.journeyLayer === 'video' && Number(node.dataset.editSlot) === index)!;
-    return { index, direction: (el as HTMLElement).dataset.journeyDirection, progress: (el as HTMLElement).dataset.journeyProgress,
-      photo: photo.style.transform, video: video.style.transform, opacity: Number(photo.style.opacity),
-      visiblePhotos: layers.filter(node => node.dataset.journeyLayer === 'photo' && Number(node.style.opacity) > .001).length,
-      visibleVideos: layers.filter(node => node.dataset.journeyLayer === 'video' && Number(node.style.opacity) > .001).length,
-      left: (el as HTMLElement).style.getPropertyValue('--left'), heading: (el as HTMLElement).dataset.headingProgress,
-      title: (el as HTMLElement).dataset.titleProgress, description: (el as HTMLElement).dataset.descriptionProgress };
-  });
+  await progress(page,.1); await arrived(page,0);
   await expect(view.getByText('THE EDITING JOURNEY', { exact: true })).toBeVisible();
   await expect(view.getByText('02 / VIDEO EDITOR', { exact: true })).toHaveCount(0);
-  await progress(page,.1);
-  await progress(page,.207);
-  await expect(view).toHaveAttribute('data-edit-settled','false');
-  const before = await sample();
-  expect(before.opacity).toBeGreaterThan(0); expect(before.opacity).toBeLessThan(1);
-  expect(before.visiblePhotos).toBe(1); expect(before.visibleVideos).toBe(1);
-  // The former independent 560ms animation would continue after this pause.
-  await page.waitForTimeout(750);
-  expect(await sample()).toEqual(before);
-  await progress(page,.205);
-  await expect(view).toHaveAttribute('data-journey-direction','-1');
-  const reversed = await sample();
-  expect(reversed.visiblePhotos).toBeLessThanOrEqual(1); expect(reversed.visibleVideos).toBeLessThanOrEqual(1);
-  expect(Math.abs(reversed.opacity - before.opacity)).toBeLessThan(.35);
-  await page.waitForTimeout(400); expect(await sample()).toEqual(reversed);
-  const headings = ['AUTHENTIC.','EXPRESSIVE.','CURIOUS.','INSTINCTIVE.','EVOLVING.'];
-  for (const i of [0,3,4,2,1,0]) {
-    await progress(page,(i+.5)/5);
-    await expect(view).toHaveAttribute('data-edit-index',String(i));
-    await expect(view).toHaveAttribute('data-edit-settled','true');
-    await expect(view.getByRole('heading',{ name: headings[i], exact: true })).toBeVisible();
-    await expect(view.locator('[data-photo-heading][aria-hidden=false]')).toHaveCount(1);
-    await expect(view.locator('[data-edit-metadata][aria-hidden=false]')).toHaveCount(1);
-    expect((await sample()).opacity).toBe(1);
+  for (const [from,to] of [[0,2],[2,0],[0,4],[4,1],[1,3],[3,0]]) {
+    await arrived(page,from);
+    const log = await view.evaluate(el => {
+      const original = el.querySelector('video');
+      const trace: { slot: number; photoSlot: number; photoPhase: string; videoPhase: string; photoY: number; videoX: number; photoScale: number; videoScale: number; photoOpacity: number; photos: number; videos: number; oldPreview: boolean; videoOpacity: number }[] = [];
+      const capture = () => {
+        const frame = el as HTMLElement, slot = Number(frame.dataset.editIndex), photoSlot = Number(frame.dataset.photoIndex);
+        const photo = frame.querySelector<HTMLElement>(`[data-journey-layer=photo][data-edit-slot="${photoSlot}"]`)!;
+        const video = frame.querySelector<HTMLElement>(`[data-journey-layer=video][data-edit-slot="${slot}"]`)!;
+        // CSSOM normalizes units and whitespace; inspect actual computed poses.
+        const pm = new DOMMatrixReadOnly(getComputedStyle(photo).transform);
+        const vm = new DOMMatrixReadOnly(getComputedStyle(video).transform);
+        trace.push({ slot, photoSlot, photoPhase: frame.dataset.photoPhase || '', videoPhase: frame.dataset.videoPhase || '',
+          photoY: pm.m42, videoX: vm.m41, photoScale: pm.m11, videoScale: vm.m11, photoOpacity: Number(photo.style.opacity),
+          oldPreview: Boolean(original?.isConnected), videoOpacity: Number(video.style.opacity),
+          photos: Array.from(frame.querySelectorAll<HTMLElement>('[data-journey-layer=photo]')).filter(node => Number(node.style.opacity) > .001).length,
+          videos: Array.from(frame.querySelectorAll<HTMLElement>('[data-journey-layer=video]')).filter(node => Number(node.style.opacity) > .001).length });
+      };
+      const observer = new MutationObserver(capture); observer.observe(el, { attributes: true, attributeFilter: ['data-video-entrance','data-heading-progress','data-photo-phase','data-video-phase'] });
+      Object.assign(el, { __journeyTrace: trace, __journeyObserver: observer }); capture();
+      return trace.length;
+    });
+    expect(log).toBe(1);
+    await view.getByRole('button',{name:`Edit ${to+1}: ${titles[to]}`}).click();
+    await arrived(page,to); await expectPosition(page,(to+.5)/5);
+    const trace = await view.evaluate(el => {
+      const tracked = el as HTMLElement & { __journeyTrace: {slot:number;photoSlot:number;photoPhase:string;videoPhase:string;photoY:number;videoX:number;photoScale:number;videoScale:number;photoOpacity:number;photos:number;videos:number;oldPreview:boolean;videoOpacity:number}[]; __journeyObserver: MutationObserver };
+      tracked.__journeyObserver.disconnect(); return tracked.__journeyTrace;
+    });
+    expect(trace.every(frame => [from,to].includes(frame.slot) && [from,to].includes(frame.photoSlot) && frame.photos <= 1 && frame.videos <= 1)).toBe(true);
+    expect(trace.some(frame => frame.photoSlot === from && frame.photoPhase === 'exit' && frame.photoY > 0 && frame.photoScale < 1 && frame.photoScale >= .699 && frame.photoOpacity > 0 && frame.photoOpacity < 1)).toBe(true);
+    expect(trace.some(frame => frame.photoSlot === to && frame.photoPhase === 'enter' && frame.photoY > 0 && frame.photoScale >= .799 && frame.photoScale < 1)).toBe(true);
+    expect(trace.some(frame => frame.slot === from && frame.videoPhase === 'exit' && frame.videoX > 0 && frame.videoScale >= .799 && frame.videoScale < 1)).toBe(true);
+    expect(trace.some(frame => frame.slot === to && frame.videoPhase === 'enter' && frame.videoX > 0 && frame.videoScale >= .799 && frame.videoScale < 1)).toBe(true);
+    expect(trace.some(frame => frame.slot === from && frame.videoPhase === 'exit' && frame.videoOpacity > .1 && frame.oldPreview)).toBe(true);
   }
+  for (const [p,slot] of [[.273,1],[.473,2],[.827,4]]) {
+    await progress(page,p); await arrived(page,slot); await expectPosition(page,p);
+    const retained = await readProgress(page);
+    await page.waitForTimeout(700); await expectPosition(page,p);
+    expect(await readProgress(page)).toBe(retained);
+    const serial = await view.getAttribute('data-edit-transition');
+    await progress(page,p+.015); await arrived(page,slot);
+    expect(await view.getAttribute('data-edit-transition')).toBe(serial);
+  }
+  await progress(page,.38); await arrived(page,1);
+  await progress(page,.42); await arrived(page,2);
+  await progress(page,.38); await arrived(page,1);
+  await progress(page,.473); await arrived(page,2); await wheel(page,60); await arrived(page,3); await expectPosition(page,.7);
+  // Retarget before a previous destination can finish entering.
+  await progress(page,.1); await arrived(page,0);
+  await view.getByRole('button',{name:'Edit 3: Beyond the Frame'}).click();
+  await view.getByRole('button',{name:'Edit 5: The Final Frame'}).click();
+  await arrived(page,4); await expectPosition(page,.9);
+  const serial = await view.getAttribute('data-edit-transition');
+  const active = view.getByRole('button',{name:'Edit 5: The Final Frame'});
+  await active.click({position:{x:4,y:10}}); await arrived(page,4);
+  expect(await view.getAttribute('data-edit-transition')).toBe(serial);
 });
 
 test('timeline ruler, captured playhead drag, keyboard and native scroll use the same fractional position', async ({ page }, info) => {
@@ -166,12 +243,15 @@ test('timeline ruler, captured playhead drag, keyboard and native scroll use the
   // Grab the line, then leave its hit area while the pointer is captured.
   const handle = (await head.boundingBox())!;
   expect(handle.width).toBeGreaterThanOrEqual(20);
-  await down(x(.72), y);
+  await down(x(.72), handle.y + handle.height / 2);
   await move(x(.43), y-28); await expectPosition(.43);
   await move(x(.91), y-28); await expectPosition(.91);
-  await move(x(.207), y-28); await expectPosition(.207);
-  await up(); await expectPosition(.207);
-  await page.waitForTimeout(700); await expectPosition(.207);
+  await move(x(.473), y-28); await expectPosition(.473);
+  await up(); await expectPosition(.473);
+  await arrived(page,2); await expectPosition(.473);
+  await page.waitForTimeout(700); await expectPosition(.473);
+  await page.evaluate(() => scrollTo({ top: scrollY + 16, behavior: 'instant' }));
+  await expectPosition(.473);
   // Ruler drag begins away from the playhead and seeks an arbitrary position.
   await down(x(.55),y); await expectPosition(.55);
   await move(x(.34),y); await expectPosition(.34); await up();
@@ -183,6 +263,7 @@ test('timeline ruler, captured playhead drag, keyboard and native scroll use the
   await expect(view).toHaveAttribute('data-edit-settled','true');
   await progress(page,.76); await expectPosition(.76);
   await expect.poll(async () => Number(await head.getAttribute('aria-valuenow'))).toBeCloseTo(76,0);
+  await wheel(page,70); await arrived(page,4); await expectPosition(.9);
   await page.locator('#editing-process').scrollIntoViewIfNeeded();
   await expect(view.locator('video')).toHaveCount(0);
 });
@@ -201,4 +282,33 @@ test('studio removes redundant fallback link and contact leads directly to share
     await expect(stage(page)).toHaveAttribute('data-edit-index','0');
     await expect(stage(page).getByRole('heading',{name:'AUTHENTIC.',exact:true})).toBeVisible();
   }
+  await progress(page,.473); await arrived(page,2);
+  await page.reload();
+  await arrived(page,0); await expectPosition(page,0);
+  // Catch a late browser scroll restoration after the legacy hash is aligned.
+  await page.waitForTimeout(950); await expectPosition(page,0);
+});
+
+test('native keyboard and touch gestures settle while timeline keyboard remains fractional', async ({ page }, info) => {
+  await page.goto('/editor#editing-journey');
+  await progress(page,.3); await arrived(page,1);
+  const view = stage(page);
+  if (info.project.use.hasTouch) {
+    const session = await page.context().newCDPSession(page);
+    const bounds = (await view.boundingBox())!;
+    const x = bounds.x + bounds.width * .15, y = bounds.y + bounds.height * .45;
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    for (const dy of [20,40,65,90]) {
+      await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-dy}]});
+      await page.waitForTimeout(20);
+    }
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await session.detach();
+  } else {
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+    await page.keyboard.press('PageDown');
+  }
+  await arrived(page,2); await expectPosition(page,.5);
+  const head = view.getByRole('slider',{name:'Editing journey progress'});
+  await head.focus(); await page.keyboard.press('ArrowRight'); await expectPosition(page,.51);
+  await page.waitForTimeout(700); await expectPosition(page,.51); await arrived(page,2);
 });
