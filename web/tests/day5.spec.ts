@@ -20,43 +20,26 @@ test('editor links, placeholder footage, and accessible timeline are independent
   await expect(stage.getByRole('heading', { name: 'The First Cut' })).toBeVisible();
 });
 
-test('court roles, libero replacement, and enlargement support keyboard and touch', async ({ page }, info) => {
-  await page.goto('/volleyball');
-  const court = page.getByRole('group', { name: 'Six active positions' });
-  await expect(court.getByRole('button')).toHaveCount(6);
-  await expect(court.getByRole('button', { name: /Outside Hitter/ })).toHaveCount(2);
-  await expect(court.getByRole('button', { name: /Middle Blocker/ })).toHaveCount(2);
-  await court.getByRole('button', { name: 'Zone 5, Setter' }).click();
-  await expect(page.getByRole('heading', { name: 'Setter', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Libero replacement' }).click();
-  await expect(court.getByRole('button')).toHaveCount(6);
-  await expect(court.getByRole('button', { name: 'Zone 6, Libero' })).toBeVisible();
-  await expect(court.getByRole('button', { name: /Middle Blocker/ })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Libero replacement' }).click();
-  await expect(court.getByRole('button', { name: 'Zone 6, Middle Blocker' })).toBeVisible();
-
-  const trigger = page.getByRole('button', { name: 'Inspect The playing surface' });
-  if (info.project.use.hasTouch) await trigger.tap();
-  else { await trigger.focus(); await page.keyboard.press('Enter'); }
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  if (info.project.use.hasTouch) {
-    const artwork = await dialog.locator('[aria-hidden=true]').first().boundingBox();
-    if (!artwork) throw new Error('Gallery artwork did not load.');
-    const gesture = await page.context().newCDPSession(page);
-    const y = artwork.y + artwork.height / 2;
-    await gesture.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: artwork.x + artwork.width * .8, y }] });
-    await gesture.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: artwork.x + artwork.width * .2, y }] });
-    await gesture.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await gesture.detach();
-  } else await page.keyboard.press('ArrowRight');
-  await expect(dialog.getByRole('heading', { name: 'Approach to the pin' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
+test('twelve court zones support keyboard and touch without WebGL', async ({ page }, info) => {
+  await page.goto('/volleyball#positions');
+  await page.getByRole('button', { name: 'Skip to court' }).click();
+  const court = page.getByRole('group', { name: 'Twelve selectable court positions' });
+  await expect(court.getByRole('button')).toHaveCount(12);
+  await expect(court.getByRole('button', { name: 'Team A, position 1' })).toHaveAttribute('aria-pressed','true');
+  for (const team of ['A','B']) for (let zone=1;zone<=6;zone++) {
+    const marker = court.getByRole('button', { name: `Team ${team}, position ${zone}` });
+    if (info.project.use.hasTouch) await marker.tap();
+    else { await marker.focus(); await page.keyboard.press('Enter'); }
+    await expect(marker).toHaveAttribute('aria-pressed','true');
+    await expect(court.locator('[aria-pressed=true]')).toHaveCount(1);
+    await expect(court.locator('[data-ball-team]')).toHaveAttribute('data-ball-team',team);
+    await expect(page.locator('[data-player-profile]')).toHaveAttribute('data-player-profile',`${team}${zone}`);
+    await expect(page.locator('[data-stats-for]')).toHaveAttribute('data-stats-for',`${team}${zone}`);
+  }
+  await expect(page.locator('canvas')).toHaveCount(0);
 });
 
-test('studio monitor opens the editing journey and court ball turns in the real scenes', async ({ page }) => {
+test('studio monitor opens the editing journey in the real scene and Volleyball has no 3D ball', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -68,20 +51,9 @@ test('studio monitor opens the editing journey and court ball turns in the real 
   await page.mouse.click(bounds.x + .35 * bounds.width, bounds.y + .34 * bounds.height);
   await expect(page).toHaveURL(/#editing-journey$/);
   await page.goto('/volleyball');
-  await expect(canvas).toBeVisible({ timeout: 30_000 });
-  const button = page.getByRole('button', { name: 'Turn ball' });
-  await expect(button).toBeVisible();
-  const host = page.locator('[data-day5-scene=ready]');
-  await canvas.scrollIntoViewIfNeeded();
-  await expect(host).toHaveAttribute('data-scene-entrance', '1.0000', { timeout: 15_000 });
-  await expect(host).toHaveAttribute('data-ball-angle', '0.0000');
-  const before = await canvas.screenshot();
-  await button.click();
-  // Assert a completed *rendered* turn as well as the original visual comparison.
-  await expect(host).toHaveAttribute('data-ball-target', '0.5500', { timeout: 15_000 });
-  await expect(host).toHaveAttribute('data-ball-angle', '0.5500', { timeout: 15_000 });
-  await canvas.scrollIntoViewIfNeeded();
-  await expect.poll(async () => (await canvas.screenshot()).equals(before), { timeout: 15_000 }).toBe(false);
+  await expect(page.getByRole('heading', {level:1,name:'VOLLEYBALL'})).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.getByRole('button', { name:'Turn ball' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -100,9 +72,11 @@ test('failed canvas leaves both new worlds and recruiter content reachable', asy
   await expect(page.getByRole('group', { name: 'Editing journey timeline' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Portfolio footer worlds' }).getByRole('link', { name: 'Volleyball Player' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Beyond the net.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'VOLLEYBALL' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /Explore the positions/ })).toBeVisible();
+  await page.goto('/volleyball#positions');
+  await page.getByRole('button', {name:'Skip to court'}).click();
+  await expect(page.getByRole('group',{name:'Twelve selectable court positions'})).toBeVisible();
   for (const route of ['about','resume','contact']) {
     await page.goto('/' + route);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

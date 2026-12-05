@@ -89,15 +89,17 @@ export function Navigation() {
       const destination = document.getElementById(id);
       if (!destination) return;
       const editor = url.pathname === '/editor';
-      const direct = editor || fromBook || id === 'posters' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const volleyball = url.pathname === '/volleyball';
+      const direct = editor || volleyball || fromBook || id === 'posters' || matchMedia('(prefers-reduced-motion: reduce)').matches;
       // The Studio is sticky within the Editor cover; its wrapper owns the true anchor.
-      const landing = editor && id === 'motion-studio' ? destination.closest('[data-editor-cover]') ?? destination : destination;
+      const landing = editor && id === 'motion-studio' ? destination.closest('[data-editor-cover]') ?? destination :
+        volleyball && id === 'jersey' ? destination.closest('[data-volleyball-story]') ?? destination : destination;
       landing.scrollIntoView({ block: 'start', behavior: direct ? 'instant' : 'smooth' });
       if (id === 'posters') window.dispatchEvent(new CustomEvent('portfolio:chapter', { detail: id }));
       if (!destination.hasAttribute('tabindex')) destination.setAttribute('tabindex', '-1');
       destination.focus({ preventScroll: true });
     }
-    if (url.pathname === '/editor') land();
+    if (url.pathname === '/editor' || url.pathname === '/volleyball') land();
     else chapterFrame.current = requestAnimationFrame(land);
   }
 

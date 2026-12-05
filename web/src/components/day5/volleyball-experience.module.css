@@ -1,0 +1,170 @@
+.world { --paper:#f5ead7; --navy:#162d44; --orange:#e99a51; --dark:#171e26; background:var(--paper); color:var(--navy); min-width:0; }
+.world :global(#volleyball-intro), .world :global(#positions), .world :global(#volleyball-journey) { padding:0; min-height:100svh; scroll-margin-top:0; }
+.world h1,.world h2,.world h3 { font-family:var(--font-display,Arial),sans-serif; font-weight:900; line-height:.88; letter-spacing:-.025em; text-transform:uppercase; margin:0; }
+.world p { margin:0; }
+.kicker { font:750 .72rem/1.3 var(--font-body,Arial),sans-serif; letter-spacing:.13em; text-transform:uppercase; }
+.world small { font-size:clamp(.63rem,.9vw,.78rem); line-height:1.4; }
+.world button { cursor:pointer; font:inherit; }
+.world button:focus-visible,.world a:focus-visible { outline:3px solid #ffcf78; outline-offset:3px; }
+.srOnly { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.alias { position:absolute; inset:0 auto auto 0; width:1px; height:1px; pointer-events:none; }
+.athlete,.overhead,.courtStill { display:block; width:100%; height:100%; }
+.courtStill { object-fit:cover; }
+.poster { position:relative; min-height:100svh; overflow:clip; isolation:isolate; background:var(--paper); }
+.posterBackground,.jerseyBackground { position:absolute; inset:0; z-index:-1; background:linear-gradient(115deg,#f6ead3 0 57%,#eebd81 57% 100%); }
+.posterBackground::before { content:''; position:absolute; inset:6% 4%; border:1px solid #162d4440; }
+.posterBackground::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(120deg,transparent 0 10vw,#162d440a 10vw calc(10vw + 1px)); }
+.posterSecondary { position:absolute; inset:24% 6% 15% 57%; background:linear-gradient(145deg,#cc814c,#af5e32); overflow:hidden; color:#fff4df; }
+.posterSecondary span { position:absolute; right:.8rem; bottom:.8rem; font-size:.65rem; letter-spacing:.12em; }
+.posterMain { position:absolute; width:36%; height:80%; left:4%; bottom:-8%; color:#162d44; opacity:.3; }
+.posterForeground { position:absolute; z-index:2; width:51%; height:82%; right:10%; bottom:1%; color:#182e4e; pointer-events:none; }
+.posterType { position:absolute; z-index:3; top:9%; left:6%; right:6%; }
+.world .poster h1 { font-size:clamp(3rem,12.6vw,14rem); line-height:.8; margin:.15em 0 .05em; max-width:100%; }
+.posterType .japaneseTitle { font:800 clamp(1.2rem,3.3vw,3rem)/1.25 var(--font-body,Arial),sans-serif; letter-spacing:.12em; }
+.posterFoot { position:absolute; inset:auto 6% 5% 6%; display:flex; justify-content:space-between; align-items:end; z-index:4; gap:1rem; }
+.posterFoot > div { background:#f6ead3db; padding:.65rem .8rem; }
+.posterFoot p { font-size:clamp(.9rem,1.5vw,1.25rem); font-weight:800; }
+.posterFoot strong { font:900 clamp(3rem,8vw,8rem)/.85 var(--font-display,Arial),sans-serif; }
+.posterFoot :global(.back-link[href="/#worlds"]) { display:none; }
+.posterFoot :global(.back-link) { display:inline-flex; margin:0 0 .45rem; font-size:.83rem; }
+/* The intro is a separate internal state, not an extra scroll chapter. */
+.positions { position:relative; background:var(--court-color,#223953); color:var(--player-ink,#fff5e6); }
+.courtIntro { min-height:100svh; position:relative; isolation:isolate; overflow:clip; display:grid; align-items:center; padding:clamp(3.5rem,8vh,6rem) 7%; }
+.introMedia,.courtShade { position:absolute; inset:0; z-index:-2; }
+.introMedia video { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#111b23; }
+.introMedia::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#121e2bd9,#121e2b18 85%); pointer-events:none; }
+.courtShade { z-index:-1; background:#0c1822a8; animation:shade-in .45s ease-out both; }
+@keyframes shade-in { from {opacity:0;} to {opacity:1;} }
+.introCopy { max-width:min(48rem,65%); position:relative; z-index:2; display:grid; gap:.9rem; justify-items:start; }
+.introCopy h2 { font-size:clamp(3rem,8vw,8rem); }
+.introCopy p:not(.kicker) { max-width:36ch; }
+.introActions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
+.introCopy button { min-height:44px; padding:.55rem .9rem; background:#f5ead7; color:#162d44; font-weight:800; border:1px solid #f5ead7; }
+.introCopy button + button { color:#f5ead7; background:#162d4499; }
+.introCharacter { position:absolute; right:5%; width:42%; height:86%; bottom:0; color:#fff3db; animation:character-in .6s cubic-bezier(.19,1,.22,1) both; }
+.introCharacter small,.characterArt small,.jerseySpike small,.jerseyLeft small,.jerseyRight small { position:absolute; bottom:3%; left:50%; transform:translateX(-50%); background:#101b27bb; color:#fff4df; padding:.2rem .4rem; text-align:center; white-space:nowrap; font-weight:700; }
+@keyframes character-in { from {opacity:0;transform:translateX(28%);} to {opacity:1;transform:translateX(0);} }
+/* One global selected marker; colour layers transition separately. */
+.courtLayout { min-height:100svh; position:relative; isolation:isolate; display:grid; grid-template-columns:70% 30%; background:var(--court-color); transition:background-color .46s ease; overflow:clip; }
+.courtLayout::before { content:''; position:absolute; inset:0 0 0 64%; background:var(--profile-color); mask-image:linear-gradient(90deg,transparent,#000 30%); z-index:-1; transition:background-color .46s ease; }
+.courtSide { min-width:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:clamp(.5rem,1.5vh,1.1rem); padding:clamp(3.5rem,7vh,5rem) 5% max(1rem,env(safe-area-inset-bottom)); }
+.courtHeader,.courtFoot { display:flex; justify-content:space-between; align-items:end; gap:.75rem; }
+.courtHeader h2 { font-size:clamp(1.9rem,4vw,4.2rem); margin-top:.18em; }
+.courtHeader small,.courtFoot small { max-width:26ch; text-align:right; }
+.courtFoot { font-size:.74rem; }
+.courtArea { position:relative; display:grid; place-items:center; min-height:0; }
+.court { position:relative; width:min(100%,calc(min(61svh,680px)*var(--court-ratio,.5))); aspect-ratio:var(--court-ratio,.5); min-width:0; box-shadow:0 16px 50px #0b152a55; }
+.teamA,.teamB { position:absolute; left:calc(50% + min(15.25svh,170px) + 1rem); writing-mode:vertical-rl; font-weight:800; font-size:.68rem; letter-spacing:.16em; }
+.teamA { bottom:16%; }.teamB { top:16%; }
+.marker { position:absolute; width:clamp(42px,5.3vh,54px); height:clamp(42px,5.3vh,54px); transform:translate(-50%,-50%); border:0; background:transparent; padding:0; display:grid; place-items:center; border-radius:50%; z-index:1; }
+.marker::before { content:''; position:absolute; inset:1px; border:1px solid #fff8e2a0; border-radius:50%; pointer-events:none; }
+.marker > span:not(.ball) { display:grid; place-items:center; background:var(--marker); color:var(--marker-ink); width:68%; height:68%; border-radius:50%; font-weight:900; box-shadow:0 2px 8px #14283e44; }
+.ball { position:relative; display:block; width:90%; height:90%; animation:ball-spin 5s linear infinite; }
+.ball svg { display:block; width:100%; height:100%; }
+.positions[data-positions-visible='false'] .ball { animation-play-state:paused; }
+@keyframes ball-spin { to { transform:rotate(360deg); } }
+.profileSide { min-width:0; padding:clamp(3.5rem,7vh,5rem) clamp(.9rem,2vw,2.2rem) 1.3rem 0; display:grid; overflow:clip; }
+.profile { position:relative; display:grid; grid-template-rows:minmax(180px,1fr) auto; align-content:end; min-width:0; min-height:0; }
+.characterArt { position:relative; min-height:clamp(170px,45svh,540px); color:var(--player-accent); }
+.characterArt .athlete { max-height:58svh; }
+.characterArt small { bottom:0; left:0; transform:none; max-width:55%; white-space:normal; }
+.playerInfo { position:relative; z-index:1; display:grid; gap:.45rem; padding-top:1rem; }
+.playerInfo h3 { font-size:clamp(1.7rem,3.5vw,4rem); overflow-wrap:anywhere; }
+.playerInfo h3 span { display:inline-block; font-size:.42em; letter-spacing:.025em; line-height:1.2; }
+.playerInfo p:not(.kicker) { font-size:clamp(.82rem,1.1vw,1rem); line-height:1.45; }
+.playerInfo small { color:var(--player-accent); }
+.profile[data-player-phase='enter'] .playerInfo h3 { animation:name-in .42s .18s both cubic-bezier(.19,1,.22,1); }
+.profile[data-player-phase='enter'] .playerInfo p:not(.kicker) { animation:name-in .4s .3s both ease-out; }
+@keyframes name-in { from{opacity:0;transform:translateY(12px) scale(.94);} to{opacity:1;transform:translateY(0) scale(1);} }
+.stats { position:absolute; right:0; bottom:clamp(8rem,18svh,12rem); width:clamp(75px,9.5vw,145px); color:var(--player-accent); background:#14283e70; border-radius:12px; text-align:center; padding:.15rem; }
+.stats svg { display:block; width:100%; height:auto; }
+.stats small { display:block; font-size:.6rem; color:var(--player-ink); }
+.stats ol { text-align:left; padding:0 0 0 1.1rem; margin:.2rem 0; font-size:.65rem; line-height:1.3; overflow-wrap:anywhere; }
+/* The Jersey is a stationary native sticky layer. No wheel listener or lock. */
+.story { position:relative; isolation:isolate; }
+.jersey { position:relative; isolation:isolate; overflow:clip; min-height:100svh; background:#f5ead7; color:#162d44; }
+.jerseyBackground { background:radial-gradient(ellipse at 50% 45%,#fff7e7,#dfc9a7); }
+.jerseyBackground::after { content:''; position:absolute; inset:6%; border:1px solid #162d4430; }
+.jerseyLeft,.jerseyRight { position:absolute; width:34%; height:78%; bottom:0; color:#233b51; }
+.jerseyLeft { left:-5%; transform:translateX(calc(-4vw * var(--jersey-travel,0))); }.jerseyRight { right:-5%; transform:translateX(calc(-1.8vw * var(--jersey-travel,0))); }
+.jerseyLeft small,.jerseyRight small { bottom:8%; }
+.jerseyTitle { position:absolute; top:10%; left:24%; right:24%; text-align:center; z-index:1; }
+.jerseyTitle h2 { font-size:clamp(3.3rem,10vw,11rem); margin-top:.1em; }
+.jerseyNumber { position:absolute; inset:20% 0 auto; text-align:center; font:900 clamp(10rem,34vw,30rem)/.8 var(--font-display,Arial),sans-serif; color:#d68a44; opacity:.65; pointer-events:none; }
+.jerseyTextLeft,.jerseyTextRight { position:absolute; top:55%; z-index:3; max-width:24%; font:900 clamp(1.1rem,2.25vw,2.6rem)/.9 var(--font-display,Arial),sans-serif; }
+.jerseyTextLeft { left:18%; text-align:right; width:20%; transform:translateX(calc(-6vw * var(--jersey-travel,0))); }.jerseyTextRight { right:18%; text-align:left; width:20%; transform:translateX(calc(-2.7vw * var(--jersey-travel,0))); }
+.jerseyTextLeft small,.jerseyTextRight small { display:block; font:700 .66rem/1.4 var(--font-body,Arial),sans-serif; letter-spacing:.09em; margin-top:.7rem; }
+.jerseySpike { position:absolute; z-index:2; height:65%; width:34%; left:33%; bottom:5%; color:#162d44; transform:translateX(calc(-1vw * var(--jersey-travel,0))) translateY(calc(-1.4vh * var(--jersey-travel,0))); }
+.jerseyFoot { position:absolute; bottom:3%; left:6%; right:6%; text-align:center; font-size:.69rem; font-weight:800; letter-spacing:.14em; }
+.world :global(#volleyball-journey) { display:block; align-content:normal; position:relative; z-index:1; background:transparent; }
+.storyStage { position:relative; background:#171e26; color:#f5ead7; min-width:0; }
+.rallyTrack { display:grid; }
+.rallyPanel,.technical,.archive,.finale { position:relative; min-height:100svh; overflow:clip; isolation:isolate; }
+.rallyPanel { background:#171e26; padding:7% 6%; }
+.rallyPanel > .kicker { position:absolute; top:8%; left:6%; z-index:2; color:#e8ac65; }
+.rallyOpening,.point { display:grid; align-content:center; justify-items:start; gap:1.1rem; }
+.rallyOpening h2 { max-width:12ch; font-size:clamp(3rem,10vw,10rem); line-height:.86; }
+.rallyOpening > p:not(.kicker),.point > p:not(.kicker) { max-width:34ch; margin-left:clamp(0px,8vw,130px); }
+.rallyIndex { position:absolute; bottom:6%; left:6%; color:#e8ac65; font-size:.67rem; letter-spacing:.13em; font-weight:700; }
+.storyPhoto { position:absolute; margin:0; left:var(--x); top:var(--y); width:var(--w); height:var(--h); z-index:var(--layer); min-width:0; }
+.photoImage { position:relative; height:calc(100% - 1.1rem); background:#304454; overflow:hidden; }
+.photoIllustration { position:absolute; inset:6% 8% 0; color:#e1d2b6; }
+.photoPending { position:absolute; bottom:0; left:0; right:0; padding:.2rem .35rem; background:#101b27cc; color:#fff1d5; font-size:clamp(.48rem,.7vw,.68rem); line-height:1.25; }
+.storyPhoto figcaption { font-size:.62rem; letter-spacing:.03em; color:#dcc7aa; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-top:.15rem; }
+.rallyText { position:absolute; z-index:4; transform:translateX(var(--slide-shift,0px)); width:40%; left:6%; top:42%; }
+.rallyText h3 { font-size:clamp(2.7rem,6vw,7rem); margin-bottom:.22em; }
+.rallyText p { font-size:clamp(.84rem,1.15vw,1.2rem); max-width:32ch; }
+.receive,.block { left:48%; top:59%; }.set,.dig { left:22%; top:73%; width:56%; }.attack { left:8%; top:55%; }.serve { top:45%; }
+.point { justify-items:center; text-align:center; }.point h2 { font-size:clamp(5rem,19vw,19rem); letter-spacing:-.05em; }.point > p:not(.kicker) { margin:0; }
+.technical { display:grid; grid-template-columns:1.05fr 1fr; align-items:center; gap:5%; padding:7% 6%; background:#f1e6cf; color:#172b3f; }
+.technical h2 { font-size:clamp(2.9rem,6.3vw,7.6rem); margin:.22em 0; }.technical p:not(.kicker) { max-width:40ch; }
+.technical dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin:2rem 0 0; }
+.technical dl > div { border-top:1px solid #172b3f55; padding:.45rem 0; }.technical dt { font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }.technical dd { margin:0; font:900 clamp(2rem,4vw,4rem)/1 var(--font-display,Arial),sans-serif; }
+.techDrawing { min-width:0; text-align:center; }.techDrawing svg { width:100%; max-height:56svh; display:block; }.techDrawing small { display:block; margin-top:.5rem; }
+.archive { background-color:#17222b; background-image:linear-gradient(#b9c1c00c 1px,transparent 1px),linear-gradient(90deg,#b9c1c00c 1px,transparent 1px); background-size:6vw 6vw; padding:7% 6%; }
+.archive > .kicker { color:#e8ac65; position:absolute; top:7%; left:6%; }
+.archive h2 { position:absolute; z-index:5; top:36%; left:38%; width:40%; font-size:clamp(2.4rem,4.5vw,5rem); text-shadow:0 2px 14px #101b27; }
+.archiveNote { position:absolute; bottom:6%; left:6%; max-width:36ch; font-size:.8rem; }
+.finale { background:#0f1d2b; display:grid; align-items:end; padding:7% 6% 10%; }
+.finalMedia,.finalShade { position:absolute; inset:0; z-index:0; }.finalShade { z-index:1; pointer-events:none; background:linear-gradient(180deg,#14283e22,#0b1424bd); }
+.finalAthlete { position:absolute; right:10%; width:55%; height:94%; bottom:0; color:#e9bc84; }
+.finalMedia video { position:absolute; width:100%; height:100%; inset:0; object-fit:contain; background:#101820; }
+.finalCopy { position:relative; z-index:2; display:grid; gap:.85rem; pointer-events:none; }
+.finalCopy h2 { font-size:clamp(4rem,14vw,15rem); max-width:10ch; line-height:.78; text-shadow:0 3px 24px #0c1629a0; }
+.finalCopy p:not(.kicker) { font-size:clamp(1rem,1.5vw,1.4rem); }
+/* Desktop enhancement only after measuring the real rail. Static document is
+   the fallback for narrow/short, reduced-motion and script-disabled visitors. */
+.story[data-story-pinned='true'] .jersey { position:sticky; top:0; z-index:0; height:100svh; }
+.story[data-story-pinned='true'] :global(#volleyball-journey) { min-height:var(--journey-height,100svh); }
+.story[data-story-pinned='true'] .storyStage { position:sticky; top:0; height:100svh; overflow:clip; isolation:isolate; }
+.story[data-story-pinned='true'] .rallyTrack { position:relative; display:flex; width:100%; height:100%; will-change:transform; }
+.story[data-story-pinned='true'] .rallyPanel { flex:0 0 100%; min-width:0; height:100%; min-height:0; }
+.story[data-story-pinned='true'] :is(.technical,.archive,.finale) { position:absolute; inset:0; min-height:0; height:100%; }
+.story[data-story-pinned='true'] .technical { z-index:3; visibility:hidden; }
+.story[data-story-pinned='true'] .archive { z-index:2; visibility:hidden; }
+.story[data-story-pinned='true'] .finale { z-index:4; visibility:hidden; }
+@media (max-width:899px),(max-height:519px),(prefers-reduced-motion:reduce) {
+  .rallyPanel { min-height:100svh; display:grid; align-content:center; gap:1rem; padding:4rem 6% 2.5rem; }
+  .rallyPanel:not(.rallyOpening):not(.point) > .kicker { position:static; }
+  .rallyPanel:not(.rallyOpening):not(.point) .storyPhoto { position:relative; inset:auto; width:100%; height:auto; aspect-ratio:16/10; max-width:650px; }
+  .rallyPanel:not(.rallyOpening):not(.point) .storyPhoto:nth-of-type(2) { width:45%; aspect-ratio:4/3; justify-self:end; }
+  .rallyText { position:relative; inset:auto; width:100%; transform:none; order:2; }
+  .rallyPanel:not(.rallyOpening):not(.point) .rallyIndex { position:static; order:3; }
+  .technical { min-height:100svh; padding:4rem 6% 2rem; }
+  .archive { display:grid; grid-template-columns:1fr 1fr; align-content:center; align-items:start; gap:1rem; padding:4rem 6% 2rem; }
+  .archive > .kicker,.archive h2,.archiveNote { position:static; grid-column:1/-1; width:auto; }.archive h2 { font-size:clamp(3rem,8vw,6rem); }
+  .archive .storyPhoto { position:relative; inset:auto; width:100%; height:auto; aspect-ratio:4/5; }.archive .storyPhoto:nth-of-type(even) { aspect-ratio:5/4; margin-top:10%; }
+}
+@media (max-width:820px) {
+  .posterType { top:13%; }.world .poster h1 { font-size:clamp(2.4rem,12.6vw,9rem); }
+  .posterSecondary { inset:32% 6% 15% 43%; }.posterMain { width:47%; height:68%; }.posterForeground { width:68%; height:70%; right:0; }
+  .courtLayout { grid-template-columns:minmax(0,1fr); }.courtLayout::before { inset:46% 0 0; mask-image:linear-gradient(180deg,transparent,#000 24%); }
+  .courtSide { padding:4rem 5% 1rem; }.courtHeader { align-items:start; }.courtHeader small { max-width:15ch; }.courtFoot { flex-direction:column; align-items:start; }.courtFoot small { text-align:left; max-width:100%; }
+  .court { width:min(64vw,280px,calc(61svh*var(--court-ratio,.5))); }.teamA,.teamB { left:calc(50% + min(32vw,140px,15.25svh) + .45rem); }
+  .profileSide { padding:1rem 6% 2rem; }.profile { grid-template-columns:minmax(0,1fr) minmax(0,.85fr); grid-template-rows:auto auto; gap:.55rem; align-items:center; }.characterArt { min-height:230px; grid-row:1/3; }.characterArt .athlete { max-height:45svh; }.characterArt small{max-width:100%;}.stats { position:relative; inset:auto; width:min(100%,118px); justify-self:end; }.playerInfo { padding:0; }.playerInfo h3 { font-size:clamp(1.5rem,6vw,2.6rem); }
+  .introCopy { max-width:70%; }.introCopy h2 { font-size:clamp(2.3rem,9vw,5.5rem); }.introCharacter { right:0; width:48%; height:65%; opacity:.82; }
+  .jerseyTitle { top:12%; left:15%; right:15%; }.jerseyTitle h2 { font-size:clamp(3rem,15vw,7rem); }.jerseyLeft,.jerseyRight { width:48%; height:57%; }.jerseyLeft { left:-13%; }.jerseyRight { right:-13%; }.jerseyNumber { top:31%; font-size:clamp(11rem,60vw,25rem); }.jerseySpike { width:64%; left:18%; height:65%; }.jerseyTextLeft { left:5%; top:29%; width:31%; max-width:31%; text-align:left; }.jerseyTextRight { right:5%; top:29%; width:31%; max-width:31%; text-align:right; }.jerseyLeft small,.jerseyRight small { font-size:.5rem; white-space:normal; width:80%; }
+  .technical { grid-template-columns:minmax(0,1fr); align-content:center; gap:1rem; }.technical dl { margin:1rem 0; }.techDrawing svg { max-height:34svh; }
+}
+@media (max-height:519px) and (orientation:landscape) { .courtLayout { grid-template-columns:1fr 1fr; }.courtSide { padding:3rem 3% 1rem; }.court { width:min(28vw,175px); }.profileSide { padding:3rem 4% 1rem; }.profile { grid-template-columns:1fr .9fr; grid-template-rows:auto auto; gap:.5rem; }.characterArt { grid-row:1/3; min-height:190px; }.characterArt .athlete { max-height:48svh; }.stats { position:relative; inset:auto; width:85px; justify-self:end; }.playerInfo { padding:0; }.playerInfo h3 { font-size:1.55rem; }.introCopy { gap:.5rem; }.introCopy h2 { font-size:clamp(2.2rem,8vw,4rem); }.posterFoot { bottom:2%; }.posterType { top:15%; }.world .poster h1 { font-size:min(13vw,22svh); }.jerseyTitle h2 { font-size:clamp(2.3rem,8vw,5rem); }.jerseyNumber { font-size:48svh; } }
+@media (prefers-reduced-motion:reduce) { .world * { animation:none !important; transition:none !important; }.introCharacter,.ball { transform:none; } }

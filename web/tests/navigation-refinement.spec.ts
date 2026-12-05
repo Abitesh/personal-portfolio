@@ -145,7 +145,7 @@ test('Designer chapter menu bypasses book, visits every section and resets Poste
 test('all other world menus use real anchors and fit the viewport', async ({ page }) => {
   const configurations = [
     ['/editor', ['Home', 'Worlds', 'Studio', 'Editing Journey', 'Workflow']],
-    ['/volleyball', ['Home', 'Worlds', 'Volleyball', 'Positions', 'Outside Hitter', 'Journey', 'Highlights']],
+    ['/volleyball', ['Home', 'Worlds', 'Volleyball', 'Positions', 'Jersey', 'My Journey']],
     ['/developer', ['Home', 'Worlds', 'Workbench', 'Sneak-Peek', 'Projects', 'Technical interests']],
   ] as const;
   for (const [route, labels] of configurations) {
@@ -187,11 +187,15 @@ test('expected WebGL refusal stays on the fallback without renderer exceptions',
       return Reflect.apply(getContext, this, args);
     } as typeof getContext;
   });
-  for (const route of ['developer', 'editor', 'volleyball']) {
+  for (const route of ['developer', 'editor']) {
     await page.goto('/' + route);
     await expect.poll(() => page.evaluate(() => (window as unknown as { __refusedWebGL: number }).__refusedWebGL)).toBeGreaterThan(0);
     await expect(page.locator('canvas')).toHaveCount(0);
     await expect(page.locator(route === 'developer' ? '[data-scene=fallback]' : '[data-day5-scene=fallback]')).toBeVisible();
   }
+  await page.goto('/volleyball');
+  await expect(page.getByRole('heading',{level:1,name:'VOLLEYBALL'})).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __refusedWebGL: number }).__refusedWebGL)).toBe(0);
   expect(noise).toEqual([]);
 });
