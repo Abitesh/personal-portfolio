@@ -10,6 +10,7 @@ from pathlib import Path
 from detailed_city_review import ROOT, prepare_routes, safe_read
 from npc_preview import npc_review_routes
 from living_city_preview import living_city_routes
+from miniature_preview import miniature_routes
 
 HOST = "127.0.0.1:3310"
 ORIGINS = {"http://127.0.0.1:3000", "http://127.0.0.1:3100"}
@@ -44,6 +45,11 @@ def review_routes():
     except (OSError, ValueError, KeyError, TypeError):
         print("Living city review pack rejected. Using the Day 5.1 city.", file=sys.stderr)
         routes["/living/index.json"] = b'{"models":[]}'
+    try:
+        routes.update(miniature_routes(ROOT))
+    except (OSError, ValueError, KeyError, TypeError):
+        print("Private miniature pack rejected. Using the original hub figures.", file=sys.stderr)
+        routes["/miniatures/index.json"] = b'{"models":[]}'
     return routes
 
 

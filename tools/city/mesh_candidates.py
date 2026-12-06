@@ -66,8 +66,8 @@ def select(meta, slug, version, lod):
         raise ValueError("Missing SHA256")
     return {"url": TEVY + path, "bytes": entry["bytes"], "expected_sha256": entry["sha256"]}
 
-def inspect_glb(data, animated=False):
-    if len(data) < 20 or len(data) > LIMIT:
+def inspect_glb(data, animated=False, *, max_bytes=LIMIT):
+    if len(data) < 20 or len(data) > max_bytes:
         raise ValueError("Invalid GLB size")
     magic, ver, length = struct.unpack_from("<4sII", data)
     if magic != b"glTF" or ver != 2 or length != len(data):
