@@ -5,8 +5,12 @@ test('editor links, placeholder footage, and accessible timeline are independent
   await expect(page.getByRole('heading', { level: 1, name: 'Every frame tells a story.' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Main monitor/ })).toHaveCount(0);
-  await page.goto('/editor#showreel');
   const stage = page.locator('[data-edit-index]');
+  // The first controller paint is emitted only after hydration and listener setup.
+  // Exercise native same-document hash navigation, not a second goto racing Next.
+  await expect(stage).toHaveAttribute('data-edit-phase', /.+/);
+  await page.evaluate(() => { location.hash = 'showreel'; });
+  await expect(page).toHaveURL(/#showreel$/);
   await expect(stage).toHaveAttribute('data-edit-index', '0');
   await expect(stage.getByRole('heading', { name: 'The First Cut' })).toBeVisible();
   const clip = stage.getByRole('button', { name: 'Edit 3: Beyond the Frame' });
@@ -16,7 +20,10 @@ test('editor links, placeholder footage, and accessible timeline are independent
   await expect(stage).toHaveAttribute('data-edit-settled', 'true');
   await expect(stage.getByRole('heading', { name: 'Beyond the Frame' })).toBeVisible();
   await expect(stage.locator('video')).toHaveCount(1);
+  await expect(page).toHaveURL(/#showreel$/);
   await page.reload();
+  await expect(page).toHaveURL(/#showreel$/);
+  await expect(stage).toHaveAttribute('data-edit-index', '0');
   await expect(stage.getByRole('heading', { name: 'The First Cut' })).toBeVisible();
 });
 

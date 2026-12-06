@@ -201,7 +201,15 @@ export function wheelIntent(previous: WheelBurst | null, delta: number, now: num
   const weakTail = sameDirection && previous.accepted && gap < 260 &&
     (magnitude < Math.max(INTENT_PX, previous.peak * .15) ||
       (previous.decaying && magnitude <= previous.magnitude && magnitude < previous.peak * .45));
-  const flatLargeBurst = sameDirection && previous.accepted && gap < 200 &&
+  // A stream of virtually identical large samples can be delivered with
+  // longer scheduler gaps under concurrent browser load. Extend only that
+  // narrow, non-decaying envelope; ordinary gestures retain WHEEL_GAP and
+  // variable large samples retain the existing 200ms envelope. There is no
+  // physical gesture identifier in WheelEvent, so a quiet gap still ends it.
+  const repeatedLargeSample = sameDirection && previous.accepted && !previous.decaying &&
+    magnitude >= 160 && previous.magnitude >= 160 &&
+    Math.abs(magnitude - previous.magnitude) <= previous.magnitude * .05;
+  const flatLargeBurst = sameDirection && previous.accepted && gap < (repeatedLargeSample ? 400 : 200) &&
     magnitude >= 160 && previous.magnitude >= 160 &&
     magnitude >= previous.magnitude * .8 && magnitude <= previous.magnitude * 1.25;
   const fresh = !previous || direction !== previous.direction ||

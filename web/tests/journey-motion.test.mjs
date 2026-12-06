@@ -160,3 +160,25 @@ test('large wheel bursts tolerate delayed delivery without skipping; discrete in
   next = wheelIntent(next.burst, 90, 260);
   assert.equal(next.accepted, true);
 });
+
+
+test('scheduler-delayed repeated large wheel samples retain one destination without blocking new intent', () => {
+  let burst = null, requested = 1, accepted = 0;
+  for (const [t, delta] of [[0,220],[225,220],[510,221],[845,219],[1175,220],[1550,220]]) {
+    const result = wheelIntent(burst, delta, t); burst = result.burst;
+    if (result.accepted) { accepted++; requested = nextDestination(requested, burst.direction, 5, true); }
+  }
+  assert.equal(accepted, 1);
+  assert.equal(requested, 2);
+  // A genuinely quiet interval ends the repeated-large envelope.
+  assert.equal(wheelIntent(burst, 220, 1950).accepted, true);
+  // A substantial change of effort is not part of the narrow extension.
+  assert.equal(wheelIntent(burst, 280, 1800).accepted, true);
+  // Small, discrete gestures and immediate reversals remain responsive.
+  let next = wheelIntent(burst, 80, 1685);
+  assert.equal(next.accepted, true);
+  next = wheelIntent(next.burst, 80, 1820);
+  assert.equal(next.accepted, true);
+  assert.equal(wheelIntent(next.burst, -80, 1821).accepted, true);
+  assert.equal(wheelIntent(burst, -220, 1551).accepted, true);
+});

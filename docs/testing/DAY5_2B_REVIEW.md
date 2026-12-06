@@ -87,3 +87,12 @@ Replace the implementation-specific restoration-mode assertion with the actual E
 ### Post-commit regression correction
 
 The owner applied Fix 04 and reported 81 passing browser tests, three intentional skips and two failures of the same new legacy-reload regression. Both ordinary and rapid scrolling and the original day5 reload test passed. The new test had reached Edit 03 at 50%, but the URL lacked its legacy fragment before reload; this is distinct from the previous scroll-restoration-mode assertion. Its immediate same-document fragment navigation after `/editor` can race application hydration. Use a fresh document navigation to `/editor#showreel` per motion mode and assert that the URL is correct before and after selection and reload. Keep all existing selection, exact scroll position, automatic restoration, synthetic late restoration and subsequent interaction assertions. The original same-page entry regression remains intact. No runtime changes; the precise framework cause of the lost fragment is not established and full application verification remains required.
+
+
+### Integration follow-up: delayed flat wheel bursts (2026-12-06)
+
+The owner's Refinement 03 Fix 01 verification passed all 24 repeated Designer cases, all 40 unit tests, lint, typecheck and production build. The full browser suite reported 100 passes, three intentional skips and one desktop failure at `editor-journey.spec.ts:69`: the six-event 220px burst selected Edit 04 instead of Edit 03. The recorded target was 3 (zero-based), not just unfinished composition motion. Actual event timestamps were not logged, so the exact delivery gap is unconfirmed.
+
+The existing input classifier accepted a new large flat burst after a 200ms gap. Extend the non-decaying, nearly identical (within 5%, both at least 160px) same-direction sample envelope to 400ms. Variable large deltas retain the 200ms envelope; small gestures, quiet gaps, renewed effort and reversal retain their previous rules. No scroll geometry, settle clocks, animation timings or media layout changed. WheelEvent cannot identify physical gestures: two nearly identical large intentional inputs separated by less than 400ms can be merged. Physical trackpad acceptance remains necessary.
+
+A deterministic regression covers gaps of 225–375ms, exact requested destination, quiet expiry, changed effort, smaller repeated gestures and reversal. The existing real-wheel browser regression is retained unchanged. Full Next.js lint, typecheck, build and browser verification of this correction remain owner-side gates.

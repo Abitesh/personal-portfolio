@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import styles from './designer-exhibits.module.css';
 import '../world-fullscreen.css';
 import { damp, posterPose, resist, settlePoster, travelIndex, releaseVelocity, settlePosition, posterSpacing } from './poster-motion';
@@ -64,6 +64,7 @@ export function BookOpening({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<'closed' | 'opening' | 'done'>('closed');
   const entranceStart = useRef<number | null>(null);
   const activation = useRef<number | null>(null);
+  const requestedAnchor = useRef<string | null>(null);
   useEffect(() => {
     entranceStart.current = performance.now();
     return () => {
@@ -85,11 +86,67 @@ export function BookOpening({ children }: { children: ReactNode }) {
       // A new chapter may have been requested while the gate was dismissing.
       if (window.location.hash !== hash) return;
       if (activation.current !== null) window.clearTimeout(activation.current);
+      // Record the request before committing the gate dismissal. Its scroll
+      // belongs to the resulting unlocked document, not the previous fixed body.
+      requestedAnchor.current = hash;
       setPhase('done');
-      try { document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'start' }); } catch { /* Ignore a malformed hash. */ }
     });
     return () => cancelAnimationFrame(frame);
   }, [hydrated, hash, phase]);
+
+  useLayoutEffect(() => {
+    if (!hydrated || phase !== 'done' || !hash || requestedAnchor.current !== hash) return;
+    let destination: HTMLElement | null = null;
+    try { destination = document.getElementById(decodeURIComponent(hash.slice(1))); } catch { return; }
+    const target = destination, body = content.current;
+    if (!target || !body) return;
+    requestedAnchor.current = null;
+    // Initial fragment arrival must use the unlocked, committed layout. Late
+    // fonts/viewport layout may move that anchor even after the URL is correct.
+    let released = false, frame = 0, lastY = window.scrollY, lastDocumentTop = NaN;
+    function align(initial = false) {
+      if (released || window.location.hash !== hash || document.querySelector('[data-book-phase]')) return;
+      const top = target!.getBoundingClientRect().top, documentTop = window.scrollY + top;
+      // Once the initial landing is established, any independent document
+      // movement owns the position, even without a wheel or pointer event
+      // (assistive navigation, scrollbar changes, script-driven scrolling).
+      // Native scroll anchoring can change Y while keeping the target aligned.
+      if (!initial && Math.abs(window.scrollY - lastY) > 2 && Math.abs(top) > 2) {
+        release();
+        return;
+      }
+      if (initial || (Math.abs(documentTop - lastDocumentTop) > 1 && Math.abs(window.scrollY - lastY) <= 2)) {
+        if (Math.abs(top) > 1) target!.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+      lastY = window.scrollY;
+      lastDocumentTop = lastY + target!.getBoundingClientRect().top;
+      if (Math.abs(target!.getBoundingClientRect().top) <= 2) {
+        body!.parentElement?.setAttribute('data-book-anchor', hash.slice(1));
+      }
+    }
+    const afterLayout = () => {
+      if (released || frame) return;
+      // No forced follow-up landing: a visitor can scroll between frames.
+      frame = requestAnimationFrame(() => { frame = 0; align(); });
+    };
+    const geometryChanged = () => align();
+    const observer = new ResizeObserver(geometryChanged);
+    observer.observe(body); observer.observe(target);
+    const inputs = ['pointerdown', 'touchstart', 'wheel', 'keydown', 'portfolio:chapter', 'popstate', 'hashchange'] as const;
+    function release() {
+      if (released) return;
+      released = true; cancelAnimationFrame(frame); observer.disconnect();
+      for (const event of inputs) window.removeEventListener(event, release);
+      window.removeEventListener('scroll', geometryChanged);
+      window.removeEventListener('pageshow', afterLayout); window.removeEventListener('load', afterLayout);
+    }
+    for (const event of inputs) window.addEventListener(event, release, { passive: true });
+    window.addEventListener('scroll', geometryChanged, { passive: true });
+    window.addEventListener('pageshow', afterLayout); window.addEventListener('load', afterLayout);
+    align(true); afterLayout();
+    void document.fonts?.ready.then(() => { if (!released) align(); });
+    return release;
+  }, [hydrated, phase, hash]);
 
   useEffect(() => {
     if (phase !== 'opening' || !active) return;
@@ -489,7 +546,7 @@ export function PosterShowcase() {
           <h3 key={index} className={styles.posterTitle}>{posters[index].title}</h3>
         </div>
       </header>
-      <div ref={cards} className={styles.posterDeck}
+      <div ref={cards} data-poster-deck className={styles.posterDeck}
         onPointerDown={event => {
           if (!event.isPrimary || event.button !== 0) return;
           swallowClick.current = false;
@@ -528,8 +585,15 @@ export function PosterShowcase() {
           target.current = reduce ? clamp(raw, 0, last) : resist(raw, last);
           wakeFrame.current();
         }}
-        onPointerUp={event => endDrag(false, event.timeStamp)} onPointerCancel={event => endDrag(true, event.timeStamp)} onLostPointerCapture={event => endDrag(true, event.timeStamp)}
-        onPointerLeave={() => { pointer.current.hover = false; if (!drag.current?.moved) drag.current = null; wakeFrame.current(); }}
+        onPointerUp={event => { if (drag.current?.id === event.pointerId) endDrag(false, event.timeStamp); }}
+        onPointerCancel={event => { if (drag.current?.id === event.pointerId) endDrag(true, event.timeStamp); }}
+        onLostPointerCapture={event => {
+          // A touch starts with implicit capture on the artwork child. Moving
+          // capture to this deck emits a bubbling lostpointercapture from that
+          // child; it is not a cancellation of the ongoing deck gesture.
+          if (event.target === event.currentTarget && drag.current?.id === event.pointerId) endDrag(true, event.timeStamp);
+        }}
+        onPointerLeave={event => { pointer.current.hover = false; if (event.pointerType === 'mouse' && !drag.current?.moved) drag.current = null; wakeFrame.current(); }}
         onClickCapture={event => { if (swallowClick.current && event.detail > 0) { swallowClick.current = false; event.preventDefault(); event.stopPropagation(); } }}>
         <span data-poster-step className={styles.stepProbe} aria-hidden="true" />
         {posters.map((art, i) => <button ref={node => { buttons.current[i] = node; }} type="button" key={art.title} className={styles.posterCard} aria-label={`Select Poster 0${i + 1}: ${art.title}`} aria-pressed={i === index} tabIndex={i === index ? 0 : -1} data-poster-card={i} data-current={i === index} onClick={() => select(i)} style={{ '--offset': i, '--distance': i, '--angle': `${i * -13}deg`, '--order': count - i, '--float-delay': `${i * -.63}s` } as CSSProperties}>

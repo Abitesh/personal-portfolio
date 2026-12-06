@@ -42,14 +42,20 @@ test('native scroll selects all five posters and reverses without trapping the p
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/designer#posters');
   const stage = page.locator('[data-poster-index]');
+  await expect(stage).toHaveAttribute('data-poster-ready', 'true');
+  await expect(page.locator('[data-book-anchor]')).toHaveAttribute('data-book-anchor', 'posters');
   const go = async (index: number) => {
     await stage.evaluate((el, i) => {
       const section = el.closest('section')!;
       const top = parseFloat(getComputedStyle(el).top) || 0;
       const start = window.scrollY + section.getBoundingClientRect().top - top;
-      window.scrollTo(0, start + (section.offsetHeight - (el as HTMLElement).offsetHeight) * (i + .5) / 5);
+      window.scrollTo({ top: start + (section.offsetHeight - (el as HTMLElement).offsetHeight) * (i + .5) / 5, behavior: 'instant' });
+      // A late lifecycle notification must not restore the opening anchor.
+      if (i === 1) window.dispatchEvent(new PageTransitionEvent('pageshow'));
     }, index);
     await expect(stage).toHaveAttribute('data-poster-index', String(index));
+    await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+    await expect(stage).toHaveAttribute('data-poster-position', index.toFixed(3));
   };
   for (const i of [0, 1, 2, 3, 4, 3, 2, 1, 0]) await go(i);
   const bounds = (await stage.boundingBox())!;
@@ -211,14 +217,25 @@ test('poster text, circular reveal and touch navigation stay synchronized', asyn
   await expect(stage).toHaveAttribute('data-poster-ready', 'true');
   await expect(stage.getByRole('heading', { name: names[0], exact: true })).toBeVisible();
   if (info.project.use.hasTouch) {
-    const bounds = (await stage.boundingBox())!;
+    // A hydrated deck may still be waiting for native fragment placement.
+    await expect.poll(() => stage.evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(2);
+    const deck = stage.locator('[data-poster-deck]');
+    const bounds = (await deck.boundingBox())!;
     const session = await page.context().newCDPSession(page);
-    const y = bounds.y + bounds.height * .53;
-    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.width * .86, y }] });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: bounds.width * .28, y }] });
-    await expect.poll(() => stage.evaluate(el => Number((el as HTMLElement).dataset.posterPosition))).toBeGreaterThan(1.5);
-    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await session.detach();
+    const card = (await deck.locator('[data-poster-card="0"]').boundingBox())!;
+    const x = card.x + card.width * .78, y = card.y + card.height * .5;
+    expect(await deck.evaluate((el, point) => Boolean(document.elementFromPoint(point.x, point.y)?.closest('[data-poster-card]') && el.contains(document.elementFromPoint(point.x, point.y))), { x, y })).toBe(true);
+    try {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      // Exercise actual implicit-child to explicit-deck pointer-capture transfer.
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - bounds.width * .16, y }] });
+      await expect.poll(() => stage.evaluate(el => Number((el as HTMLElement).dataset.posterPosition))).toBeGreaterThan(.4);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - bounds.width * .56, y }] });
+      await expect.poll(() => stage.evaluate(el => Number((el as HTMLElement).dataset.posterPosition))).toBeGreaterThan(1.5);
+    } finally {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await session.detach();
+    }
     // The swipe owns the position until it has settled. Do not mistake the
     // still-mounted outgoing title for completion and overwrite the gesture.
     await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
@@ -347,4 +364,25 @@ test('spaced posters retain their central size and per-poster complementary acce
     expect(geometry.width).toBe(geometry.viewport);
     await expect(stage.locator('[data-poster-gradient]')).toHaveCSS('visibility', 'visible');
   }
+});
+
+
+test('initial Designer chapter landing survives late layout without reclaiming user scrolling', async ({ page }) => {
+  await page.goto('/designer#process');
+  await expect(page.locator('[data-book-anchor]')).toHaveAttribute('data-book-anchor', 'process');
+  await expect(page).toHaveURL(/#process$/);
+  await expect(page.locator('[data-book-phase]')).toHaveCount(0);
+  const process = page.locator('#process');
+  await expect.poll(() => process.evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(2);
+  // Disable native scroll anchoring to exercise a real late-layout displacement.
+  await page.evaluate(() => {
+    document.documentElement.style.overflowAnchor = 'none';
+    document.getElementById('the-designer')!.style.marginBottom = `${innerHeight * 1.5}px`;
+  });
+  await expect.poll(() => process.evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(2);
+  await page.keyboard.press('Shift'); // Real input releases initial arrival ownership.
+  const scroll = await page.evaluate(() => scrollY);
+  await page.evaluate(() => { document.getElementById('the-designer')!.style.marginBottom = `${innerHeight * 3}px`; });
+  await expect.poll(() => process.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(100);
+  expect(Math.abs(await page.evaluate(() => scrollY) - scroll)).toBeLessThan(2);
 });
