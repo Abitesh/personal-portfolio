@@ -69,3 +69,9 @@
 - Supersede the drawer with four inline links (Home, Worlds, About, Resume) beside a transparent hamburger; reveal from the right, with Escape dismissal and reduced-motion support.
 - Remove boxes from Skip intro and Recruiter mode; retain dark ink on the non-cinematic fallback and white controls over the cinematic.
 - TypeScript syntax and isolated Chromium CSS checks passed at five viewport widths (320–1440px). Full application tests and owner visual approval remain pending. No cinematic or identity transition source changed.
+
+## Day 5.2D — miniature review preparation
+
+- Verified the owner's clean pushed baseline `fcf9e1623c30bfa31a99b72d9da604637eb5d969`. The owner reported 41 passing unit tests and 101 passing normal browser tests (three intentional skips).
+- Prepared separate private derivatives for the exact seven supplied models; authored Oikawa's airborne deformation, seated Spider-Man and lowered Midoriya arms. Preserved the spiral, role order, labels, camera, existing Designer table and unrelated world routes.
+- Added an optional exact-name, hash-validated miniature pack to the existing localhost service, and scoped loader/disposal plus a fallback comparison. See [the review record](docs/testing/DAY5_2D_REVIEW.md) for measured geometry and genuine verification limitations. Full application and owner visual acceptance remain pending.

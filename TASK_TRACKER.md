@@ -87,3 +87,8 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 - [ ] Verify the animated navigation drawer.
 - [ ] Verify world-index, footer, drawer and cross-world entry transitions.
 - [ ] Verify reduced motion, keyboard navigation and hub restoration.
+
+## Day 5.2D miniature identities
+
+- [x] Inspect the seven owner-supplied sources and prepare separate private posed/placed derivatives.
+- [ ] Owner verifies the full private cinematic, poses, role visibility, navigation, performance and rights. See [Day 5.2D review](docs/testing/DAY5_2D_REVIEW.md). Designer, Editor and Volleyball creative frameworks were accepted; the owner reported 41 unit passes and 101 browser passes with three intentional skips before this milestone.

@@ -50,9 +50,9 @@
 .hubTitle h2 { margin: .22em 0 0; font-size: clamp(2.2rem, 6.3vw, 6rem); line-height: .87; }
 .marker {
   --x: -200px; --y: -200px;
-  position: absolute; z-index: 1; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
-  width: clamp(68px, 11vw, 140px); height: clamp(60px, 13vh, 118px);
-  display: flex; align-items: end; justify-content: center; text-decoration: none; visibility: hidden;
+  position: absolute; z-index: 1; left: var(--x); top: var(--y);
+  width: max-content; min-height: 44px;
+  display: flex; align-items: center; justify-content: center; text-decoration: none; visibility: hidden;
   color: var(--ink);
 }
 .marker[data-projected='true'] { visibility: visible; pointer-events: auto; }
@@ -63,12 +63,12 @@
 }
 .marker:hover, .marker:focus-visible { z-index: 2; }
 .marker:hover > span, .marker:focus-visible > span { background: var(--world-bg); color: var(--world-text); }
-.levels { position: absolute; left: 50%; bottom: clamp(4.8rem, 11vh, 7rem); transform: translateX(-50%); display: flex; gap: 2px; pointer-events: auto; }
-.levels button, .scrub button {
+.hub:focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; }
+.scrub button {
   border: 0; padding: .55rem .74rem; min-height: 44px; background: var(--paper);
   font-size: .75rem; font-weight: 800; white-space: nowrap; cursor: pointer;
 }
-.levels button:hover, .scrub button:hover { background: var(--sakura); }
+.scrub button:hover { background: var(--sakura); }
 .preview {
   position: absolute; right: var(--edge); top: 22%; z-index: 2; width: min(18rem, 26vw); pointer-events: auto;
   background: var(--world-bg); color: var(--world-text); border: 1px solid var(--world-accent);
@@ -101,7 +101,6 @@
   .enhanced .caption { top: auto; bottom: 5.4rem; transform: none; max-width: min(86%, 24rem); }
   .enhanced .caption h1 { font-size: clamp(3rem, 13vw, 5.5rem); }
   .hubTitle { top: 18%; max-width: 48vw; }
-  .levels { width: min(calc(100% - 1rem), 24rem); display: grid; grid-template-columns: repeat(2, 1fr); bottom: 4.7rem; }
   .preview { right: .75rem; top: 18%; width: min(12rem, 49vw); padding: .75rem; }
   .preview strong { font-size: 1.4rem; }
   .preview p { font-size: .72rem; }
@@ -129,3 +128,13 @@
 .hud a { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 56px); right: var(--cinematic-control-inset); padding-inline: 10.5px; }
 .bottom { right: var(--cinematic-control-inset); }
 .bottom > a { padding-inline: 10.5px; }
+
+/* The scene already publishes its light-background phase; no pixel readback. */
+.enhanced[data-control-tone='dark'] .hud a,
+.enhanced[data-control-tone='dark'] .bottom > a {
+  color: #171717; text-shadow: none;
+}
+.enhanced .hud a, .enhanced .bottom > a { transition: color .18s ease, text-shadow .18s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .enhanced .hud a, .enhanced .bottom > a { transition: none; }
+}

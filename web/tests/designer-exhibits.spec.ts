@@ -57,6 +57,24 @@ test('native scroll selects all five posters and reverses without trapping the p
     await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
     await expect(stage).toHaveAttribute('data-poster-position', index.toFixed(3));
   };
+  // A new native scroll must win even during the previous native settle.
+  await stage.evaluate(el => new Promise<void>((resolve, reject) => {
+    const section = el.closest('section')!;
+    const start = scrollY + section.getBoundingClientRect().top - (parseFloat(getComputedStyle(el).top) || 0);
+    const travel = section.offsetHeight - (el as HTMLElement).offsetHeight;
+    const timeout = window.setTimeout(() => { observer.disconnect(); reject(new Error('No native settle')); }, 8000);
+    const observer = new MutationObserver(() => {
+      if ((el as HTMLElement).dataset.posterState !== 'settling') return;
+      observer.disconnect(); window.clearTimeout(timeout);
+      window.scrollTo({ top: start + travel * .5, behavior: 'instant' });
+      resolve();
+    });
+    observer.observe(el, { attributes: true, attributeFilter: ['data-poster-state'] });
+    window.scrollTo({ top: start + travel * .12, behavior: 'instant' });
+  }));
+  await expect(stage).toHaveAttribute('data-poster-index', '2');
+  await expect(stage).toHaveAttribute('data-poster-state', 'arrived');
+  await expect(stage).toHaveAttribute('data-poster-position', '2.000');
   for (const i of [0, 1, 2, 3, 4, 3, 2, 1, 0]) await go(i);
   const bounds = (await stage.boundingBox())!;
   expect(bounds.y).toBeCloseTo(0, 0);

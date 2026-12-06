@@ -230,6 +230,7 @@ export function PosterShowcase() {
     let visible = true;
     let idleAt = Infinity;
     let expectedScroll: number | null = null;
+    let nativeSettleY: number | null = null;
     let arrivalAt = 0;
     let leaveAt = 0;
     let backdropProgress = -1;
@@ -291,13 +292,15 @@ export function PosterShowcase() {
       viewport!.dataset.posterState = next;
     }
     function travel() {
+      nativeSettleY = null;
       idleAt = Infinity;
       beginLeaving();
       setPhase('travelling');
       viewport!.dataset.posterTransition = 'false';
       wake();
     }
-    function settle(next: number) {
+    function settle(next: number, native = false) {
+      nativeSettleY = native ? window.scrollY : null;
       idleAt = Infinity;
       target.current = clamp(Math.round(next), 0, last);
       viewport!.dataset.posterTarget = String(target.current);
@@ -329,7 +332,7 @@ export function PosterShowcase() {
       setIndex(p);
       setPhase('arrived');
       paintBackdrop(now);
-      if (manual.current && !reduce) {
+      if ((manual.current || (nativeSettleY !== null && Math.abs(window.scrollY - nativeSettleY) <= 2)) && !reduce) {
         const g = geometry();
         // Sync only once, after arrival. Native scrolling never competes with drag frames.
         if (g?.pinned) {
@@ -343,6 +346,7 @@ export function PosterShowcase() {
       // Focus/reflow scroll events already queued by the browser belong to this
       // completed selection, not a new scrolling gesture.
       lastScrollY = window.scrollY;
+      nativeSettleY = null;
       manual.current = false;
     }
     function scrollPosition(initial = false) {
@@ -372,7 +376,7 @@ export function PosterShowcase() {
       // must never change or cancel a manually chosen poster.
       if (reduce) return;
       expectedScroll = null;
-      if (!manual.current && !drag.current?.moved) return;
+      if (!manual.current && !drag.current?.moved && nativeSettleY === null) return;
       if (drag.current?.moved) { swallowClick.current = true; drag.current = null; }
       manual.current = false;
       target.current = position.current;
@@ -430,9 +434,12 @@ export function PosterShowcase() {
       frame = 0;
       const dt = time ? Math.min(.05, (now - time) / 1000) : 1 / 60;
       time = now;
+      // Native settling cannot reclaim a newer scroll, even when the browser
+      // has not delivered its scroll event before this animation frame.
+      if (nativeSettleY !== null && Math.abs(window.scrollY - nativeSettleY) > 2) scrollPosition();
       if (phase.current === 'travelling' && now >= idleAt && !drag.current?.moved) {
         const g = geometry();
-        if (g?.pinned) { manual.current = true; settle(target.current); }
+        if (g?.pinned) { manual.current = false; settle(target.current, true); }
         else { manual.current = false; idleAt = Infinity; arrive(clamp(Math.round(target.current), 0, last), now, true); }
       }
       if (phase.current === 'settling') {
@@ -481,7 +488,7 @@ export function PosterShowcase() {
         button.style.transform = `translate(-50%, -50%) translate3d(${pose.x}px,${pose.y}px,${pose.z}px) rotateX(${pose.rx}deg) rotateY(${pose.ry}deg) rotateZ(${pose.rz}deg) scale(${pose.scale})`;
         button.style.zIndex = String(1000 - Math.round(Math.abs(i - p) * 100));
       });
-      if ((!reduce && (visible || now - arrivalAt < 1200)) || phase.current !== 'arrived') frame = requestAnimationFrame(tick);
+      if (!frame && ((!reduce && (visible || now - arrivalAt < 1200)) || phase.current !== 'arrived')) frame = requestAnimationFrame(tick);
     }
     function wake() { if (!frame) { time = 0; frame = requestAnimationFrame(tick); } }
     wakeFrame.current = wake;

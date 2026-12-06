@@ -1,0 +1,64 @@
+# Day 5.2D — Four miniature identities (private review)
+
+Baseline: `fcf9e1623c30bfa31a99b72d9da604637eb5d969`, independently matched to GitHub main. The owner reported a clean tree, 41 passing unit tests, 101 normal browser passes and three intentional skips. Volleyball was visually accepted before this milestone. No owner repository write or deployment was performed.
+
+## Composition
+
+- Editor: the supplied black-suited Spider-Man's existing 451-joint skin is posed seated, with knees bent, torso inclined and arms reaching toward the editing desk. The actual supplied three-monitor workstation, mouse mat and leather chair replace the old miniature equipment. Only the large decorative carpet (two triangles) is excluded; it would extend beyond the spiral. The desk extends beyond the little pad, but fits the existing ribbon. The combined composition is rotated 92 degrees for a readable camera angle. The model does not contain a separate mouse or keyboard, so none is invented. Seat/hand contact is approximate and requires close visual review.
+- Designer: supplied Midoriya's existing 42-joint skin is posed with lowered forearms and slight head inclination. The original native table and props are unchanged. The figure is placed behind the table. The previous animation clips are not played, because they would override the pose.
+- Developer: the supplied Pelter mech replaces the old human, and its old workstation is removed. The smaller supplied robot sits below and beside the mech, with a bounded 7 mm vertical hover. Original mech armor and materials remain. No weapon animation or combat effects are added.
+- Volleyball: Oikawa has no original skin or skeleton. A manually authored 15-joint landmark-based deformation with smooth spatial weights creates a new airborne pose, bending the knees and shoulders/elbows and reorienting the torso/head. Original material/UV/mesh connectivity is retained. Position and normal data are baked into a static derivative. This is not a new editable skeleton, nor an exact reproduction of every finger and facial detail of the reference. The original generic ball is replaced with a soft contact shadow beneath the figure.
+
+All seven source GLBs remain unchanged. Their individual source and derivative SHA-256 values, materials, texture dimensions, triangle counts, rigs, provenance and bounds are recorded in the private pack's manifest and inventory. The preparation script is source-specific, not a generic rigging tool. It uses NumPy and SciPy, only for optional offline regeneration; no new application dependency is needed.
+
+## Placement and performance
+
+| Role | Approximate radius from helix axis, m | Notes |
+|---|---|---|
+| Editor | 1.796–2.525 | Furniture slightly overhangs pad, within ribbon |
+| Designer | 2.023–2.264 | Figure only; retained table already established |
+| Developer | 1.849–2.402 | Mech and companion |
+| Volleyball | 1.960–2.343 | Airborne posed figure |
+
+The existing ribbon radial interval is 1.67–2.63 m, pitch about 2.404 m. Platform geometry, brain, camera, label projection, role order and destinations are untouched. Bounds are measured from actual posed meshes, not a substitute humanoid. Full collision, label visibility and physical device performance need the owner’s cinematic review.
+
+The pack totals 85,214,396 bytes, 1,103,038 triangles (two fewer than the sources) and 69 primitives. The 32.9 MB chair and dense robot are deliberately not decimated. Original image dimensions imply roughly 669 MiB of RGBA8 texture storage including mipmaps, before the city, renderer or GPU-driver overhead; this is an estimate, not measured GPU usage. This high-quality review pack may load slowly or exhaust mobile GPU memory. Do not publish or claim performance acceptance. Quality-preserving optimization should be assessed separately with owner approval. No arbitrary texture downscaling is applied.
+
+## Integration
+
+`miniature-assets.ts` loads seven self-contained GLBs in pairs via the existing review asset cache, disposes failures, and supplies the existing role replacement slots to `makeInnerWorld`. No generic figure is retained on successful load. A missing/rejected pack leaves the original hub intact. `?miniatures=off` provides an explicit comparison. The companion update is local to the visible miniature. Debug stats list the seven loaded identities.
+
+`miniature_preview.py` registers only seven named files and an index, under the existing localhost Host/Origin checks. It verifies the ignored private directory, rejects symlinks and tracked paths, validates the manifest, file digests, GLB structure and required extensions. The 36 MiB per-model and 96 MiB pack limits are scoped to this pack; existing city limits remain unchanged. No raw source paths or inventory are served.
+
+## Evidence and verification
+
+- All seven originals inventoried; original hashes retained. Actual derivative buffers inspected for finite coordinates, indices and skin joint references. Seven derivatives accepted by the existing GLB validation logic with the explicit scoped byte limit.
+- Optional preparation reproduced all seven derivative GLBs byte-for-byte in a separate directory.
+- Actual source and derivative geometry rendered from several angles with an offline textured triangle renderer; lighting is approximate, not Three.js PBR. Hub camera study reconstructs the current helix and camera stops without the private brain/city assets. It is not a browser screenshot or integrated cinematic proof.
+- Six focused Python tests passed in an isolated fixture using the existing HTTP handler and GLB validation logic; city resource loading was stubbed because the private city pack is absent. Included positive exact route, absent pack, digest, traversal/duplicate, symlink/tracked, size/malformed and HTTP access cases.
+- New TypeScript files pass syntax transpilation. Dependency-aware Next.js lint, typecheck/build, real private browser loading, texture decoding, FPS and integrated cinematic navigation have not been executed here. The new private Playwright cases are included for local review. Existing normal regression suite remains the required baseline.
+
+## Local use
+
+Apply the code patch against the exact clean baseline. Extract the separate private runtime ZIP under `private-assets/day3-assets/` so that its `miniature-runtime/manifest.json` exists. Run the package verifier in runtime mode. Never stage any private asset files. The original asset folders remain in place. No original archive is required for installation.
+
+Optional reproducibility, with NumPy/SciPy already available: `python3 tools/city/prepare_miniatures.py --output private-assets/day3-assets/miniature-runtime-rebuilt` (new directory only). The delivered pack is ready to use without this step.
+
+Run `python3 tools/city/test_miniature_preview.py`, the normal project lint/typecheck/unit/build/regression suite, and launch `python3 tools/city/launch_day3.py`. In a separate terminal run `DAY3_CINEMATIC_URL=http://127.0.0.1:3000 npm --prefix web run test:e2e -- miniature-review.spec.ts day3-review.spec.ts --workers=1 --trace off` using the actual launcher port. Compare the four stops and reverse scrolling; confirm seating, pose, material clarity, label visibility and performance on the owner’s Mac. The pre-existing private traffic-test timing concern is not addressed by this patch.
+
+## Rights and status
+
+The supplied GLBs contain license/author metadata (six CC BY 4.0 and one Sketchfab Standard, as recorded in the private inventory). These do not establish separate rights to the recognizable characters or authorize public distribution. Keep derivatives private pending rights clearance and attribution. This is a prepared review milestone, not owner visual acceptance, public release, or a completed full-cinematic QA claim.
+
+## Refinement 01 — visibility and regression review
+
+Owner confirmed the seven models loaded and accepted the overall quality, Midoriya and Oikawa poses and placements, and the mech. The initial implementation remains uncommitted on `fcf9e1623c30bfa31a99b72d9da604637eb5d969`. The owner reported six private Python checks, lint, dependency-aware typecheck, 41 units and the production build passed; normal browser suite 100 passed, one Designer native-scroll failure and three skips. Private cinematic suite timed out at the Inside the mind chapter; the next test was interrupted, 12 did not run. All seven model requests returned HTTP 200. The intentional security-test 404s are not model errors.
+
+- Keep all seven runtime GLBs and manifest byte-identical. Scale Spider-Man's normalized wrapper uniformly from 1.00 to 1.20 (posed height approximately .2973 to .3567 m); translate (.0062, 0, .030) m. Move chair (0, 0, .030) and desk (.020, 0, -.025) without scaling either. The retained seated pose and furniture contact are approximate and need local visual review; hands are above the desk, not claimed to contact nonexistent controls. Revised Editor radial range 1.772–2.498 m.
+- The unchanged Developer mech keeps its original transform. Move the companion from (.24, .06, .145) to (.31, .045, .205) m; preserve ±.007 m hover and reposition its soft shadow. Combined radial range 1.849–2.445 m. Midoriya and his table, Oikawa's airborne pose, all materials, and all camera/helix/brain parameters stay unchanged.
+- Replace centre-point label projection with cached measured posed envelopes (including equipment and animated hover allowance). Project eight corners, prefer an 18 CSS px right gap (12 on narrow viewports), and reject overlap with every visible role envelope, other labels and cached UI obstacles. Maintain the last valid slot while safe. Sample the low-poly spiral and a conservative central brain sphere at bounded intervals; two consecutive substantially obstructed samples hide a nonselected label and two clear samples restore it. This is a visibility approximation, not exact per-pixel occlusion. If no safe slot exists, hide the label rather than cover a character; the selected description and Enter link remain available. The labels retain their original visual treatment. Geometry/collision data are available on projected link elements for review.
+- Remove the bottom role row and its styling. Keep projected links, selected descriptions and existing entry expansion. A focusable Spiral identities group offers Home/End and arrow-key selection using the exact previous stop calculation. First touch on a different visible role previews it; second tap or the card opens it. Offscreen/hidden labels are not keyboard stops; the group and textual Worlds index preserve access to all four roles. No new visible navigation row. Keep the selected preview during label relocation; real pointer movement controls hover dismissal. Skip intro and Recruiter mode use dark text once the existing sky transition is substantially light, with a restrained transition and no new background.
+- Designer native scrolling: a prior automatic settle used manual ownership, allowing an older settle to override newer native scroll. Track native settle separately, recheck scroll position before committing it and preserve explicit manual selection. Ensure only one animation frame is pending. Add deterministic browser regression that supersedes an active native settle using a MutationObserver; keep nine existing forward/reverse checks and synthetic pageshow.
+- Private review: close diagnostic chapter picker and restore its focus before scrubbing to the target. Update obsolete bottom-row selectors to the accessible hub group; preserve role routes, history and reverse travel checks. Add explicit ready/chapter checks and allow more total time for the quality-first private review. The reported private timeout is not independently reproduced or proven resolved. The unmodified texture budget remains high; no new binaries or quality reduction. Use the actual launcher and repeat the private tests before technical acceptance.
+
+Verification in isolated environment: exact Designer source/test preimage hashes reconstructed, 9 existing Designer motion units passed; 3 new label-layout tests and strict standalone layout typecheck passed. Actual React 18/Chromium Designer fixture at 1280×720 and 390×844 passed interrupted native settling and nine forward/reverse arrivals, no page errors. Source TS/TSX syntax checks on complete reconstructed/new files passed. Actual posed meshes were measured and rendered offline at identical camera angles; approximate label sizes and obstacles give right-side placement at all four desktop stops. Private brain/city, full dependency tree, new owner recordings/screenshots, and actual integrated renderer were not available. No complete Next.js browser, real device GPU, final furniture-contact, exact occlusion or visual approval claim. Owner must run full technical checks and approve the refinement; no commits/push/deployment performed.

@@ -41,3 +41,7 @@ Run the local launcher and use `?day3debug=1` for camera-space NPC diagnostics. 
 ## Living city derivatives
 
 Day 5.1B extends the private preview with `private-assets/day3-assets/living-city-runtime/manifest.json` and its 39 exact GLBs. The allowlist and verifier are in `tools/city/living_city_preview.py`. The manifest records model and intake hashes. Preserve the existing local review caches and Day 5.1 NPC pack for background cast. See [intake, placement and verification](../testing/DAY5_1B_REVIEW.md).
+
+## Day 5.2D — private miniature identities
+
+The seven derivatives in ignored `private-assets/day3-assets/miniature-runtime/` are a separate, review-only pack. The exact original names, source/runtime hashes, authored poses and individual transforms are recorded in its manifest and the [miniature review](../testing/DAY5_2D_REVIEW.md). Use the supplied private pack, or reproduce into a new ignored directory with `tools/city/prepare_miniatures.py` and the original seven files. The source GLBs are never overwritten. The Designer's existing table remains native geometry. Missing/rejected packs select the original hub figures; `?miniatures=off` gives a comparison without affecting the city pack. The localhost allowlist serves only the seven named derivatives, never the source directories. No public asset rights are assumed.

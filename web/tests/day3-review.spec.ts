@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 test.skip(!process.env.DAY3_CINEMATIC_URL, 'Requires the local Day 3 preview launcher and validated assets.');
 test.use({ reducedMotion: 'no-preference' });
-test.setTimeout(150_000);
+test.setTimeout(240_000); // Full private GLBs and the city are intentionally exercised together.
 
 type Stats = {
   progress: number;
@@ -14,10 +14,19 @@ type Stats = {
 };
 const opening = (page: Page) => page.locator('[data-cinematic-state]');
 const stats = (page: Page) => page.evaluate(() => (window as unknown as { __day3Stats: Stats }).__day3Stats);
+async function chooseRole(page: Page, index: number) {
+  const hub = page.getByRole('group', { name: 'Spiral identities' });
+  await expect(hub).toBeVisible({ timeout: 30_000 });
+  await hub.evaluate(el => (el as HTMLElement).focus({ preventScroll: true }));
+  await page.keyboard.press('Home');
+  for (let i = 0; i < index; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-role-preview]')).toBeVisible();
+}
 async function jump(page: Page, chapter: string) {
   await opening(page).getByText('Chapters', { exact: true }).click();
   await opening(page).getByRole('button', { name: chapter, exact: true }).click();
-  await expect(opening(page)).toHaveAttribute('data-cinematic-chapter', chapter);
+  await expect(opening(page)).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 30_000 });
+  await expect(opening(page)).toHaveAttribute('data-cinematic-chapter', chapter, { timeout: 30_000 });
 }
 
 test('full-screen frames, reversible chapters and live traffic', async ({ page }, info) => {
@@ -56,8 +65,8 @@ test('worlds restore the hub through Back, Forward and return links', async ({ p
   await page.goto('/?day3debug=1');
   await expect(opening(page)).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 75_000 });
   await jump(page, 'Four worlds');
-  const stops = page.getByLabel('Spiral stops');
-  await stops.getByRole('button', { name: 'Video Editor', exact: true }).click();
+  await expect(page.getByLabel('Spiral stops')).toHaveCount(0);
+  await chooseRole(page, 0);
   const projected = opening(page).locator("a[data-projected='true'][href='/editor']");
   if (!test.info().project.use.hasTouch && await projected.isVisible()) {
     // These anchors follow animated 3D projections. Playwright's normal hover
@@ -77,7 +86,7 @@ test('worlds restore the hub through Back, Forward and return links', async ({ p
     }, { timeout: 15_000 }).toBe(true);
     await expect(page.locator('[data-role-preview]')).toContainText('Video Editor');
   }
-  await stops.getByRole('button', { name: 'Developer', exact: true }).click();
+  await chooseRole(page, 2);
   const saved = await page.evaluate(() => window.scrollY);
   const entry = page.getByRole('link', { name: 'Enter Developer' });
   await entry.focus();
@@ -103,7 +112,7 @@ test('worlds restore the hub through Back, Forward and return links', async ({ p
   await expect(opening(page)).toHaveAttribute('data-cinematic-chapter', 'Four worlds', { timeout: 75_000 });
 
   for (const [name, slug] of [['Video Editor', 'editor'], ['Designer', 'designer'], ['Volleyball Player', 'volleyball']]) {
-    await stops.getByRole('button', { name, exact: true }).click();
+    await chooseRole(page, ['editor', 'designer', 'developer', 'volleyball'].indexOf(slug));
     const enter = page.getByRole('link', { name: 'Enter ' + name });
     if (test.info().project.use.hasTouch) await enter.tap();
     else await enter.click();
@@ -166,7 +175,7 @@ test('cross-world links preserve the original launch position on return', async 
   await page.goto('/?day3debug=1');
   await expect(opening(page)).toHaveAttribute('data-cinematic-state', 'ready', { timeout: 75_000 });
   await jump(page, 'Four worlds');
-  await page.getByLabel('Spiral stops').getByRole('button', { name: 'Video Editor', exact: true }).click();
+  await chooseRole(page, 0);
   const previous = await page.evaluate(() => scrollY);
   await page.getByRole('link', { name: 'Enter Video Editor' }).click();
   await expect(page).toHaveURL(/\/editor$/);

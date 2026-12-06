@@ -8,6 +8,8 @@ import { createCityActors } from './review-actors';
 import type { loadReviewNpcs } from './review-npcs';
 import { makeInnerWorld } from './inner-world';
 import { loadLivingAssets } from './living-assets';
+import { loadMiniatureAssets, miniatureIds, miniatureRoles } from './miniature-assets';
+import { hubLabels } from './hub-labels';
 import { livingBrain } from './living-performer';
 import { buildLivingScenery } from './living-scenery';
 import { cameraPointer } from './camera-pointer';
@@ -143,15 +145,23 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
         if (!signal.aborted) console.warn('Living city preview could not load.', error);
         return undefined;
       });
+      // Prepare all seven private assets before the first cinematic frame, including direct hub entry.
+      // A missing or invalid optional pack must never take the city down with it.
+      const miniatureJob = query.get('miniatures') === 'off' ? Promise.resolve(undefined) : loadMiniatureAssets(signal).catch(error => {
+        if (!signal.aborted) console.warn('Private miniature preview could not load; using the original hub figures.', error);
+        return undefined;
+      });
       const city = await loadDetailedEnvironment(renderer, compact ? 'compact' : 'full', signal, livingJob).catch(async error => {
-        const unused = await livingJob;
+        const [unused, miniatures] = await Promise.all([livingJob, miniatureJob]);
         if (unused) for (const asset of unused.values()) disposeScene(asset.scene);
+        if (miniatures) for (const asset of miniatures.values()) disposeScene(asset.scene);
         throw error;
       });
-      const living = await livingJob;
+      const [living, miniatureAssets] = await Promise.all([livingJob, miniatureJob]);
       if (signal.aborted) {
         city.dispose();
         if (living) for (const asset of living.values()) disposeScene(asset.scene);
+        if (miniatureAssets) for (const asset of miniatureAssets.values()) disposeScene(asset.scene);
         return;
       }
       if (living) pointer.enable();
@@ -167,6 +177,8 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
       const prototypes = new THREE.Group();
       prototypes.visible = false;
       scene.add(prototypes);
+      // Own all decoded assets immediately; attaching them to the hub reparents these same nodes.
+      if (miniatureAssets) for (const asset of miniatureAssets.values()) prototypes.add(asset.scene);
       const stagedNpcIds = new Set(['haruka', 'chainsaw', 'conan', 'yugi', 'ichigo', 'eva']);
       if (living) for (const [id, asset] of living) {
         if (!stagedNpcIds.has(id)) prototypes.add(asset.scene);
@@ -230,12 +242,16 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
           for (const material of Array.isArray(node.material) ? node.material : [node.material]) originalBrainMaterials.add(material);
         }
       });
-      const mind = makeInnerWorld(origin, actors.yaw, { brain: brain ? livingBrain(brain) : undefined });
+      const mind = makeInnerWorld(origin, actors.yaw, {
+        brain: brain ? livingBrain(brain) : undefined,
+        roles: miniatureRoles(miniatureAssets),
+      });
       const scenery = living && buildLivingScenery(city.data, living, compact, build, dissolve);
       if (scenery) scene.add(scenery.root);
       for (const material of originalBrainMaterials) material.dispose();
       scene.add(mind.world);
       mind.world.updateMatrixWorld(true);
+      const labels = hubLabels(element.parentElement!, mind.anchors, mind.envelopes, mind.brain, mind.ribbon);
       const projected = new THREE.Vector3(), position = new THREE.Vector3(), aim = new THREE.Vector3();
       const basePosition = new THREE.Vector3(...end.position);
       const paper = new THREE.Color('#faf9f6');
@@ -315,21 +331,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
 
       function labelPositions(p: number) {
         if (p < hubStart) return;
-        for (const [i, anchor] of mind.anchors.entries()) {
-          const link = links.current[i];
-          if (!link) continue;
-          anchor.getWorldPosition(projected);
-          projected.y += .38;
-          projected.project(camera);
-          // Ignoring out-of-view figures keeps floating targets off the stage edges.
-          const shown = anchor.visible && projected.z > -1 && projected.z < 1 &&
-            Math.abs(projected.x) < .84 && Math.abs(projected.y) < .79;
-          link.dataset.projected = String(shown);
-          if (shown) {
-            link.style.setProperty('--x', `${(projected.x * .5 + .5) * width}px`);
-            link.style.setProperty('--y', `${(.5 - projected.y * .5) * height}px`);
-          }
-        }
+        labels.update(camera, links.current, width, height, selected.current, performance.now());
       }
 
       draw = () => {
@@ -375,6 +377,7 @@ export default function CinematicCanvas({ progress, selected, links, onReady, on
           Object.assign(window, { __day3Stats: { progress: p, calls: renderer.info.render.calls,
             triangles: renderer.info.render.triangles, npcs: npcs?.diagnostics(camera), buildings: city.districts.buildings,
             mind: transition, neurons: mind.neurons, performer: actors.performer,
+             miniatures: miniatureAssets ? [...miniatureIds] : [],
             avatarRendered: actors.avatarRendered(),
             pikachu: actors.companion?.getWorldPosition(new THREE.Vector3()).project(camera).toArray(),
             scenery: scenery?.diagnostics(camera), clock, origin: origin.toArray(),

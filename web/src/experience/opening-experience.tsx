@@ -23,7 +23,7 @@ export function OpeningExperience() {
   const restore = useRef<HubEntry | null>(null);
   const destination = useRef<HomepageDestination | null>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
-  const stopButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  const hubRegion = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<number | null>(null);
   const [state, setState] = useState<PreviewState>('idle');
   const [failure, setFailure] = useState('');
@@ -78,7 +78,9 @@ export function OpeningExperience() {
     const value = bounds.travel > 0 ? unit((window.scrollY - bounds.top) / bounds.travel) : 0;
     progress.current = value;
     section.current.dataset.cinematicProgress = String(value);
-    section.current.style.setProperty('--portrait-ink', String(mindFrame(value).title));
+    const mind = mindFrame(value);
+    section.current.style.setProperty('--portrait-ink', String(mind.title));
+    section.current.dataset.controlTone = mind.sky >= .56 ? 'dark' : 'light';
     const index = chapters.findLastIndex(item => value + .00025 >= item.start);
     setChapter(Math.max(0, index));
     if (value < hubStart) { setHighlight(null); selected.current = -1; }
@@ -218,6 +220,7 @@ export function OpeningExperience() {
 
   function select(index: number | null) {
     window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = undefined;
     selected.current = index ?? -1;
     setHighlight(index);
   }
@@ -234,24 +237,40 @@ export function OpeningExperience() {
     navigateHomepage('worlds', href => window.location.assign(href));
   }
 
+  function selectStop(index: number) {
+    const i = Math.max(0, Math.min(worlds.length - 1, index));
+    const t = (spiral.roles[i] - spiral.roles[0]) / (spiral.roles[3] - spiral.roles[0]);
+    scrubTo(hubOrbitStart + (1 - hubOrbitStart) * t);
+    select(i);
+  }
+
   const phase = chapters[chapter];
   const hub = state === 'ready' && phase.start >= hubStart;
   useEffect(() => {
     if (!hub || restoreFocus.current === null) return;
-    const index = restoreFocus.current;
     restoreFocus.current = null;
-    stopButtons.current[index]?.focus({ preventScroll: true });
+    hubRegion.current?.focus({ preventScroll: true });
   }, [hub]);
   const portraitVisible = !active || (state === 'ready' && phase.start >= portrait && phase.start < .73);
   const role = highlight === null ? null : worlds[highlight];
   return (
     <section ref={section} className={`${styles.opening} ${active ? styles.enhanced : ''}`}
       aria-label="Opening cinematic" data-nav-tone="dark" data-cinematic-state={state} data-cinematic-chapter={phase.name}>
-      <div ref={stage} className={styles.stage}>
+      <div ref={stage} className={styles.stage} onPointerMove={event => {
+        // Label relocation can fire pointerleave with an unchanged pointer.
+        // Only actual mouse movement away from the role should dismiss a preview.
+        if (!hub || event.pointerType !== 'mouse' || (!event.movementX && !event.movementY) || selected.current < 0 ||
+            hubRegion.current?.contains(document.activeElement)) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest('[data-role-preview], [data-hub-marker]')) {
+          window.clearTimeout(hoverTimer.current);
+          hoverTimer.current = undefined;
+        } else if (hoverTimer.current === undefined) closePreviewSoon();
+      }}>
         {active && <CinematicCanvas progress={progress} selected={selected} links={projectedLinks}
           onReady={onReady} onFailure={onFailure} />}
         <div className={styles.hud}>
-          <a href="#worlds" onClick={openWorlds}>Skip intro</a>
+          <a href="#worlds" onClick={openWorlds} data-hub-obstacle>Skip intro</a>
         </div>
         {state === 'loading' && <p role="status" className={styles.loading}>Loading the private city preview…</p>}
         {portraitVisible ? (
@@ -264,8 +283,21 @@ export function OpeningExperience() {
           </div>
         ) : <h1 className={styles.srOnly}>{profile.displayName} — {profile.title}</h1>}
         {hub && (
-          <div className={styles.hub} aria-label="Spiral identities">
-            <div className={styles.hubTitle}>
+          <div ref={hubRegion} className={styles.hub} role="group" aria-label="Spiral identities"
+            aria-describedby="hub-keyboard-help" tabIndex={0}
+            onKeyDown={event => {
+              if (event.target !== event.currentTarget && !projectedLinks.current.includes(event.target as HTMLAnchorElement)) return;
+              const key = event.key;
+              if (!['Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) return;
+              event.preventDefault();
+              const current = selected.current < 0 ? 0 : selected.current;
+              const next = key === 'Home' ? 0 : key === 'End' ? worlds.length - 1 :
+                current + (key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1);
+              hubRegion.current?.focus({ preventScroll: true });
+              selectStop(next);
+            }}>
+            <span id="hub-keyboard-help" className={styles.srOnly}>Use arrow keys to preview each world, Home and End for the first and last. Tab to its Enter link.</span>
+            <div className={styles.hubTitle} data-hub-obstacle>
               <p className="eyebrow"><span lang="ja">内なる世界</span> / The inner world</p>
               <h2 className="display">Four worlds</h2>
             </div>
@@ -273,16 +305,35 @@ export function OpeningExperience() {
               <Link key={world.slug} ref={element => { projectedLinks.current[i] = element; }}
                 href={'/' + world.slug} prefetch={false}
                 className={`${styles.marker} theme-${world.slug}`}
+                data-hub-marker tabIndex={highlight !== null && highlight !== i ? -1 : 0}
+                onPointerDown={event => {
+                  event.currentTarget.dataset.hubPreviewOnly = String(event.pointerType === 'touch' && selected.current !== i);
+                }}
+                onPointerCancel={event => { delete event.currentTarget.dataset.hubPreviewOnly; }}
+                onKeyDown={event => { delete event.currentTarget.dataset.hubPreviewOnly; }}
+                onClick={event => {
+                  if (event.currentTarget.dataset.hubPreviewOnly !== 'true') return;
+                  delete event.currentTarget.dataset.hubPreviewOnly;
+                  event.preventDefault();
+                  selectStop(i);
+                }}
                 onPointerEnter={event => { if (event.pointerType === 'mouse') select(i); }}
-                onPointerLeave={event => { if (event.currentTarget !== document.activeElement) closePreviewSoon(); }}
                 onFocus={() => select(i)}
-                onBlur={event => { if (!event.relatedTarget?.closest('[data-role-preview]')) select(null); }}>
+                onBlur={event => {
+                  if (!event.relatedTarget && event.currentTarget.dataset.projected !== 'true') {
+                    hubRegion.current?.focus({ preventScroll: true });
+                    return;
+                  }
+                  if (!event.relatedTarget?.closest('[data-role-preview]') && event.relatedTarget !== hubRegion.current) select(null);
+                }}>
                 <span>{world.name} <span aria-hidden="true">↗</span></span>
               </Link>
             ))}
             {role && highlight !== null && (
               <div data-role-preview className={`${styles.preview} theme-${role.slug}`}
-                onPointerEnter={() => window.clearTimeout(hoverTimer.current)}
+                onPointerEnter={() => {
+                  window.clearTimeout(hoverTimer.current); hoverTimer.current = undefined;
+                }}
                 onPointerLeave={event => { if (!event.currentTarget.contains(document.activeElement)) closePreviewSoon(); }}
                 onBlur={event => {
                   if (!event.currentTarget.contains(event.relatedTarget) && !projectedLinks.current.includes(event.relatedTarget as HTMLAnchorElement)) select(null);
@@ -293,16 +344,6 @@ export function OpeningExperience() {
                 <Link href={'/' + role.slug} prefetch={false}>Enter {role.name} <span aria-hidden="true">↗</span></Link>
               </div>
             )}
-            <div className={styles.levels} aria-label="Spiral stops">
-              {worlds.map((world, i) => (
-                <button type="button" key={world.slug} ref={element => { stopButtons.current[i] = element; }}
-                  onClick={() => {
-                  const t = (spiral.roles[i] - spiral.roles[0]) / (spiral.roles[3] - spiral.roles[0]);
-                  scrubTo(hubOrbitStart + (1 - hubOrbitStart) * t);
-                  select(i);
-                }}>{world.name}</button>
-              ))}
-            </div>
           </div>
         )}
         <div className={styles.bottom}>
@@ -312,15 +353,16 @@ export function OpeningExperience() {
               <button type="button" onClick={retry}>Retry preview</button>
             </div>}
             {active && debug && <span className={styles.notice}>Local review · preview actors and brain</span>}
-            {state === 'ready' && debug && <details className={styles.scrub}>
+            {state === 'ready' && debug && <details className={styles.scrub} data-hub-obstacle>
               <summary>Chapters</summary>
               <div>
                 {chapters.map((item, i) => (
                   <button type="button" key={item.name}
                     onClick={event => {
+                      const details = event.currentTarget.closest('details')!;
+                      details.open = false;
+                      details.querySelector('summary')?.focus({ preventScroll: true });
                       scrubTo(i === 0 ? 0 : item.start + .001);
-                      event.currentTarget.closest('details')!.open = false;
-                      event.currentTarget.closest('details')!.querySelector('summary')?.focus({ preventScroll: true });
                     }}>{item.name}</button>
                 ))}
                 <button type="button" onClick={event => {
@@ -330,7 +372,7 @@ export function OpeningExperience() {
               </div>
             </details>}
           </div>
-          <Link href="/resume">Recruiter mode</Link>
+          <Link href="/resume" data-hub-obstacle>Recruiter mode</Link>
         </div>
       </div>
     </section>

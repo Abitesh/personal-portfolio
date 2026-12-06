@@ -44,3 +44,7 @@ The review patch targets `fda79c4905943a670c5d495f2a1e941d04e0b1a7`. Run the bun
 Prepared against the verified Living Anime City baseline.
 Review the public interface, menu, identity-link transitions and hub restoration before committing.
 No private assets or cinematic camera data are modified.
+
+## Day 5.2D — four miniature identities
+
+Baseline `fcf9e1623c30bfa31a99b72d9da604637eb5d969` independently verified. The owner accepted the Volleyball framework and reported all normal regression tests passing (41 unit tests, 101 browser passes, three intentional skips). The next review is the private miniature pack, not a new world-page redesign. Apply the code patch and install the separate runtime derivatives under ignored `private-assets/day3-assets/miniature-runtime/`. Read [Day 5.2D review](docs/testing/DAY5_2D_REVIEW.md); full cinematic, physical device performance, final pose/composition approval and third-party rights remain pending. Do not stage any private binary assets. Developer world refinement follows owner acceptance.

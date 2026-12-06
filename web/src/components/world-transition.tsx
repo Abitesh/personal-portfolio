@@ -49,6 +49,9 @@ export function WorldTransition() {
       if (!link || link.hasAttribute('download') ||
           (link.target && link.target !== '_self')) return;
 
+      // The first touch on a projected miniature previews it; its next tap or
+      // the card's Enter link still uses the exact existing expansion.
+      if (link.dataset.hubPreviewOnly === 'true') { event.preventDefault(); return; }
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin ||
           url.pathname === pathname) return;

@@ -272,7 +272,7 @@ type MiniaturePart = {
   node: THREE.Object3D;
   update?: (seconds: number, active: boolean) => void;
 };
-type MiniatureAssets = { figure?: MiniaturePart; equipment?: MiniaturePart };
+type MiniatureAssets = { figure?: MiniaturePart; equipment?: MiniaturePart; envelope?: THREE.Box3 };
 type MindAssets = {
   brain?: THREE.Object3D;
   roles?: readonly [editor?: MiniatureAssets, designer?: MiniatureAssets, developer?: MiniatureAssets, volleyball?: MiniatureAssets];
@@ -363,7 +363,10 @@ function miniature(index: number, assets?: MiniatureAssets) {
     baseRing.material.emissive.setHex(active ? 0x925469 : 0x000000);
     baseRing.material.emissiveIntensity = active ? .35 : 0;
   }
-  return { group, update };
+  // Capture the posed local envelope once, before the role is rotated onto the helix.
+  group.updateMatrixWorld(true);
+  const envelope = (assets?.envelope?.clone() ?? new THREE.Box3().setFromObject(group, true)).expandByScalar(assets?.envelope ? .012 : .045);
+  return { group, update, envelope };
 }
 
 export function makeInnerWorld(origin: THREE.Vector3, yaw: number, assets: MindAssets = {}) {
@@ -406,5 +409,6 @@ export function makeInnerWorld(origin: THREE.Vector3, yaw: number, assets: MindA
       if (figure.group.visible) figure.update(seconds, i === activeRole);
     }
   }
-  return { world, anchors: miniatures.map(figure => figure.group), brain: brain.group, neurons: brain.neurons, update };
+  return { world, anchors: miniatures.map(figure => figure.group), envelopes: miniatures.map(figure => figure.envelope),
+    ribbon: ribbon.mesh, brain: brain.group, neurons: brain.neurons, update };
 }

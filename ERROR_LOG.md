@@ -47,3 +47,8 @@ The first approved-camera inspection showed Jotaro and All Might outside the use
 - Source formats and look remain subject to owner review. See [the review record](docs/testing/DAY5_1B_REVIEW.md) for evidence and remaining visual limitations.
 
 - Early per-object fades made the red vending machine, Naruto and Chainsaw Man disappear on approach. The living preview now uses the shared exterior dissolve for all three. The red machine has a small foreground offset for the head shot. Chainsaw Man uses a clear sidewalk route verified against the camera path.
+
+## Day 5.2D — refinement review
+
+- Normal browser regression: 100 passes, one Designer native-scroll failure, three skips. Native automatic settling could reclaim a newer scroll because it shared manual ownership; separate native ownership and recheck before committing. The interrupted-settle scenario and forward/reverse sequence passed in an isolated Chromium component fixture. Owner full-suite verification pending.
+- Private cinematic: 150 s test timeout at Inside the mind, second case interrupted, 12 not run. Seven GLBs served successfully. Chapter-jump focus ordering and stale navigation selectors corrected; actual private renderer timeout remains unconfirmed. See DAY5_2D_REVIEW for verification limits. No model or texture quality reduction.
