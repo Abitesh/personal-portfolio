@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { archivePhotos, jerseyAssets, journeyContent, rally, type JourneyPhoto } from '@/content/volleyball-world';
-import { clamp, damp, panelCover, storyGeometry, storySample } from './volleyball-motion';
+import { clamp, damp, panelCover, jerseyEntrance, storyGeometry, storySample } from './volleyball-motion';
 import { AthleteStandIn, CourtDrawing, SportsImage } from './volleyball-visuals';
 import styles from './volleyball-experience.module.css';
 
@@ -52,11 +52,15 @@ export function VolleyballStory() {
     const pictures = Array.from(frame.querySelectorAll<HTMLElement>('[data-story-photo]'));
     const pictureData = pictures.map(el => ({el, panel:el.closest<HTMLElement>('[data-rally-panel]'), speed:Number(el.dataset.speed), inX:Number(el.dataset.entryX),inY:Number(el.dataset.entryY),outX:Number(el.dataset.exitX),outY:Number(el.dataset.exitY),scale:Number(el.dataset.scale),start:Number(el.dataset.start),end:Number(el.dataset.end)}));
     let raf = 0, last = 0, snap = true, covered = 0, distance = 0, pinned = false, historyPending = false;
-    let geometry = storyGeometry(1,1,1), viewportWidth = 1;
+    let geometry = storyGeometry(1,1,1), viewportWidth = 1, jerseyProgress=0;
+    const revealed=new Set<HTMLElement>();
+    const reveal=(panel:HTMLElement)=>{if(!panel.dataset.rallyId||revealed.has(panel))return;revealed.add(panel);panel.dataset.revealState='shown';};
+    const vertical=new IntersectionObserver(entries=>{if(!pinned)for(const entry of entries)if(entry.isIntersecting)reveal(entry.target as HTMLElement);},{threshold:.2});
+    for(const panel of panels)vertical.observe(panel);
     const panelGeometry = new Map<HTMLElement, { center: number; width: number }>();
     function measure() {
       pinned = media.matches;
-      root.dataset.storyPinned = String(pinned);
+      root.dataset.storyPinned = String(pinned); root.dataset.revealEnabled="true";
       if (!pinned) {
         root.style.removeProperty('--journey-height'); root.style.removeProperty('--jersey-travel');
         frame.style.removeProperty('transform'); frame.style.removeProperty('border-radius'); rail.style.removeProperty('transform'); rail.inert=false; const jersey=root.querySelector<HTMLElement>('#jersey'); if(jersey) jersey.inert=false;
@@ -73,7 +77,13 @@ export function VolleyballStory() {
     function schedule() { if (!raf) raf = requestAnimationFrame(paint); }
     function paint(now: number) {
       raf = 0; historyPending=false;
-      if (!pinned) return;
+      const jersey=root.querySelector<HTMLElement>('#jersey')!;
+      const targetJersey=jerseyEntrance(root.getBoundingClientRect().top,jersey.offsetHeight)*jersey.offsetHeight;
+      const motionAllowed=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const jerseyDt=last?now-last:16;
+      jerseyProgress=snap||!motionAllowed?targetJersey:damp(jerseyProgress,targetJersey,jerseyDt);
+      root.style.setProperty('--jersey-arrival',String(clamp(jerseyProgress/Math.max(1,jersey.offsetHeight))));
+      if(!pinned){last=now;snap=false;if(Math.abs(jerseyProgress-targetJersey)>.08)schedule();return;}
       const top = region.getBoundingClientRect().top;
       const targetCover = panelCover(top,geometry.h), targetDistance = Math.max(0,Math.min(geometry.total,-top));
       const dt = last ? now-last : 16; last = now;
@@ -95,6 +105,7 @@ export function VolleyballStory() {
         const local = (center-measured.center)/measured.width;
         panel.style.setProperty('--slide-shift', `${local*18}px`);
         panel.inert = rail.inert || Math.abs(local) > .72;
+        if(!rail.inert&&Math.abs(local)<.62)reveal(panel);
       }
       cream.style.transform=`translate3d(0,${(1-s.creamIn-s.creamOut)*100}%,0)`;
       const curve = s.creamOut>0 ? Math.sin(Math.PI*s.creamOut) : 1-s.creamIn;
@@ -120,8 +131,8 @@ export function VolleyballStory() {
         item.el.style.transform=`translate3d(${x*item.speed}%,${y*item.speed}%,0) scale(${scale})`;
         item.el.style.opacity=String(alpha);
       }
-      const jersey = root.querySelector<HTMLElement>('#jersey'); if(jersey) jersey.inert = cover>=.995;
-      if (Math.abs(covered-targetCover*geometry.h)>.08 || Math.abs(distance-targetDistance)>.08) schedule();
+      jersey.inert = cover>=.995;
+      if (Math.abs(covered-targetCover*geometry.h)>.08 || Math.abs(distance-targetDistance)>.08 || Math.abs(jerseyProgress-targetJersey)>.08) schedule();
     }
     const resize = new ResizeObserver(() => { measure(); schedule(); });
     const change = () => { measure(); const jersey=root.querySelector<HTMLElement>('#jersey'); if(!pinned && jersey) jersey.inert=false; schedule(); };
@@ -138,7 +149,7 @@ export function VolleyballStory() {
     const history = () => { historyPending=true; snap=true; schedule(); };
     measure(); landInitial(); schedule(); resize.observe(frame); resize.observe(rail);
     media.addEventListener('change',change); window.addEventListener('scroll',schedule,{passive:true}); window.addEventListener('resize',change); window.addEventListener('portfolio:chapter',chapter); window.addEventListener('hashchange',hash); window.addEventListener('popstate',history);
-    return () => { cancelAnimationFrame(raf); resize.disconnect(); media.removeEventListener('change',change); window.removeEventListener('scroll',schedule); window.removeEventListener('resize',change); window.removeEventListener('portfolio:chapter',chapter); window.removeEventListener('hashchange',hash); window.removeEventListener('popstate',history); };
+    return () => { cancelAnimationFrame(raf); resize.disconnect(); vertical.disconnect(); media.removeEventListener('change',change); window.removeEventListener('scroll',schedule); window.removeEventListener('resize',change); window.removeEventListener('portfolio:chapter',chapter); window.removeEventListener('hashchange',hash); window.removeEventListener('popstate',history); };
   }, []);
   return <div ref={wrapper} className={styles.story} data-volleyball-story>
     <span id="outside-hitter" className={styles.alias} aria-hidden="true"/>
@@ -157,7 +168,7 @@ export function VolleyballStory() {
       <div ref={stage} className={styles.storyStage} data-story-stage data-story-phase="rally" data-nav-tone="light">
         <div ref={track} className={styles.rallyTrack}>
           <article className={`${styles.rallyPanel} ${styles.rallyOpening}`} data-rally-panel><p className={styles.kicker}>04 / MY JOURNEY</p><h2>{journeyContent.title}</h2><p>From the first contact to the final point. An exhibition of the movement, decisions and details that make up a rally.</p><span className={styles.rallyIndex}>01 — 08 / SCROLL TO EXPLORE</span></article>
-          {rally.map((item,i) => <article className={styles.rallyPanel} key={item.id} data-rally-panel data-rally-id={item.id}><p className={styles.kicker}>RALLY / {String(i+1).padStart(2,'0')}</p>{item.photos.map(photo=><Photo key={photo.id} photo={photo}/>)}<div className={`${styles.rallyText} ${styles[item.id]}`}><h3>{item.title}</h3><p>{item.note}</p></div><span className={styles.rallyIndex}>ACTION STUDY / {String(i+1).padStart(2,'0')}</span></article>)}
+          {rally.map((item,i) => <article className={styles.rallyPanel} key={item.id} data-rally-panel data-rally-id={item.id} data-reveal-kind={item.reveal} data-reveal-state="waiting"><p className={styles.kicker}>RALLY / {String(i+1).padStart(2,'0')}</p>{item.photos.map(photo=><Photo key={photo.id} photo={photo}/>)}<div className={`${styles.rallyText} ${styles[item.id]}`}><h3 aria-label={item.title}><span className={styles.headingReveal} aria-hidden="true">{item.reveal==='character-rise'?Array.from(item.title).map((char,j)=><span key={j} className={styles.revealLetter} style={{'--letter-index':j} as CSSProperties}>{char}</span>):item.title}</span></h3><p className={styles.descriptionReveal}>{item.note}</p></div><span className={styles.rallyIndex}>ACTION STUDY / {String(i+1).padStart(2,'0')}</span></article>)}
           <article className={`${styles.rallyPanel} ${styles.point}`} data-rally-panel><p className={styles.kicker}>THE LAST CONTACT</p><h2>{journeyContent.point}</h2><p>Match scores and results awaiting verified footage.</p><span className={styles.rallyIndex}>END OF RALLY / THE DETAILS FOLLOW</span></article>
         </div>
         <article className={styles.technical} data-story-technical data-nav-tone="dark"><div><p className={styles.kicker}>THE DETAILS / TECHNIQUE</p><h2>FROM FLOOR<br/>TO FLIGHT.</h2><p>Approach, take-off and contact. Performance measurements will be added from approved training records.</p><dl>{journeyContent.metrics.map(metric=><div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value??'—'}</dd></div>)}</dl></div><div className={styles.techDrawing}><svg viewBox="0 0 450 330" role="img" aria-label="Illustrative approach and jump diagram, no measured data"><path d="M20 280H430 M355 30V280 M350 85H425" stroke="currentColor" fill="none" strokeWidth="2"/><path d="M70 245Q180 50 315 90" stroke="currentColor" strokeDasharray="5 8" fill="none"/><g stroke="currentColor" strokeWidth="5" strokeLinecap="round" fill="none"><circle cx="92" cy="195" r="12"/><path d="M92 208 112 237 86 260 55 278 M112 237 147 269 180 280 M97 214 58 231 M97 214 134 194"/><circle cx="270" cy="90" r="12"/><path d="M270 104 257 155 292 199 320 230 M257 155 219 201 193 219 M270 112 225 75 M270 112 321 55 342 20"/></g><circle cx="352" cy="16" r="10" fill="#db772f"/><path d="M30 295H425" stroke="currentColor" opacity=".35"/></svg><small>ILLUSTRATIVE MOVEMENT / NOT MEASURED DATA</small></div></article>

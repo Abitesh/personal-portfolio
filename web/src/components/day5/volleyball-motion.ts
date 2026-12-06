@@ -26,3 +26,10 @@ export function storySample(distance: number, g: ReturnType<typeof storyGeometry
   return { x, creamIn, creamOut, archive, finale, phase, progress: clamp(distance/g.total) };
 }
 export function panelCover(top: number, height: number) { return clamp(1-top/Math.max(1,height)); }
+
+// The selector and the court share the same ordered roster.
+export function browsePlayer<T>(roster: readonly T[], index: number, direction: -1 | 1): T {
+  return roster[((index+direction)%roster.length+roster.length)%roster.length];
+}
+export function circleRadius(width: number, height: number) { return Math.ceil(Math.hypot(width,height)/2)+2; }
+export function jerseyEntrance(top: number, height: number) { return clamp(1-top/Math.max(1,height)); }

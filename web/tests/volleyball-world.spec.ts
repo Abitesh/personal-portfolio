@@ -3,7 +3,6 @@ const court = (page: Page) => page.getByRole('group', { name:'Twelve selectable 
 const stage = (page: Page) => page.locator('[data-story-stage]');
 async function openCourt(page: Page) {
   await page.goto('/volleyball#positions');
-  await page.getByRole('button',{name:'Choose your player'}).click();
   await expect(page.locator('#positions')).toHaveAttribute('data-positions-phase','instructions');
   await expect(page.getByRole('heading',{name:'CHOOSE YOUR PLAYER.'})).toBeVisible();
   await page.getByRole('button',{name:'Explore the court'}).click();
@@ -17,6 +16,7 @@ async function chapter(page: Page, label: string) {
 test('poster, introduction and twelve configurable zones stay usable in reduced motion',async({page})=>{
   await page.goto('/volleyball');
   await expect(page.getByRole('heading',{level:1,name:'VOLLEYBALL'})).toBeVisible();
+  await expect(page.locator('[data-opening-track]')).toHaveAttribute('data-poster-ready','true');
   await expect(page.getByText('バレーボール',{exact:true})).toBeVisible();
   await expect(page.locator('#volleyball-intro').getByRole('link',{name:/All worlds/})).toHaveCount(0);
   await expect(page.locator('main [data-volleyball-world] section')).toHaveCount(4);
@@ -107,9 +107,111 @@ test('court geometry and all four chapter anchors fit at eight responsive sizes'
     const bounds=await court(page).boundingBox(); expect(bounds).not.toBeNull();expect(bounds!.height/bounds!.width).toBeCloseTo(2,1);
     const markers=await court(page).locator('[data-zone]').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
     for(const marker of markers){expect(marker.x).toBeGreaterThanOrEqual(bounds!.x-1);expect(marker.x+marker.width).toBeLessThanOrEqual(bounds!.x+bounds!.width+1);}
-    if(width>820&&height>519){const split=await page.locator('[data-court-layout]').evaluate(el=>el.firstElementChild!.getBoundingClientRect().width/el.getBoundingClientRect().width);expect(split).toBeCloseTo(.7,2);}
+    if(width>820&&height>519){const split=await page.locator('[data-court-layout]').evaluate(el=>el.firstElementChild!.getBoundingClientRect().width/el.getBoundingClientRect().width);expect(split).toBeCloseTo(.6,2);}
     await court(page).locator('[data-zone=B6]').click();await expect(page.locator('[data-player-profile]')).toHaveAttribute('data-player-profile','B6');
     await expect(page.locator('[data-stats-for]')).toHaveAttribute('data-stats-for','B6');
     await court(page).locator('[data-zone=A1]').click();
   }
+});
+
+
+test('browse all twelve without playback, confirm latest identity and keep it in the court',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/volleyball#positions');
+  const selector=page.locator('[data-browsed-player]');
+  const next=page.getByRole('button',{name:'Next character'}),prev=page.getByRole('button',{name:'Previous character'});
+  await expect(selector).toHaveAttribute('data-browsed-player','A1');
+  await prev.click();await expect(selector).toHaveAttribute('data-browsed-player','B6');
+  await next.click();await expect(selector).toHaveAttribute('data-browsed-player','A1');
+  for(const id of ['A2','A3','A4','A5','A6','B1','B2','B3','B4','B5','B6']){
+    await next.click();await expect(selector).toHaveAttribute('data-browsed-player',id);
+    await expect(page.locator('[data-character-cinematic]')).toHaveCount(0);
+    await expect(page.locator('[data-volleyball-film] video')).toHaveCount(0);
+  }
+  await page.getByRole('button',{name:'Explore the court'}).click();
+  await expect(page.locator('[data-character-cinematic]')).toHaveAttribute('data-confirmed-player','B6');
+  await expect(page.locator('[data-player-circle]')).toBeVisible();
+  await expect(court(page).locator('[aria-pressed=true]')).toHaveAttribute('data-zone','B6');
+  await expect(court(page).locator('[data-ball-team]')).toHaveAttribute('data-ball-team','B');
+  await expect(page.locator('[data-player-profile]')).toHaveAttribute('data-player-profile','B6');
+  await expect(page.getByRole('heading',{name:'SEE THE PLAYER'})).toBeVisible();
+  await expect(page.getByText('6 × 2 / ROTATIONAL ZONES')).toHaveCount(0);
+  await expect(page.locator('[data-character-cinematic]')).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.style.overflow)).not.toBe('hidden');
+  await court(page).locator('[data-zone=A2]').click();
+  await expect(page.locator('[data-player-profile]')).toHaveAttribute('data-player-profile','A2');
+  await expect(page.locator('[data-character-cinematic]')).toHaveCount(0);
+});
+
+test('native right cover reverses and independent rally reveals finish without scrolling',async({page})=>{
+  await page.setViewportSize({width:1280,height:720});await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/volleyball');
+  const opening=page.locator('[data-opening-track]');
+  await expect(opening).toHaveAttribute('data-poster-ready','true');
+  const start=await page.locator('#positions').evaluate(el=>scrollY+el.getBoundingClientRect().top);
+  const height=await page.locator('#volleyball-intro').evaluate(el=>el.getBoundingClientRect().height);
+  const seek=async(p:number)=>page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),start-height*(1-p));
+  const cover=async(p:number)=>expect.poll(()=>opening.evaluate(el=>Number((el as HTMLElement).dataset.positionsCover))).toBeCloseTo(p,2);
+  await seek(.5);await cover(.5);
+  await expect.poll(()=>page.locator('#volleyball-intro').evaluate(el=>Math.abs(el.getBoundingClientRect().top))).toBeLessThan(2);
+  const transform=await page.locator('[data-positions-surface]').evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+  expect(transform).toBeGreaterThan(100);
+  await seek(.2);await cover(.2);await seek(1);await cover(1);
+  await chapter(page,'My Journey');
+  const g=await page.locator('#volleyball-journey').evaluate(el=>({start:scrollY+el.getBoundingClientRect().top,w:el.querySelector<HTMLElement>('[data-story-stage]')!.clientWidth}));
+  for(const [i,id,kind] of [[1,'serve','pop'],[2,'receive','horizontal'],[3,'set','pop'],[4,'attack','horizontal'],[5,'block','pop'],[6,'dig','character-rise']] as const){
+    await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),g.start+i*g.w);
+    const panel=page.locator(`[data-rally-id=${id}]`);
+    await expect(panel).toHaveAttribute('data-reveal-kind',kind);
+    await expect(panel).toHaveAttribute('data-reveal-state','shown');
+    await expect.poll(()=>panel.locator('h3').evaluate(el=>el.getAnimations({subtree:true}).every(a=>a.playState==='finished'))).toBe(true);
+    await expect(panel.getByRole('heading',{name:id.toUpperCase(),exact:true})).toBeVisible();
+  }
+  await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),g.start+g.w);
+  await expect(page.locator('[data-rally-id=serve]')).toHaveAttribute('data-reveal-state','shown');
+});
+
+test('confirmation circle covers the viewport and direct chapter navigation cancels it',async({page})=>{
+  await page.setViewportSize({width:1280,height:720});await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/volleyball#positions');
+  await page.getByRole('button',{name:'Previous character'}).click();
+  await page.getByRole('button',{name:'Explore the court'}).click();
+  const overlay=page.locator('[data-character-cinematic]');
+  await expect(overlay).toHaveAttribute('data-confirmed-player','B6');
+  const bounds=await overlay.evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height,r:parseFloat(getComputedStyle(el).getPropertyValue('--circle-radius'))}));
+  expect(bounds.r).toBeGreaterThanOrEqual(Math.hypot(bounds.w/2,bounds.h/2));
+  await chapter(page,'Jersey');
+  await expect(overlay).toHaveCount(0);
+  await expect(page).toHaveURL(/#jersey$/);
+  await expect(page.locator('#jersey')).toBeInViewport();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.style.overflow)).not.toBe('hidden');
+  await chapter(page,'Positions');
+  await expect(court(page).locator('[aria-pressed=true]')).toHaveAttribute('data-zone','B6');
+});
+
+test('hamburger retains focus across opening and character cinematic handovers',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/volleyball');
+  const nav=page.getByRole('navigation',{name:'Main navigation'});
+  const toggle=nav.getByRole('button');
+  const menu=nav.locator('#site-menu');
+  await toggle.click();
+  await expect(menu).toBeVisible();
+  await expect(page.locator('[data-opening-track]')).toHaveAttribute('data-poster-ready','true');
+  await expect(page.locator('[data-volleyball-film="Opening court film"]')).toHaveCount(0);
+  await expect(menu).toBeVisible();
+  await nav.getByRole('link',{name:'Positions',exact:true}).click();
+  await expect(page).toHaveURL(/#positions$/);
+  await page.getByRole('button',{name:'Explore the court'}).click();
+  await expect(page.locator('[data-character-cinematic]')).toHaveAttribute('data-confirmed-player','A1');
+  await toggle.focus();
+  await toggle.click();
+  await expect(menu).toBeVisible();
+  await expect(court(page).locator('[aria-pressed=true]')).toHaveAttribute('data-zone','A1');
+  await expect(page.locator('[data-character-cinematic]')).toHaveCount(0);
+  await expect(menu).toBeVisible();
+  await expect(toggle).toBeFocused();
+  await nav.getByRole('link',{name:'Jersey',exact:true}).click();
+  await expect(page).toHaveURL(/#jersey$/);
+  await expect(page.locator('#jersey')).toBeInViewport();
 });

@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ballAssets, courtAssets, players, type Player, type PlayerId, type Team } from '@/content/volleyball-world';
-import { courtPosition, nextPlayer } from './volleyball-motion';
+import { browsePlayer, circleRadius, courtPosition, nextPlayer } from './volleyball-motion';
 import { AthleteStandIn, CourtDrawing, SportsImage } from './volleyball-visuals';
+import { VolleyballFilm, focusCinematicControl } from './volleyball-film';
+import { createPortal } from 'react-dom';
 import styles from './volleyball-experience.module.css';
 
 const playerById = (id: PlayerId) => players.find(player => player.id === id)!;
@@ -43,48 +45,86 @@ function Stats({ player }: { player: Player }) {
 }
 
 export function VolleyballPositions() {
-  const [phase, setPhase] = useState<'intro' | 'instructions' | 'court'>('intro');
+  const [phase, setPhase] = useState<'instructions' | 'circle' | 'film' | 'court'>('instructions');
   const [selected, setSelected] = useState<PlayerId>('A1');
   const [shown, setShown] = useState<PlayerId>('A1');
-  const [near, setNear] = useState(false);
+  const [confirmed, setConfirmed] = useState<PlayerId>('A1');
   const [visible, setVisible] = useState(false);
-  const [muted, setMuted] = useState(true);
-  const [mediaStatus, setMediaStatus] = useState<'idle' | 'loading' | 'playing' | 'paused' | 'error'>('idle');
   const section = useRef<HTMLElement>(null);
-  const filmNode = useRef<HTMLVideoElement>(null);
-  const manuallyPaused = useRef(false);
   const profile = useRef<HTMLDivElement>(null);
   const animation = useRef<Animation | null>(null);
   const latest = useRef<PlayerId>('A1');
   const visiblePlayer = useRef<PlayerId>('A1');
   const exiting = useRef(false);
-  const film = courtAssets.intro;
-  const still = courtAssets.still ?? film?.poster;
-  const player = playerById(shown), active = playerById(selected);
-
+  const phaseRef = useRef(phase);
+  const confirmedRef = useRef<PlayerId>('A1');
+  const releaseLock = useRef<(restore?:boolean)=>void>(()=>{});
+  const releaseFocus = useRef<()=>void>(()=>{});
+  const cinematic=useRef<HTMLDivElement>(null);
+  const focusCourt=useRef(false);
+  const cinematicActive=phase==='circle'||phase==='film';
+  const player = playerById(shown), active = playerById(selected), chosen=playerById(confirmed);
+  const still = courtAssets.still;
   useEffect(() => {
     const node = section.current;
     if (!node) return;
-    const prefetch = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { setNear(true); prefetch.disconnect(); } }, { rootMargin: '100% 0px' });
     const observer = new IntersectionObserver(entries => setVisible(entries.some(e => e.isIntersecting)), { threshold: 0 });
-    prefetch.observe(node); observer.observe(node);
-    return () => { prefetch.disconnect(); observer.disconnect(); };
+    observer.observe(node); return () => observer.disconnect();
   }, []);
-  useEffect(() => {
-    const node = filmNode.current;
-    if (!node || phase !== 'intro') return;
-    const pause = () => node.pause();
-    const play = () => {
-      if (!visible || document.hidden || reduced() || manuallyPaused.current) { pause(); return; }
-      if (node.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return;
-      void node.play().catch(() => setMediaStatus('paused'));
-    };
-    const chapter = (event: Event) => { if ((event as CustomEvent<string>).detail !== 'positions') pause(); };
-    node.addEventListener('canplay', play); document.addEventListener('visibilitychange', play); window.addEventListener('portfolio:chapter', chapter);
-    play();
-    return () => { node.removeEventListener('canplay', play); document.removeEventListener('visibilitychange', play); window.removeEventListener('portfolio:chapter', chapter); pause(); };
-  }, [near, visible, phase]);
-
+  const enterCourt=useCallback(()=>{
+    cinematic.current?.querySelector<HTMLVideoElement>('video')?.pause();
+    releaseLock.current();releaseFocus.current();
+    if(phaseRef.current==='court')return;
+    animation.current?.cancel(); animation.current=null; exiting.current=false;
+    const id=confirmedRef.current; latest.current=id;visiblePlayer.current=id;
+    phaseRef.current='court';setSelected(id);setShown(id);setPhase('court');
+  },[]);
+  const confirm=()=>{
+    if(phaseRef.current!=='instructions')return;
+    const id=latest.current;confirmedRef.current=id;setConfirmed(id);
+    animation.current?.cancel();animation.current=null;exiting.current=false;
+    focusCourt.current=true;phaseRef.current='circle';setPhase('circle');
+  };
+  useEffect(()=>{
+    if(phase!=='circle')return;
+    const next=()=>{if(phaseRef.current!=='circle')return;phaseRef.current='film';setPhase('film');};
+    const timer=window.setTimeout(next,reduced()?0:1000);
+    return()=>clearTimeout(timer);
+  },[phase]);
+  useLayoutEffect(()=>{
+    if(!cinematicActive)return;
+    const overlay=cinematic.current,world=section.current?.closest<HTMLElement>('[data-volleyball-world]');
+    if(!overlay||!world)return;
+    const wasInert=world.inert;world.inert=true;let active=true;
+    const release=()=>{if(active){active=false;world.inert=wasInert;}};releaseFocus.current=release;
+    const size=()=>overlay.style.setProperty('--circle-radius',`${circleRadius(innerWidth,innerHeight)}px`);
+    size();window.addEventListener('resize',size);
+    focusCinematicControl(overlay.querySelector<HTMLElement>('button'));
+    return()=>{release();releaseFocus.current=()=>{};window.removeEventListener('resize',size);};
+  },[cinematicActive]);
+  useLayoutEffect(()=>{
+    if(phase==='film')focusCinematicControl(cinematic.current?.querySelector<HTMLElement>('button'));
+    if(phase==='court'&&focusCourt.current){focusCourt.current=false;focusCinematicControl(section.current?.querySelector<HTMLElement>('[aria-pressed=true]'));}
+  },[phase]);
+  useLayoutEffect(()=>{
+    if(phase!=='film'||!chosen.introduction?.sources.length)return;
+    const html=document.documentElement,body=document.body;
+    const before=[html.style.overflow,body.style.overflow,html.style.overscrollBehavior,body.style.overscrollBehavior];
+    const y=scrollY,x=scrollX;
+    html.style.overflow='hidden';body.style.overflow='hidden';html.style.overscrollBehavior='none';body.style.overscrollBehavior='none';
+    let locked=true;
+    const release=(restore=true)=>{if(!locked)return;locked=false;[html.style.overflow,body.style.overflow,html.style.overscrollBehavior,body.style.overscrollBehavior]=before;if(restore)window.scrollTo({top:y,left:x,behavior:'instant'});};
+    releaseLock.current=release;
+    return()=>{release(false);releaseLock.current=()=>{};};
+  },[phase,chosen.introduction]);
+  useEffect(()=>{
+    // The shared navigation event fires before the destination scroll. Restore
+    // the previous overflow synchronously, then let navigation own the landing.
+    const cancel=()=>{if(phaseRef.current==='circle'||phaseRef.current==='film'){focusCourt.current=false;releaseLock.current(false);enterCourt();}};
+    const key=(event:KeyboardEvent)=>{if(event.key==='Escape'&&(phaseRef.current==='circle'||phaseRef.current==='film'))enterCourt();};
+    window.addEventListener('portfolio:chapter',cancel);window.addEventListener('hashchange',cancel);window.addEventListener('popstate',cancel);window.addEventListener('keydown',key);
+    return()=>{window.removeEventListener('portfolio:chapter',cancel);window.removeEventListener('hashchange',cancel);window.removeEventListener('popstate',cancel);window.removeEventListener('keydown',key);};
+  },[enterCourt]);
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const change = () => {
@@ -97,17 +137,6 @@ export function VolleyballPositions() {
     return () => preference.removeEventListener('change', change);
   }, []);
 
-  function continueTo(next: 'instructions' | 'court') {
-    filmNode.current?.pause();
-    setPhase(next);
-  }
-  function toggleSound() {
-    const node = filmNode.current;
-    if (!node) return;
-    node.muted = !node.muted; node.volume = Math.max(0, Math.min(1, film?.volume ?? .55));
-    setMuted(node.muted);
-    if (node.paused) { manuallyPaused.current = false; void node.play().catch(() => setMediaStatus('paused')); }
-  }
   const enter = useCallback((node: HTMLDivElement, from?: Keyframe) => {
     animation.current?.cancel();
     node.dataset.playerPhase = 'enter';
@@ -117,7 +146,7 @@ export function VolleyballPositions() {
   }, []);
   useLayoutEffect(() => {
     const node = profile.current;
-    if (phase !== 'court' || !node) return;
+    if ((phase !== 'court' && phase !== 'instructions') || !node) return;
     visiblePlayer.current = shown; exiting.current = false;
     if (reduced()) { node.dataset.playerPhase = 'rest'; return; }
     enter(node);
@@ -143,26 +172,29 @@ export function VolleyballPositions() {
   }
   const courtFrame = courtAssets.overhead ? courtAssets.courtFrame : undefined;
   const ratio = courtFrame?.ratio ?? .5;
-  const palette = { '--court-ratio': ratio, '--court-color': player.palette.court, '--profile-color': player.palette.profile, '--player-ink': player.palette.ink, '--player-accent': player.palette.accent, '--marker': active.palette.marker, '--marker-ink': active.palette.markerInk } as CSSProperties;
-  return <section id="positions" ref={section} className={styles.positions} style={palette} data-nav-tone="light" data-positions-phase={phase} data-positions-visible={String(visible)} aria-label="Positions">
-    {phase !== 'court' ? <div className={styles.courtIntro}>
-      <div className={styles.introMedia}>{still ? <SportsImage asset={still} /> : <CourtDrawing perspective />}
-        {film && near && phase === 'intro' && mediaStatus !== 'error' && <video ref={filmNode} preload="auto" playsInline muted={muted} poster={film.poster?.src ?? courtAssets.still?.src} onPlay={() => setMediaStatus('playing')} onWaiting={() => setMediaStatus('loading')} onPause={() => setMediaStatus('paused')} onEnded={() => continueTo('instructions')} onError={() => setMediaStatus('error')} aria-label="Court introduction video">
-          {film.sources.map((source,i) => <source key={source.src} {...source} onError={i === film.sources.length - 1 ? () => setMediaStatus('error') : undefined} />)}
-          {film.captions && <track kind="captions" src={film.captions.src} srcLang={film.captions.language} label={film.captions.label} />}
-        </video>}
+  const palette = { '--court-ratio': ratio, '--court-ink': player.palette.courtInk, '--court-color': player.palette.court, '--profile-color': player.palette.profile, '--player-ink': player.palette.ink, '--player-accent': player.palette.accent, '--marker': active.palette.marker, '--marker-ink': active.palette.markerInk } as CSSProperties;
+  const browsing=phase==='instructions';
+  const browse=(direction:-1|1)=>select(browsePlayer(players,players.findIndex(item=>item.id===latest.current),direction).id);
+  return <section id="positions" ref={section} className={styles.positions} style={palette} data-nav-tone={player.palette.ink!=='#ffffff'?'dark':'light'} data-positions-phase={phase} data-positions-visible={String(visible)} aria-label="Positions">
+    <div data-positions-surface className={styles.positionsSurface}>
+    {phase !== 'court' ? <div className={styles.courtIntro} data-nav-tone="light" data-browsed-player={selected}>
+      <div className={styles.introMedia}>{still ? <SportsImage asset={still} /> : <CourtDrawing perspective />}</div><div className={styles.courtShade}/>
+      <div className={styles.introCopy}><p className={styles.kicker}>02 / POSITIONS</p><h2>CHOOSE<br/>YOUR PLAYER.</h2><p>Twelve positions. Two sides. One court.</p><p>Browse a character, then explore the court.</p>
+        <button type="button" disabled={!browsing} onClick={confirm}>Explore the court</button>
+        <button type="button" className={styles.skipCourt} disabled={!browsing} onClick={()=>{confirmedRef.current='A1';focusCourt.current=true;enterCourt();}}>Skip to court</button>
       </div>
-      {phase === 'instructions' && <div className={styles.courtShade} />}
-      <div className={styles.introCopy}>
-        <p className={styles.kicker}>02 / POSITIONS</p>
-        {phase === 'intro' ? <><h2>THE COURT.</h2><p>{film ? mediaStatus === 'error' ? 'Court film unavailable. Continue with the still.' : 'An empty court before the first rally.' : 'Court film pending · original court illustration.'}</p>
-          {film && mediaStatus !== 'error' && <div className={styles.introActions}><button type="button" onClick={() => { const node = filmNode.current; if (node) { if (node.paused) { manuallyPaused.current = false; void node.play().catch(() => setMediaStatus('paused')); } else { manuallyPaused.current = true; node.pause(); } } }}>{mediaStatus === 'playing' ? 'Pause film' : 'Play film'}</button><button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Enable sound' : 'Mute sound'}</button><span role="status">{mediaStatus === 'loading' ? 'Preparing film…' : ''}</span></div>}
-          <div className={styles.introActions}><button type="button" onClick={() => continueTo('instructions')}>Choose your player</button><button type="button" onClick={() => continueTo('court')}>Skip to court</button></div></> : <><h2>CHOOSE<br/>YOUR PLAYER.</h2><p>Twelve positions. Two sides. One court.</p><p>Select a position to discover its player.</p><button type="button" onClick={() => continueTo('court')}>Explore the court</button></>}
+      <div className={styles.browseArea} role="group" aria-label="Browse twelve characters" onKeyDown={event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();browse(event.key==='ArrowLeft'?-1:1);}}}>
+        <button type="button" className={styles.browsePrev} aria-label="Previous character" disabled={!browsing} onClick={()=>browse(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M4 12l7-7M4 12l7 7" fill="none" stroke="currentColor" strokeWidth="1.2"/></svg></button>
+        <div className={styles.browseProfile} ref={browsing?profile:undefined} key={shown} data-browse-profile={shown} data-player-phase="rest">
+          <div className={styles.browseArt}>{player.image?<SportsImage asset={player.image}/>:<AthleteStandIn/>}</div>
+          <div className={styles.browseInfo}><h3>{label(player)}</h3>{player.japaneseName&&<p lang="ja">{player.japaneseName}</p>}<small>{player.description??'Character artwork and name pending'}</small></div>
+        </div>
+        <button type="button" className={styles.browseNext} aria-label="Next character" disabled={!browsing} onClick={()=>browse(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m0 0-7-7m7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.2"/></svg></button>
+        <p className={styles.browseCount} role="status">{String(players.findIndex(item=>item.id===selected)+1).padStart(2,'0')} / 12</p>
       </div>
-      {phase === 'instructions' && <div className={styles.introCharacter}>{(courtAssets.introCharacter ?? players[0].image) ? <SportsImage asset={(courtAssets.introCharacter ?? players[0].image)!} /> : <><AthleteStandIn/><small>Intro character slot · pending</small></>}</div>}
     </div> : <div className={styles.courtLayout} data-court-layout>
       <div className={styles.courtSide}>
-        <div className={styles.courtHeader}><div><p className={styles.kicker}>02 / POSITIONS</p><h2>SELECT A PLAYER</h2></div><small>6 × 2 / ROTATIONAL ZONES</small></div>
+        <div className={styles.courtHeader}><div><p className={styles.kicker}>02 / POSITIONS</p><h2>SEE THE PLAYER</h2></div></div>
         <div className={styles.courtArea}>
           <span className={styles.teamB}>TEAM B</span><span className={styles.teamA}>TEAM A</span>
           <div className={styles.court} role="group" aria-label="Twelve selectable court positions">
@@ -181,5 +213,9 @@ export function VolleyballPositions() {
         <span className={styles.srOnly} role="status">Selected {label(active)}</span>
       </div>
     </div>}
+    </div>
+    {(phase==='circle'||phase==='film')&&createPortal(<div ref={cinematic} className={styles.characterCinematic} data-character-cinematic={phase} data-confirmed-player={confirmed} style={{'--circle-color':chosen.jersey.dominant,'--circle-ink':chosen.palette.ink} as CSSProperties} data-nav-tone={chosen.palette.ink!=='#ffffff'?'dark':'light'}>
+      {phase==='circle'?<><div className={styles.playerCircle} data-player-circle/><div className={styles.circleName}><strong>{label(chosen)}</strong>{chosen.japaneseName?<span lang="ja">{chosen.japaneseName}</span>:<small>Japanese name pending</small>}</div><button type="button" className={styles.circleSkip} onClick={enterCourt}>Skip introduction</button></>:<VolleyballFilm film={chosen.introduction} still={chosen.image} label="Character introduction film" fallbackMs={0} onFinish={enterCourt}/>}
+    </div>,document.body)}
   </section>;
 }

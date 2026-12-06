@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courtPosition, nextPlayer, clamp, damp, storyGeometry, storySample, panelCover } from '../src/components/day5/volleyball-motion.ts';
-import { players, ballAssets, rally, archivePhotos, journeyContent } from '../src/content/volleyball-world.ts';
+import { courtPosition, nextPlayer, clamp, damp, storyGeometry, storySample, panelCover, browsePlayer, circleRadius, jerseyEntrance } from '../src/components/day5/volleyball-motion.ts';
+import { players, ballAssets, rally, archivePhotos, journeyContent, jerseyPalette } from '../src/content/volleyball-world.ts';
 const near=(a,b,e=1e-8)=>assert.ok(Math.abs(a-b)<=e,`${a} != ${b}`);
 test('twelve unique zones mirror across the net, with conventional rows',()=>{
   assert.equal(players.length,12); assert.equal(new Set(players.map(p=>p.id)).size,12);
@@ -42,4 +42,16 @@ test('covering and damping follow native distance without overshoot or accumulat
   near(panelCover(900,900),0);near(panelCover(450,900),.5);near(panelCover(0,900),1);
   let x=0; for(let i=0;i<200;i++){const y=damp(x,900,16);assert.ok(y>=x&&y<=900);x=y;}near(x,900);
   for(let i=0;i<200;i++)x=damp(x,0,16);near(x,0);assert.equal(clamp(NaN),0);
+});
+
+test('roster wraps, palettes derive from individual jersey colours and circle covers every corner',()=>{
+  assert.equal(browsePlayer(players,0,-1).id,'B6');assert.equal(browsePlayer(players,11,1).id,'A1');
+  assert.equal(new Set(players.map(p=>p.jersey.dominant)).size,12);
+  for(const p of players){assert.equal(p.palette.profile,p.jersey.dominant);assert.equal(p.palette.court,p.jersey.secondary);}
+  assert.equal(jerseyPalette('#ffffff','#85b5c7').ink,'#111111');assert.equal(jerseyPalette('#000000','#ffffff').ink,'#ffffff');
+  for(const [w,h] of [[1440,900],[1280,720],[1280,600],[1024,768],[768,1024],[390,844],[320,568],[844,390]])assert.ok(circleRadius(w,h)>=Math.hypot(w/2,h/2));
+});
+test('Jersey arrival is reversible and six heading reveals retain their assigned styles',()=>{
+  near(jerseyEntrance(800,800),0);near(jerseyEntrance(400,800),.5);near(jerseyEntrance(0,800),1);near(jerseyEntrance(400,800),.5);
+  assert.deepEqual(rally.map(p=>p.reveal),['pop','horizontal','pop','horizontal','pop','character-rise']);
 });
