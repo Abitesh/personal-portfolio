@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ballAssets, courtAssets, players, type Player, type PlayerId, type Team } from '@/content/volleyball-world';
-import { browsePlayer, circleRadius, courtPosition, nextPlayer } from './volleyball-motion';
+import { browsePlayer, circleRadius, courtPosition, nextPlayer, positionsCourtDistance, positionsGeometry } from './volleyball-motion';
 import { AthleteStandIn, CourtDrawing, SportsImage } from './volleyball-visuals';
 import { VolleyballFilm, focusCinematicControl } from './volleyball-film';
 import { createPortal } from 'react-dom';
@@ -77,6 +77,17 @@ export function VolleyballPositions() {
     if(phaseRef.current==='court')return;
     animation.current?.cancel(); animation.current=null; exiting.current=false;
     const id=confirmedRef.current; latest.current=id;visiblePlayer.current=id;
+    // Normal confirmation/skip should leave a useful viewing interval. Chapter
+    // cancellation explicitly clears focusCourt and leaves navigation in charge.
+    if(focusCourt.current){
+      const track=section.current?.closest<HTMLElement>('[data-opening-track]');
+      const stage=track?.querySelector<HTMLElement>('[data-opening-stage]');
+      if(track?.dataset.openingPinned==='true'&&stage){
+        const geometry=positionsGeometry(stage.clientHeight),distance=-track.getBoundingClientRect().top;
+        const landing=positionsCourtDistance(distance,geometry);
+        if(Math.abs(landing-distance)>1)window.scrollTo({top:scrollY+landing-distance,behavior:'instant'});
+      }
+    }
     phaseRef.current='court';setSelected(id);setShown(id);setPhase('court');
   },[]);
   const confirm=()=>{
@@ -175,7 +186,7 @@ export function VolleyballPositions() {
   const palette = { '--court-ratio': ratio, '--court-ink': player.palette.courtInk, '--court-color': player.palette.court, '--profile-color': player.palette.profile, '--player-ink': player.palette.ink, '--player-accent': player.palette.accent, '--marker': active.palette.marker, '--marker-ink': active.palette.markerInk } as CSSProperties;
   const browsing=phase==='instructions';
   const browse=(direction:-1|1)=>select(browsePlayer(players,players.findIndex(item=>item.id===latest.current),direction).id);
-  return <section id="positions" ref={section} className={styles.positions} style={palette} data-nav-tone={player.palette.ink!=='#ffffff'?'dark':'light'} data-positions-phase={phase} data-positions-visible={String(visible)} aria-label="Positions">
+  return <section data-positions-section ref={section} className={styles.positions} style={palette} data-nav-tone={player.palette.ink!=='#ffffff'?'dark':'light'} data-positions-phase={phase} data-positions-visible={String(visible)} aria-label="Positions">
     <div data-positions-surface className={styles.positionsSurface}>
     {phase !== 'court' ? <div className={styles.courtIntro} data-nav-tone="light" data-browsed-player={selected}>
       <div className={styles.introMedia}>{still ? <SportsImage asset={still} /> : <CourtDrawing perspective />}</div><div className={styles.courtShade}/>

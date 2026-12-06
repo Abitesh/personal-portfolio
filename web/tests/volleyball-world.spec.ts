@@ -3,7 +3,7 @@ const court = (page: Page) => page.getByRole('group', { name:'Twelve selectable 
 const stage = (page: Page) => page.locator('[data-story-stage]');
 async function openCourt(page: Page) {
   await page.goto('/volleyball#positions');
-  await expect(page.locator('#positions')).toHaveAttribute('data-positions-phase','instructions');
+  await expect(page.locator('[data-positions-section]')).toHaveAttribute('data-positions-phase','instructions');
   await expect(page.getByRole('heading',{name:'CHOOSE YOUR PLAYER.'})).toBeVisible();
   await page.getByRole('button',{name:'Explore the court'}).click();
   await expect(court(page).getByRole('button')).toHaveCount(12);
@@ -104,6 +104,8 @@ test('court geometry and all four chapter anchors fit at eight responsive sizes'
   for(const [width,height] of sizes){
     await page.setViewportSize({width,height});
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    const composition=await page.locator('[data-positions-section]').boundingBox();
+    expect(composition!.height).toBeGreaterThanOrEqual(height-1);expect(composition!.width).toBeLessThanOrEqual(width+1);
     const bounds=await court(page).boundingBox(); expect(bounds).not.toBeNull();expect(bounds!.height/bounds!.width).toBeCloseTo(2,1);
     const markers=await court(page).locator('[data-zone]').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
     for(const marker of markers){expect(marker.x).toBeGreaterThanOrEqual(bounds!.x-1);expect(marker.x+marker.width).toBeLessThanOrEqual(bounds!.x+bounds!.width+1);}
@@ -143,20 +145,50 @@ test('browse all twelve without playback, confirm latest identity and keep it in
   await expect(page.locator('[data-character-cinematic]')).toHaveCount(0);
 });
 
-test('native right cover reverses and independent rally reveals finish without scrolling',async({page})=>{
+test('native right cover reverses, holds Positions and independent rally reveals finish without scrolling',async({page})=>{
+  test.setTimeout(60_000);
   await page.setViewportSize({width:1280,height:720});await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/volleyball');
   const opening=page.locator('[data-opening-track]');
   await expect(opening).toHaveAttribute('data-poster-ready','true');
   const start=await page.locator('#positions').evaluate(el=>scrollY+el.getBoundingClientRect().top);
   const height=await page.locator('#volleyball-intro').evaluate(el=>el.getBoundingClientRect().height);
-  const seek=async(p:number)=>page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),start-height*(1-p));
+  const seek=async(p:number)=>page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),Math.ceil(start-height*(1-p)));
   const cover=async(p:number)=>expect.poll(()=>opening.evaluate(el=>Number((el as HTMLElement).dataset.positionsCover))).toBeCloseTo(p,2);
-  await seek(.5);await cover(.5);
-  await expect.poll(()=>page.locator('#volleyball-intro').evaluate(el=>Math.abs(el.getBoundingClientRect().top))).toBeLessThan(2);
-  const transform=await page.locator('[data-positions-surface]').evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
-  expect(transform).toBeGreaterThan(100);
-  await seek(.2);await cover(.2);await seek(1);await cover(1);
+  const surface=page.locator('[data-positions-surface]');
+  const pose=()=>surface.evaluate(el=>{const r=el.getBoundingClientRect(),m=new DOMMatrixReadOnly(getComputedStyle(el).transform);return {x:m.m41,y:m.m42,top:r.top,curve:parseFloat(getComputedStyle(el).borderTopLeftRadius)};});
+  const forward=new Map<number,Awaited<ReturnType<typeof pose>>>();
+  for(const p of [0,.1,.25,.5,.75,.9,.92,.95,1]){
+    await seek(p);await cover(Math.min(1,p/.92));
+    await expect.poll(async()=>Math.abs((await pose()).x-(1-Math.min(1,p/.92))*1280)).toBeLessThan(1);
+    const q=await pose();expect(Math.abs(q.y)).toBeLessThan(.1);expect(Math.abs(q.top)).toBeLessThan(2);
+    forward.set(p,q);
+    await expect.poll(()=>page.locator('#volleyball-intro').evaluate(el=>Math.abs(el.getBoundingClientRect().top))).toBeLessThan(2);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(1280);
+  }
+  for(const p of [1,.95,.92,.9,.75,.5,.25,.1,0]){
+    await seek(p);await cover(Math.min(1,p/.92));
+    await expect.poll(async()=>Math.abs((await pose()).x-forward.get(p)!.x)).toBeLessThan(1.5);
+    const q=await pose();expect(Math.abs(q.top-forward.get(p)!.top)).toBeLessThan(2);expect(Math.abs(q.y)).toBeLessThan(.1);expect(Math.abs(q.curve-forward.get(p)!.curve)).toBeLessThan(.05);
+  }
+  await seek(.92);await expect(opening).toHaveAttribute('data-positions-ready','true');
+  expect(Math.abs(await page.evaluate(()=>scrollY)-(start-height*.08))).toBeLessThan(2);
+  const hold=await opening.evaluate(el=>el.getBoundingClientRect().height-2*(el.querySelector<HTMLElement>('[data-opening-stage]')!.offsetHeight));
+  expect(hold/height).toBeCloseTo(1.2,2);
+  for(const fraction of [0,.5,1]){
+    await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),start+hold*fraction);
+    await expect(opening).toHaveAttribute('data-positions-ready','true');
+    await expect.poll(async()=>Math.abs((await pose()).top)).toBeLessThan(2);
+    expect(Math.abs((await pose()).x)).toBeLessThan(.1);expect((await pose()).curve).toBe(0);
+  }
+  await page.getByRole('button',{name:'Previous character'}).click();
+  await page.getByRole('button',{name:'Explore the court'}).click();
+  await expect(court(page).locator('[aria-pressed=true]')).toHaveAttribute('data-zone','B6');
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThanOrEqual(start+hold/2+2);
+  await court(page).locator('[data-zone=B4]').click();
+  await chapter(page,'Jersey');await chapter(page,'Positions');
+  await expect(opening).toHaveAttribute('data-positions-ready','true');
+  await expect(court(page).locator('[aria-pressed=true]')).toHaveAttribute('data-zone','B4');
   await chapter(page,'My Journey');
   const g=await page.locator('#volleyball-journey').evaluate(el=>({start:scrollY+el.getBoundingClientRect().top,w:el.querySelector<HTMLElement>('[data-story-stage]')!.clientWidth}));
   for(const [i,id,kind] of [[1,'serve','pop'],[2,'receive','horizontal'],[3,'set','pop'],[4,'attack','horizontal'],[5,'block','pop'],[6,'dig','character-rise']] as const){

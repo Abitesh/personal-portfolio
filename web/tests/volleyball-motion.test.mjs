@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courtPosition, nextPlayer, clamp, damp, storyGeometry, storySample, panelCover, browsePlayer, circleRadius, jerseyEntrance } from '../src/components/day5/volleyball-motion.ts';
+import { courtPosition, nextPlayer, clamp, damp, storyGeometry, storySample, panelCover, browsePlayer, circleRadius, jerseyEntrance, positionsGeometry, positionsSample, positionsCourtDistance } from '../src/components/day5/volleyball-motion.ts';
 import { players, ballAssets, rally, archivePhotos, journeyContent, jerseyPalette } from '../src/content/volleyball-world.ts';
 const near=(a,b,e=1e-8)=>assert.ok(Math.abs(a-b)<=e,`${a} != ${b}`);
 test('twelve unique zones mirror across the net, with conventional rows',()=>{
@@ -54,4 +54,22 @@ test('roster wraps, palettes derive from individual jersey colours and circle co
 test('Jersey arrival is reversible and six heading reveals retain their assigned styles',()=>{
   near(jerseyEntrance(800,800),0);near(jerseyEntrance(400,800),.5);near(jerseyEntrance(0,800),1);near(jerseyEntrance(400,800),.5);
   assert.deepEqual(rally.map(p=>p.reveal),['pop','horizontal','pop','horizontal','pop','character-rise']);
+});
+
+test('Positions entrance completes visually at 92%, holds for 120svh and reverses without a latch',()=>{
+  for(const h of [600,720,800,900]){
+    const g=positionsGeometry(h);near(g.entrance,h);near(g.hold,1.2*h);near(g.travel,2.2*h);near(g.total,3.2*h);
+    const points=[0,.1,.25,.5,.75,.9,.92,.95,1];
+    const forward=points.map(p=>positionsSample(p*h,g));
+    assert.deepEqual([...points].reverse().map(p=>positionsSample(p*h,g)).reverse(),forward);
+    for(const [i,p] of points.entries())near(forward[i].cover,Math.min(1,p/.92));
+    for(const hold of [0,.5,1]){const s=positionsSample(g.entrance+hold*g.hold,g);near(s.cover,1);near(s.hold,hold);}
+    near(positionsCourtDistance(g.travel-1,g),g.entrance+g.hold/2);
+    near(positionsCourtDistance(g.entrance+10,g),g.entrance+10);
+    near(positionsCourtDistance(g.entrance*.95,g),g.entrance*.95);
+    near(positionsCourtDistance(0,g),g.entrance);
+    near(positionsSample(-1,g).cover,0);near(positionsSample(g.total+1,g).cover,1);
+  }
+  // The existing technical panel allocation must not change.
+  const story=storyGeometry(1280,800,1280*8);near(story.technicalIn,680);near(story.technicalHold,520);near(story.technicalOut,680);
 });

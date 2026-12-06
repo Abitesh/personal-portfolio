@@ -3,7 +3,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { courtAssets, openingCourtFilm } from '@/content/volleyball-world';
-import { clamp, damp } from './volleyball-motion';
+import { clamp, damp, positionsGeometry, positionsSample } from './volleyball-motion';
 import { VolleyballFilm, focusCinematicControl } from './volleyball-film';
 import { VolleyballPositions } from './volleyball-positions';
 import styles from './volleyball-experience.module.css';
@@ -33,31 +33,62 @@ export function VolleyballOpening({children}:{children:ReactNode}) {
   useLayoutEffect(()=>{
     const node=root.current;if(!node)return;
     const poster=node.querySelector<HTMLElement>('#volleyball-intro')!;
-    const region=node.querySelector<HTMLElement>('#positions')!;
+    const anchor=node.querySelector<HTMLElement>('#positions')!;
+    const stage=node.querySelector<HTMLElement>('[data-opening-stage]')!;
+    const region=node.querySelector<HTMLElement>('[data-positions-section]')!;
     const surface=region.querySelector<HTMLElement>('[data-positions-surface]')!;
     const media=matchMedia('(min-width: 900px) and (min-height: 520px) and (prefers-reduced-motion: no-preference)');
-    let raf=0,last=0,value=0,snap=true;
+    let raf=0,last=0,value=0,snap=true,pinned=false,historyPending=false;
+    let geometry=positionsGeometry(1),lastDistance=0,measured=false;
     const schedule=()=>{if(!raf)raf=requestAnimationFrame(paint);};
-    function paint(now:number){
-      raf=0;
-      const enhanced=media.matches;node!.dataset.openingPinned=String(enhanced);
-      if(!enhanced){node!.style.removeProperty('--poster-exit');node!.style.removeProperty('--positions-cover');surface.style.removeProperty('transform');surface.style.removeProperty('border-radius');surface.inert=false;poster.inert=false;return;}
-      const h=poster.getBoundingClientRect().height,top=region.getBoundingClientRect().top;
-      const target=clamp(1-top/Math.max(1,h))*h;
-      value=snap?target:damp(value,target,last?now-last:16);snap=false;last=now;
-      const p=clamp(value/Math.max(1,h));node!.dataset.positionsCover=p.toFixed(5);node!.style.setProperty('--poster-exit',String(p));node!.style.setProperty('--positions-cover',String(p));
-      // Native layout still owns the anchor. Only the inner surface is moved.
-      surface.style.transform=p>=.999&&top<=0?'none':`translate3d(${(1-p)*100}%,${-Math.max(0,top)}px,0)`;
-      surface.style.borderRadius=`${(1-p)*18}% 0 0 ${(1-p)*18}% / 50% 0 0 50%`;
-      surface.inert=p<.98;poster.inert=p>=.98;
-      if(Math.abs(value-target)>.08)schedule();
+    function measure(){
+      const previous=geometry, wasPinned=pinned;
+      const wasHolding=measured&&wasPinned&&lastDistance>=previous.entrance-1&&lastDistance<=previous.travel+1;
+      // Measure a single sticky stage, not a moving/rounded transformed panel.
+      pinned=media.matches;node!.dataset.openingPinned=String(pinned);
+      geometry=positionsGeometry(pinned?stage.clientHeight:poster.offsetHeight);
+      node!.style.setProperty('--positions-anchor-offset',`${pinned?geometry.entrance:poster.offsetHeight}px`);
+      node!.style.setProperty('--positions-track-height',`${geometry.total}px`);
+      node!.style.setProperty('--positions-hold-height',`${geometry.hold+geometry.h}px`);
+      if(wasHolding&&(wasPinned!==pinned||previous.h!==geometry.h)){
+        // One resize reconciliation preserves a visible court, without treating
+        // resize as a user gesture or replaying the selected character.
+        const fraction=clamp((lastDistance-previous.entrance)/previous.hold);
+        const start=scrollY+node!.getBoundingClientRect().top;
+        window.scrollTo({top:start+(pinned?geometry.entrance+fraction*geometry.hold:poster.offsetHeight),behavior:'instant'});
+      }
+      measured=true;snap=true;
     }
-    const chapter=(event:Event)=>{finish();snap=true;const id=event.type==='portfolio:chapter'?(event as CustomEvent<string>).detail:location.hash.slice(1);if(event.type!=='popstate'&&id==='volleyball-intro')node!.scrollIntoView({block:'start',behavior:'instant'});schedule();};
+    function paint(now:number){
+      raf=0;historyPending=false;
+      if(!pinned){node!.style.removeProperty('--poster-exit');node!.style.removeProperty('--positions-cover');surface.style.removeProperty('transform');surface.style.removeProperty('border-radius');surface.inert=false;poster.inert=false;node!.dataset.positionsReady='true';node!.dataset.positionsCover='1.00000';delete node!.dataset.positionsNative;delete node!.dataset.positionsHold;return;}
+      lastDistance=-node!.getBoundingClientRect().top;
+      const sample=positionsSample(lastDistance,geometry),target=sample.cover*geometry.h;
+      value=snap?target:damp(value,target,last?now-last:16);snap=false;last=now;
+      const p=clamp(value/geometry.h),ready=p===1&&sample.cover===1;
+      node!.dataset.positionsNative=sample.native.toFixed(5);node!.dataset.positionsHold=sample.hold.toFixed(5);
+      node!.dataset.positionsCover=p.toFixed(5);node!.dataset.positionsReady=String(ready);
+      node!.style.setProperty('--poster-exit',String(p));node!.style.setProperty('--positions-cover',String(p));
+      // Both compositions share this stationary stage. There is no Y correction,
+      // and the same bounded mapping is used for forward and reverse scrolling.
+      surface.style.transform=p===1?'none':`translate3d(${(1-p)*100}%,0,0)`;
+      surface.style.borderRadius=p===1?'0px':`${(1-p)*18}% 0 0 ${(1-p)*18}% / 50% 0 0 50%`;
+      surface.inert=!ready;poster.inert=ready;
+      if(value!==target)schedule();
+    }
+    const chapter=(event:Event)=>{
+      finish();snap=true;
+      const id=event.type==='portfolio:chapter'?(event as CustomEvent<string>).detail:location.hash.slice(1);
+      if(event.type==='popstate')historyPending=true;
+      else if(!historyPending&&id==='volleyball-intro')node!.scrollIntoView({block:'start',behavior:'instant'});
+      schedule();
+    };
     const scroll=()=>{if(scrollY>poster.offsetHeight*.25)finish();schedule();};
-    const resize=()=>{snap=true;schedule();};
-    const observer=new ResizeObserver(resize);observer.observe(region);observer.observe(poster);
+    const resize=()=>{measure();schedule();};
+    const observer=new ResizeObserver(resize);observer.observe(stage);observer.observe(poster);
     window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',resize);window.addEventListener('portfolio:chapter',chapter);window.addEventListener('hashchange',chapter);window.addEventListener('popstate',chapter);media.addEventListener('change',resize);
-    if(location.hash==='#positions'&&performance.getEntriesByType('navigation').some(entry=>(entry as PerformanceNavigationTiming).type==='navigate'))region.scrollIntoView({block:'start',behavior:'instant'});
+    measure();
+    if(location.hash==='#positions'&&performance.getEntriesByType('navigation').some(entry=>(entry as PerformanceNavigationTiming).type==='navigate'))anchor.scrollIntoView({block:'start',behavior:'instant'});
     paint(performance.now());
     return()=>{cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('scroll',scroll);window.removeEventListener('resize',resize);window.removeEventListener('portfolio:chapter',chapter);window.removeEventListener('hashchange',chapter);window.removeEventListener('popstate',chapter);media.removeEventListener('change',resize);poster.inert=false;surface.inert=false;};
   },[finish]);
@@ -69,6 +100,9 @@ export function VolleyballOpening({children}:{children:ReactNode}) {
     focusCinematicControl(document.querySelector<HTMLElement>('[data-volleyball-film="Opening court film"] button'));
     return()=>{release();releaseFocus.current=()=>{};};
   },[opening]);
-  return <><div ref={root} className={styles.openingTrack} data-opening-track data-poster-ready={String(opening===false||revealing)}>{children}<VolleyballPositions/></div>
+  return <><div ref={root} className={styles.openingTrack} data-opening-track data-poster-ready={String(opening===false||revealing)}>
+    <div id="positions" className={styles.positionsAnchor} tabIndex={-1} aria-label="Positions chapter"/>
+    <div data-opening-stage className={styles.openingStage}>{children}<VolleyballPositions/></div>
+  </div>
     {opening&&createPortal(<VolleyballFilm film={openingCourtFilm} still={courtAssets.still} label="Opening court film" onBeginFinish={reveal} fadeOutMs={240} onFinish={finish}/>,document.body)}</>;
 }

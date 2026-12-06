@@ -33,3 +33,20 @@ export function browsePlayer<T>(roster: readonly T[], index: number, direction: 
 }
 export function circleRadius(width: number, height: number) { return Math.ceil(Math.hypot(width,height)/2)+2; }
 export function jerseyEntrance(top: number, height: number) { return clamp(1-top/Math.max(1,height)); }
+
+// Positions uses the same measured-stage principle as the technical panel,
+// with a separate, longer hold. Native distance never snaps to visual arrival.
+export const positionsTiming = { entrance: 1, hold: 1.2, arrival: .92 } as const;
+export function positionsGeometry(height: number) {
+  const h = Math.max(1, height), entrance = h * positionsTiming.entrance, hold = h * positionsTiming.hold;
+  return { h, entrance, hold, travel: entrance + hold, total: h + entrance + hold };
+}
+export function positionsSample(distance: number, g: ReturnType<typeof positionsGeometry>) {
+  const native = clamp(distance / g.entrance);
+  return { native, cover: clamp(native / positionsTiming.arrival), hold: clamp((distance-g.entrance)/g.hold) };
+}
+// Only a confirmed introduction may reclaim viewing space, never a wheel
+// gesture or an explicit chapter navigation. Leave at least half the hold.
+export function positionsCourtDistance(distance: number, g: ReturnType<typeof positionsGeometry>) {
+  return distance < g.entrance * positionsTiming.arrival ? g.entrance : Math.min(g.entrance+g.hold/2, distance);
+}
