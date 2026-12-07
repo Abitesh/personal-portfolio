@@ -21,8 +21,18 @@ async function angle(page: Page, kind: 'gate' | 'house') {
 }
 
 test('Oikawa approach, two lanterns and the closed room hold on both scroll directions', async ({page}) => {
+  const localArt = new Set<string>();
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (url.port==='3310' && response.ok() && url.pathname.startsWith('/developer/')) {
+      localArt.add(url.pathname.split('/').at(-1)!);
+    }
+  });
   await page.goto('/developer');
   await ready(page);
+  for (const asset of ['genkan-plate','getabako','bonsai','paper-lantern','slippers-sage','slippers-ash','slippers-clay']) {
+    expect(localArt.has(asset+'.webp')).toBe(true);
+  }
   await at(page, 0);
   expect(await angle(page, 'gate')).toBeCloseTo(0, 2);
   await at(page, 80);
@@ -73,15 +83,24 @@ test('Dock selection changes centre text only and magnification leaves resting r
   await ready(page);
   await expect(page.locator('[data-technical-surface]')).not.toHaveAttribute('inert', '');
   const cards=page.locator('[data-interest-card]');
+  await expect(cards).toHaveCount(10);
+  await expect(cards.last()).toHaveAttribute('data-dock-rotation','324.00');
+  const positions = await cards.evaluateAll(elements => elements.map(el => {
+    const card = el as HTMLButtonElement;
+    return {x:Number(card.dataset.dockX),y:Number(card.dataset.dockY),title:card.ariaLabel};
+  }));
+  expect(new Set(positions.map(item=>item.title)).size).toBe(10);
+  const radius=Math.abs(positions[0].y);
+  for (const point of positions) expect(Math.hypot(point.x,point.y)).toBeCloseTo(radius,2);
   const initial = await cards.nth(1).getAttribute('data-dock-rotation');
   if(!info.project.use.hasTouch) {
     const box=(await cards.nth(1).boundingBox())!;
     await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
-    await expect.poll(async()=>Number(await cards.nth(1).getAttribute('data-dock-scale'))).toBeGreaterThan(1.35);
-    expect(Number(await cards.nth(0).getAttribute('data-dock-scale'))).toBeGreaterThan(1.10);
+    const scales = () => cards.evaluateAll(items => items.map(el => (el as HTMLElement).dataset.dockScale));
+    await expect.poll(scales).toEqual(['1.150','1.350','1.150','1.050','1.000','1.000','1.000','1.000','1.000','1.050']);
     await expect(cards.nth(1)).toHaveAttribute('data-dock-rotation',initial!);
     await page.mouse.move(page.viewportSize()!.width/2,page.viewportSize()!.height/2);
-    await expect(cards.nth(1)).toHaveAttribute('data-dock-scale','1.000');
+    await expect.poll(scales).toEqual(Array(10).fill('1.000'));
   }
   if(info.project.use.hasTouch) await cards.nth(1).tap();
   else {
@@ -96,6 +115,59 @@ test('Dock selection changes centre text only and magnification leaves resting r
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Retrieval',exact:true})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+});
+
+test('curved cover and clockwise reveal reverse through the same scroll positions', async ({page}) => {
+  await page.goto('/developer#technical-interests');
+  await ready(page);
+  const cards = page.locator('[data-interest-card]');
+  const cover = page.locator('[data-technical-surface]');
+  const midway = (timeline.interiorHold+timeline.technical)/2;
+  async function pose() {
+    return cover.evaluate(el => ({
+      cover: Number((el as HTMLElement).dataset.cover),
+      curve: parseFloat((el as HTMLElement).style.getPropertyValue('--cover-curve')),
+      camera: Number(el.closest('[data-developer-world]')?.getAttribute('data-camera-z')),
+    }));
+  }
+  await at(page,midway);
+  const reverse = await pose();
+  expect(reverse.cover).toBeCloseTo(.5,1);
+  expect(reverse.curve).toBeCloseTo(7.5,2);
+  await at(page,timeline.interiorHold-2);
+  await expect(cover).toHaveAttribute('data-cover','0.0000');
+  await at(page,midway);
+  const forward = await pose();
+  expect(Math.abs(forward.cover-reverse.cover)).toBeLessThan(.02);
+  expect(forward.curve).toBeCloseTo(reverse.curve,2);
+  expect(forward.camera).toEqual(reverse.camera);
+  await at(page,timeline.technical+42);
+  await expect(cover).toHaveAttribute('data-cover','1.0000');
+  await expect(cover).toHaveAttribute('inert','');
+  const arrivals = () => cards.evaluateAll(items=>items.map(el=>Number((el as HTMLElement).style.getPropertyValue('--arrival'))));
+  const partial = await arrivals();
+  expect(partial[0]).toBe(1);
+  expect(partial[3]).toBeGreaterThan(partial[4]);
+  expect(partial[9]).toBe(0);
+  await at(page,timeline.galleryReady+5);
+  await expect(cover).not.toHaveAttribute('inert','');
+  expect(await arrivals()).toEqual(Array(10).fill(1));
+  await at(page,timeline.end-2);
+  expect(await arrivals()).toEqual(Array(10).fill(1));
+  await at(page,timeline.technical+42);
+  expect((await arrivals())[4]).toBeCloseTo(partial[4],1);
+});
+
+test('reduced motion offers a static selectable compact gallery on a narrow viewport', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:320,height:620});
+  await page.goto('/developer#technical-interests');
+  const gallery = page.locator('[data-static-gallery]');
+  await expect(gallery).toHaveAttribute('data-gallery-compact','true');
+  await expect(gallery.getByRole('heading',{name:'Technical Interests'})).toBeVisible();
+  await gallery.getByRole('button',{name:'Data systems'}).click();
+  await expect(gallery.getByRole('heading',{name:'Data systems'})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('six project controls restore scroll and focus after rapid close cycles', async ({page}, info) => {

@@ -1,14 +1,14 @@
-export const assetIds=['gate-frame','gate-left','gate-right','garden','stones','lantern','maple-left','maple-right','grass','house','house-left','house-right','interior','garden-character','interior-character','asanoha','seigaiha','shippo','kikko','sayagata','kagome','ground','washi','cedar'] as const;
+export const roomAssets = ['genkan-plate','getabako','bonsai','paper-lantern','slippers-ash','slippers-sage','slippers-clay','interior-character','cedar'] as const;
+export const assetIds=['gate-frame','gate-left','gate-right','garden','stones','lantern','maple-left','maple-right','grass','house','house-left','house-right','garden-character','asanoha','seigaiha','shippo','kikko','sayagata','kagome','ground','washi',...roomAssets] as const;
 export type AssetId=typeof assetIds[number];
 export type Rect=readonly [number,number,number,number];
-export const roomAssets = ['interior', 'interior-character', 'cedar'] as const;
 export type Assets={urls:Partial<Record<AssetId,string>>;images:Partial<Record<AssetId,HTMLImageElement>>;gate:Rect;house:Rect;release:()=>void};
 const origin='http://127.0.0.1:3310/developer/';
 function rect(value:unknown):value is Rect {return Array.isArray(value)&&value.length===4&&value.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1)&&value[2]>0&&value[3]>0&&value[0]+value[2]<=1.001&&value[1]+value[3]<=1.001;}
 export async function loadDeveloperAssets(signal:AbortSignal):Promise<Assets>{
   const response=await fetch(origin+'index.json',{signal});if(!response.ok)throw Error('Asset service unavailable');
   const data=await response.json();
-  if(data.version!==2||!rect(data.gate)||!rect(data.house))throw Error('Spatial environment pack unavailable');
+  if(data.version!==3||!rect(data.gate)||!rect(data.house))throw Error('Spatial environment with genkan pack unavailable');
   const urls: Assets['urls'] = {};
   const images: Assets['images'] = {};
   for(const id of assetIds)if(!data.assets?.includes(id))throw Error('Missing '+id);

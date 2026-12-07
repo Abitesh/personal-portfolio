@@ -73,3 +73,5 @@ Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environment
 - Local decisions for review include the camera passing Oikawa on his left, individually positioned stepping stones, smaller framing foliage, a stone threshold and an original spatial gallery with provisional field studies. Final scene, copy, media and publication approval remain open.
 
 Refinement 02 retains the accepted overall spatial direction and project layout. It adds a connected wooden entrance and genkan, a closer Oikawa with a dedicated camera approach, two lanterns, larger Hachiman framing and radial Dock magnification. The gallery selection stays in the centre. Specific materials, furniture placement and the final composition remain under owner review.
+
+Refinement 03 follows the supplied genkan composition with a single raised threshold and independently placed cabinet, bonsai, hanging lantern and three pairs of slippers. The owner specified a true outward-facing circle, exact Dock scales and a curved rise followed by a clockwise entrance. Furniture framing, spacing and final media remain under review.

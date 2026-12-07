@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from developer_environment import IDS, REL, SPATIAL_REL, developer_routes
+from developer_environment import IDS, INTERIOR_IDS, INTERIOR_REL, REL, SPATIAL_REL, developer_routes
 
 class PrivateEnvironmentTests(unittest.TestCase):
     def setUp(self):
@@ -44,6 +44,29 @@ class PrivateEnvironmentTests(unittest.TestCase):
         self.assertEqual(data['gate'], refined['gate'])
         (spatial / 'gate-left.webp').write_bytes(b'wrong')
         with self.assertRaises(ValueError):
+            developer_routes(self.root)
+
+    def test_genkan_layer_is_hash_checked_and_only_serves_the_declared_derivatives(self):
+        from shutil import copytree
+        spatial = self.root / SPATIAL_REL
+        copytree(self.pack, spatial)
+        (spatial / 'manifest.json').write_text(json.dumps({**self.data,'version':2}))
+        overlay = self.root / INTERIOR_REL
+        overlay.mkdir()
+        entries = {}
+        for key in INTERIOR_IDS:
+            filename = f'{key}.webp'
+            (overlay / filename).write_bytes(self.body)
+            entries[key] = {'filename':filename,'bytes':len(self.body),'sha256':hashlib.sha256(self.body).hexdigest()}
+        (overlay / 'manifest.json').write_text(json.dumps({'version':1,'assets':entries}))
+        routes = developer_routes(self.root)
+        index = json.loads(routes['/developer/index.json'])
+        self.assertEqual(index['version'],3)
+        self.assertEqual(index['assets'],list(IDS+INTERIOR_IDS))
+        self.assertEqual(len(routes),len(index['assets'])+1)
+        self.assertNotIn('/developer/Bonsai.png',routes)
+        (overlay / 'slippers-ash.webp').write_bytes(self.body + b'changed')
+        with self.assertRaisesRegex(ValueError,'slippers-ash'):
             developer_routes(self.root)
 
 class RegistrationTests(unittest.TestCase):

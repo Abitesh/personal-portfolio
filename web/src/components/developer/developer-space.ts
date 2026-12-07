@@ -180,49 +180,94 @@ export function buildDeveloperSpace(canvas: HTMLCanvasElement, assets: Assets) {
   floorTexture.wrapS = floorTexture.wrapT = THREE.MirroredRepeatWrapping;
   floorTexture.repeat.set(2, 4);
   const wood = material({map: floorTexture, color: '#826f5c'});
-  const floorSurface = material({map: floorTexture, color: '#b59b7f'});
-  const genkanDepth = 5.6;
-  const raisedFloor = .15;
-  // Project the bottom of the supplied interior onto the raised wooden floor.
-  // At the rear plane this samples the same texels, continuing its light pools.
-  floorSurface.onBeforeCompile = shader => {
-    shader.uniforms.interiorPhoto = {value:texture('interior')};
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
-      '#include <common>\nuniform sampler2D interiorPhoto;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
-      #include <map_fragment>
-      float distanceToRear = 5.6 + 7.2 * vMapUv.y / 4.0 - 3.2;
-      vec2 photoUV = vec2(.5 + (14.0 * vMapUv.x / 2.0 - 7.0) * 9.6 / (12.5 * max(distanceToRear,.01)),
-        (-1.8 * 9.6 / max(distanceToRear,.01) + 1.845) / 7.035);
-      float diffuseWindow = 1.0 + .2 * smoothstep(.3,.88,1.0-vMapUv.x / 2.0);
-      diffuseColor.rgb *= diffuseWindow;
-      float edge = smoothstep(-.055,.005,photoUV.y) * smoothstep(.0,.055,photoUV.x) * (1.0 - smoothstep(.945,1.0,photoUV.x));
-      diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(interiorPhoto, clamp(photoUV,0.0,1.0)).rgb, edge);
-    `);
-  };
-  const floor = plane(room, 14, 12.8-genkanDepth, floorSurface, 0, HOUSE_THRESHOLD + raisedFloor, (12.8+genkanDepth)/2);
-  floor.rotation.x = -Math.PI / 2;
-  const interior = art(room, 'interior', 12.5, 7.035, 0, HOUSE_THRESHOLD + 3.45, 12.8);
-  // Keep the deep scenic painting inside the sloping roof silhouette.
-  interior.material.clippingPlanes = [-1,1].map(side =>
-    new THREE.Plane(new THREE.Vector3(side*.20,-1,0),6.18).normalize());
-  // Exterior wings mask the side of the room without showing a large box in the garden.
+  // Register the painting to real planes using the neutral room camera.
+  // Sharing a single projection gives the step, floor, ceiling and wall returns
+  // matching texels at their joins, even while the live camera moves.
+  const projector = new THREE.PerspectiveCamera(49, 1672/941, .045, 40);
+  projector.position.set(0,2.29,-2.92);
+  projector.lookAt(0,.85,-9.92);
+  projector.updateMatrixWorld();
+  const projection = new THREE.Matrix4().multiplyMatrices(projector.projectionMatrix,projector.matrixWorldInverse);
+  const paint = texture('genkan-plate');
+  const floorY = HOUSE_THRESHOLD - .012;
+  const stairRay = new THREE.Raycaster();
+  stairRay.setFromCamera(new THREE.Vector2(0,1-2*.772),projector);
+  const stairFoot = stairRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-floorY),new THREE.Vector3())!;
+  const stepZ = -stairFoot.z;
+  stairRay.setFromCamera(new THREE.Vector2(0,1-2*.697),projector);
+  const stairHead = stairRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),stepZ),new THREE.Vector3())!;
+  const stepRise = stairHead.y - floorY;
+  const litInterior = {value:1};
+  const entryRegistration = {value:1};
+  const stairRegistration = {value:0};
+  const roomEye = new THREE.Vector3();
+  const roomRay = new THREE.Vector3();
+  function interiorFinish(color:string, stone = false) {
+    const surface = material({map:floorTexture,color,side:THREE.DoubleSide});
+    surface.onBeforeCompile = shader => {
+      shader.uniforms.genkanPaint = {value:paint};
+      shader.uniforms.genkanProjection = {value:projection};
+      shader.uniforms.genkanExposure = litInterior;
+      shader.uniforms.genkanStone = {value:Number(stone)};
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGenkanRoom;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          vec4 projectedWorld = modelMatrix * vec4(transformed, 1.);
+          vGenkanRoom = projectedWorld.xyz + vec3(0.,0.,${HOUSE_Z.toFixed(2)});`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform sampler2D genkanPaint;
+          uniform mat4 genkanProjection;
+          uniform float genkanExposure;
+          uniform float genkanStone;
+          uniform float genkanRegistration;
+          uniform float stairRegistration;
+          varying vec3 vGenkanRoom;`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 eye = cameraPosition + vec3(0.,0.,${HOUSE_Z.toFixed(2)});
+          vec3 ray = vGenkanRoom - eye;
+          // The near scroll approach is much wider than the painted lens.
+          // Apply one correction for the entire painting so the recessed
+          // view stays square and the sill still meets the physical riser.
+          vec3 recess = eye + ray * max(0.,(-6.8-eye.z)/min(-.001,ray.z));
+          vec4 projected = genkanProjection * vec4(mix(vGenkanRoom,recess,genkanRegistration),1.);
+          vec2 projectionUV = (projected.xy / max(.001, projected.w)) * .5 + .5;
+          projectionUV.y += stairRegistration;
+          vec2 edge = smoothstep(vec2(-.048),vec2(.016),min(projectionUV,1.-projectionUV));
+          float coverage = edge.x * edge.y * step(.08,projected.w);
+          vec3 interiorColor = texture2D(genkanPaint,clamp(projectionUV,0.,1.)).rgb;
+          vec2 tile = vGenkanRoom.xz / vec2(.73,.64);
+          vec2 joints = min(fract(tile),1.-fract(tile));
+          vec2 sampleStone = vec2(.70,.041)+fract(tile)*vec2(.095,.086);
+          float grout = smoothstep(.004,.024,min(joints.x,joints.y));
+          float variation = .88 + .19 * fract(sin(dot(floor(tile),vec2(21.3,73.4))) * 723.2);
+          vec3 stone = texture2D(genkanPaint,sampleStone).rgb * variation * mix(.58,1.,grout);
+          vec3 backing = mix(diffuseColor.rgb,stone,genkanStone);
+          diffuseColor.rgb = mix(backing, interiorColor, coverage) * genkanExposure;`);
+      shader.uniforms.genkanRegistration = entryRegistration;
+      shader.uniforms.stairRegistration = stairRegistration;
+    };
+    return surface;
+  }
+  const paintedWood = interiorFinish('#ac7d56');
+  const paintedStone = interiorFinish('#8b7764',true);
+  function roomFloor(start:number, end:number, y:number, surface:THREE.MeshBasicMaterial) {
+    plane(room,12.48,end-start,surface,0,y,(start+end)/2).rotation.x = -Math.PI/2;
+  }
+  roomFloor(-.04,stepZ,floorY,paintedStone);
+  roomFloor(stepZ,12.85,floorY+stepRise,paintedWood);
+  plane(room,12.48,stepRise,paintedWood,0,floorY+stepRise/2,stepZ);
+  plane(room,12.48,6.1,paintedWood,0,floorY+3.05,12.82);
+
+  // The original spatial enclosure still owns the view from the garden and
+  // from either direction at the door. The projected finish is on its inside.
   const enclosure = new THREE.Group();
   room.add(enclosure);
-  const wallMaps = [-1, 1].map(side => {
-    const map = texture('interior').clone();
-    map.repeat.set(.16, 1);
-    map.offset.x = side === -1 ? 0 : .84;
-    const height = 4.56;
-    const panel = plane(enclosure,12.9,height,material({map,color:'#b69a7e'}),side*6.23,
-      HOUSE_THRESHOLD+height/2-.05,6.4);
+  for (const side of [-1,1]) {
+    const panel = plane(enclosure,11.35,4.81,paintedWood,side*2.65,
+      HOUSE_THRESHOLD+2.36,7.12);
     panel.rotation.y = -side * Math.PI / 2;
-    return map;
-  });
-  const ceilingMap = texture('interior').clone();
-  ceilingMap.repeat.set(.68, .18);
-  ceilingMap.offset.set(.16,.82);
-  const ceilingMaterial = material({map:ceilingMap,color:'#9f886d',side:THREE.DoubleSide});
+  }
   const warmPlaster = material({color:'#bd976a'});
   const foundation = material({color:'#8c7663'});
   const eaves = material({color:'#554c45'});
@@ -237,8 +282,9 @@ export function buildDeveloperSpace(canvas: HTMLCanvasElement, assets: Assets) {
     // The doorway is a short plaster-and-timber throat, not a gap into the garden.
     box(enclosure,.115,3.22,1.57,frontTrim,side*(openingEdge+.066),HOUSE_THRESHOLD+1.59,.75);
     box(enclosure,.14,3.17,.18,wood,side*(openingEdge+.093),HOUSE_THRESHOLD+1.58,1.51);
+    box(enclosure,.14,3.45,.19,frontTrim,side*2.57,HOUSE_THRESHOLD+1.72,4.02);
     const roofRise = 1.15, roofRun = 6.36;
-    const roof = plane(enclosure,Math.hypot(roofRise,roofRun),12.85,ceilingMaterial,
+    const roof = plane(enclosure,Math.hypot(roofRise,roofRun),12.85,paintedWood,
       side*roofRun/2,HOUSE_THRESHOLD+4.5+roofRise/2,6.42);
     roof.rotation.set(Math.PI/2,0,-side*Math.atan2(roofRise,roofRun),'ZYX');
   }
@@ -259,40 +305,33 @@ export function buildDeveloperSpace(canvas: HTMLCanvasElement, assets: Assets) {
   }
   box(enclosure,12.52,.43,.23,wood,0,HOUSE_THRESHOLD+3.35,.07);
   box(enclosure,3.29,.15,1.54,frontTrim,0,HOUSE_THRESHOLD+3.14,.76);
+  box(enclosure,5.29,.19,.21,frontTrim,0,HOUSE_THRESHOLD+3.40,4.02);
   box(enclosure,12.6,4.55,.16,warmPlaster,0,HOUSE_THRESHOLD+2.25,12.93);
-  for (const x of [-4.2, 4.2]) {
-    box(room, .24, 4.1, .28, wood, x, HOUSE_THRESHOLD + 2.05, 5.5);
-  }
-  box(room, 12, .21, .3, wood, 0, HOUSE_THRESHOLD + 4.11, 5.5);
   const stairMap = texture('house').clone();
   stairMap.repeat.set(.09, .026);
   stairMap.offset.set(.455, .051);
   stairMap.needsUpdate = true;
   const stair = material({map:stairMap, color:'#c8b59d'});
   const stairEdge = material({map:stairMap, color:'#9f8f7b'});
-  const entryMap = texture('cedar').clone();
-  entryMap.wrapS = entryMap.wrapT = THREE.MirroredRepeatWrapping;
-  entryMap.repeat.set(5,2);
-  entryMap.needsUpdate = true;
-  const entrySurface = material({map:entryMap,color:'#ab9785'});
-  entrySurface.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      float grain = dot(diffuseColor.rgb,vec3(.25,.63,.12));
-      vec2 tiles = vMapUv * vec2(3.6,4.0);
-      tiles.x += floor(tiles.y) * .5;
-      vec2 joints = min(fract(tiles),1.0-fract(tiles));
-      float seam = 1.0-smoothstep(.012,.052,min(joints.x,joints.y));
-      float stone = .87+.16*fract(sin(dot(floor(tiles),vec2(37.1,91.7)))*4217.1);
-      diffuseColor.rgb = mix(diffuseColor.rgb,grain*vec3(1.08,1.01,.93),.87) * stone * (1.0-.23*seam);
-    `);
-  };
-  const entry = plane(room, 14, genkanDepth+.04, entrySurface, 0,HOUSE_THRESHOLD-.012,genkanDepth/2-.02);
-  entry.rotation.x = -Math.PI/2;
-  box(room,12.5,raisedFloor+.01,.13,frontTrim,0,HOUSE_THRESHOLD+raisedFloor/2,genkanDepth);
-  furnishGenkan({room,threshold:HOUSE_THRESHOLD,cedar:floorTexture,materials,geometries});
-  const cabinetShadow = shadow(1.22,HOUSE_THRESHOLD+.006,HOUSE_Z+5.35,1.14,.68);
-  const slippersShadow = shadow(-.83,HOUSE_THRESHOLD+.004,HOUSE_Z+5.14,.65,.36);
+  const propShadows: ReturnType<typeof shadow>[] = [];
+  furnishGenkan({
+    room, threshold: HOUSE_THRESHOLD, art,
+    aspect(id) {
+      const image = assets.images[id]!;
+      return image.naturalWidth / image.naturalHeight;
+    },
+    shadow(x,z,width,length) {
+      propShadows.push(shadow(x,HOUSE_THRESHOLD+.005,HOUSE_Z+z,width,length));
+    },
+    suspend(x,z,y) {
+      const top = HOUSE_THRESHOLD + 5.65 - x * 1.15 / 6.36;
+      box(room,.014,top-y,.014,material({color:'#452819'}),x,(top+y)/2,z);
+      const spill = plane(room,.91,.93,material({map:shadeTexture,color:'#fbc47b',
+        transparent:true,depthWrite:false,opacity:.07,blending:THREE.AdditiveBlending}),
+        x,y-.31,z+.09);
+      spill.renderOrder = -1;
+    },
+  });
   for (const step of [0, 1, 2, 3]) {
     const w = 3.14 + (3 - step) * .16;
     const h = HOUSE_THRESHOLD * (step + 1) / 4;
@@ -324,7 +363,7 @@ export function buildDeveloperSpace(canvas: HTMLCanvasElement, assets: Assets) {
     prepareRoom() {
       // Upload the shared room sources on entry to the scene, then prime the
       // floor and room variants while the visitor is still at the outer gate.
-      [...roomAssets.map(texture),floorTexture,entryMap,...wallMaps,ceilingMap].forEach(map => renderer.initTexture(map));
+      [...roomAssets.map(texture),floorTexture].forEach(map => renderer.initTexture(map));
       renderer.compile(scene,camera);
     },
     resize(width: number, height: number) {
@@ -354,7 +393,7 @@ export function buildDeveloperSpace(canvas: HTMLCanvasElement, assets: Assets) {
       house.group.position.y = -.5 * (1 - ease(cue.house));
       reveal(house.frame, ease(cue.house));
       room.visible = cue.house >= .996;
-      cabinetShadow.visible = slippersShadow.visible = room.visible;
+      propShadows.forEach(shade => {shade.visible = room.visible;});
       const outdoor = z < HOUSE_Z + .2;
       left.position.x = -3.85 - 1.1 * (1 - ease(cue.left));
       right.position.x = 4.45 + 1.1 * (1 - ease(cue.right));
@@ -386,9 +425,14 @@ export function buildDeveloperSpace(canvas: HTMLCanvasElement, assets: Assets) {
       reveal(oikawa, ease(cue.oikawa));
       humanShadow.visible = outdoor && cue.oikawa > 0;
       humanShadow.material.opacity = ease(cue.oikawa) * .72;
-      // A softly lit backing is visible through the house door before the room
-      // settles. The same plane completes its reveal after the camera enters.
-      interior.material.color.setScalar(mix(.62, 1, inside));
+      litInterior.value = mix(.82, 1, inside);
+      entryRegistration.value = 1 - push;
+      roomEye.copy(camera.position);
+      roomEye.z += HOUSE_Z;
+      roomRay.copy(stairFoot).sub(roomEye);
+      const recess = Math.max(0,(-6.8-roomEye.z)/Math.min(-.001,roomRay.z));
+      roomRay.multiplyScalar(mix(1,recess,entryRegistration.value)).add(roomEye).applyMatrix4(projection);
+      stairRegistration.value = .228 - (.5 + .5 * roomRay.y);
       hachiman.position.y = HOUSE_THRESHOLD + hachimanPosition.height / 2 - .065 * (1 - pose.hachiman);
       reveal(hachiman, pose.hachiman);
       interiorShadow.visible = pose.hachiman > 0;
@@ -421,10 +465,7 @@ export function buildDeveloperSpace(canvas: HTMLCanvasElement, assets: Assets) {
       textures.forEach(map => map.dispose());
       shadeTexture.dispose();
       floorTexture.dispose();
-      entryMap.dispose();
       stairMap.dispose();
-      wallMaps.forEach(map => map.dispose());
-      ceilingMap.dispose();
       renderer.dispose();
     },
   };

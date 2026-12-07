@@ -60,3 +60,7 @@ The reconstructed `/developer` route is implemented in the local working tree. R
 ## Day 5.2E — Refinement 02
 
 The scope remains the uncommitted Developer milestone. Review the [doorway, genkan and radial gallery evidence](docs/testing/DAY5_2E_REFINEMENT_02.md) before accepting it. The original art pack can be reused as installed. The separate private homepage navigation reproduction belongs to a future approved scope.
+
+## Day 5.2E — Refinement 03
+
+The furnishing, curved entrance and full radial gallery are implemented in the local Developer tree. The [Refinement 03 review](docs/testing/DAY5_2E_REFINEMENT_03.md) records preparation and launch commands, visual evidence and test scope. The existing private spatial assets and new hash-checked interior overlay are required for the cinematic. The art, reference recordings and generated media remain in the private review folders.

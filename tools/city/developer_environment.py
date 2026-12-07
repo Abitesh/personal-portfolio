@@ -8,6 +8,9 @@ from pathlib import Path
 IDS = ('gate-frame','gate-left','gate-right','garden','stones','lantern','maple-left','maple-right','grass','house','house-left','house-right','interior','garden-character','interior-character','asanoha','seigaiha','shippo','kikko','sayagata','kagome','ground','washi','cedar')
 REL = Path('private-assets/developer/environment-runtime')
 SPATIAL_REL = Path('private-assets/developer/environment-spatial')
+INTERIOR_REL = Path('private-assets/developer/environment-interior')
+INTERIOR_IDS = ('genkan-plate', 'getabako', 'bonsai', 'paper-lantern',
+                'slippers-ash', 'slippers-sage', 'slippers-clay')
 
 def safe_file(root: Path, relative: Path, limit: int) -> bytes:
     if relative.is_absolute() or '..' in relative.parts:
@@ -28,26 +31,39 @@ def rect(value):
         raise ValueError('invalid registration rectangle')
     return value
 
-def developer_routes(root: Path, relative: Path | None = None) -> dict[str, bytes]:
-    relative = relative or (SPATIAL_REL if (root / SPATIAL_REL).exists() else REL)
-    data=json.loads(safe_file(root,relative/'manifest.json',1024**2))
-    version = 2 if relative == SPATIAL_REL else 1
-    if data.get('version')!=version or data.get('correctedStonesConfirmed') is not True:
-        raise ValueError('unconfirmed stepping stone version')
-    entries=data['assets']
-    if not isinstance(entries,dict) or set(entries)!=set(IDS):
+def image_routes(root, relative, entries, ids):
+    if not isinstance(entries,dict) or set(entries)!=set(ids):
         raise ValueError('invalid asset inventory')
-    cfg={k:rect(data[k]) for k in ('gate','house','gardenCharacter','interiorCharacter')}
-    canvas=data['canvas']
-    if not isinstance(canvas,list) or len(canvas)!=2 or any(type(v) is not int or not 1<=v<=8192 for v in canvas):
-        raise ValueError('invalid common canvas')
     routes={}
-    for id in IDS:
+    for id in ids:
         item=entries[id]; name=id+'.webp'
         if item['filename']!=name: raise ValueError('invalid asset name')
         body=safe_file(root,relative/name,32*1024**2)
         if len(body)<16 or body[:4]!=b'RIFF' or body[8:12]!=b'WEBP' or len(body)!=item['bytes'] or hashlib.sha256(body).hexdigest()!=item['sha256']:
             raise ValueError(f'invalid WebP or checksum: {id}')
         routes['/developer/'+name]=body
-    routes['/developer/index.json']=json.dumps({**cfg,'canvas':canvas,'assets':list(IDS),'version':version},separators=(',',':')).encode()
+    return routes
+
+
+def developer_routes(root: Path, relative: Path | None = None) -> dict[str, bytes]:
+    relative = relative or (SPATIAL_REL if (root / SPATIAL_REL).exists() else REL)
+    data=json.loads(safe_file(root,relative/'manifest.json',1024**2))
+    version = 2 if relative == SPATIAL_REL else 1
+    if data.get('version')!=version or data.get('correctedStonesConfirmed') is not True:
+        raise ValueError('unconfirmed stepping stone version')
+    cfg={k:rect(data[k]) for k in ('gate','house','gardenCharacter','interiorCharacter')}
+    canvas=data['canvas']
+    if not isinstance(canvas,list) or len(canvas)!=2 or any(type(v) is not int or not 1<=v<=8192 for v in canvas):
+        raise ValueError('invalid common canvas')
+    routes=image_routes(root,relative,data['assets'],IDS)
+    ids=IDS
+    overlay = root / INTERIOR_REL
+    if version == 2 and (overlay.exists() or overlay.is_symlink()):
+        interior=json.loads(safe_file(root,INTERIOR_REL/'manifest.json',1024**2))
+        if interior.get('version') != 1:
+            raise ValueError('invalid Developer interior version')
+        routes.update(image_routes(root,INTERIOR_REL,interior['assets'],INTERIOR_IDS))
+        version = 3
+        ids = IDS + INTERIOR_IDS
+    routes['/developer/index.json']=json.dumps({**cfg,'canvas':canvas,'assets':list(ids),'version':version},separators=(',',':')).encode()
     return routes

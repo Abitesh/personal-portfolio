@@ -3,8 +3,8 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { WorldReturn } from '@/components/world-return';
 import type { Assets } from './developer-assets';
-import { exhibitions } from './developer-content';
-import { circlePose, clamp, damp, gardenCue, gardenDuration, gardenSample, sceneSample, timeline } from './developer-motion';
+import { exhibitions, interests } from './developer-content';
+import { circlePose, clamp, damp, gardenCue, gardenDuration, gardenSample, sceneSample, technicalSample, timeline } from './developer-motion';
 import { buildDeveloperSpace } from './developer-space';
 import styles from './developer.module.css';
 
@@ -39,12 +39,15 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
       return () => cancelAnimationFrame(frame);
     }
     const fine = matchMedia('(hover: hover) and (pointer: fine)');
+    const technicalSurface = gallery.current!;
+    const interestCards = [...technicalSurface.querySelectorAll<HTMLElement>('[data-interest-card]')];
     let frame = 0, height = 1, last = 0, distance = 0, lastRaw = 0;
     let cueClock = 0, playsCue = false, visible = true, snap = true;
     let px = 0, py = 0, tx = 0, ty = 0;
     let lastPose: ReturnType<typeof sceneSample> | undefined;
     let lastCue = -1, lastX = 0, lastY = 0, redraw = true;
     let ambience = 0, ambienceFrame = 0;
+    let galleryDistance = -1;
     const retreats = Array<number>(6).fill(0);
 
     function wake() {
@@ -85,7 +88,8 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
         px = damp(px, fine.matches ? tx : 0, dt, 155);
         py = damp(py, fine.matches ? ty : 0, dt, 155);
       }
-      if (redraw || lastPose?.d !== s.d || lastCue !== cueClock || lastX !== px || lastY !== py ||
+      const movingCamera = !lastPose || s.d !== lastPose.d && (s.d <= timeline.push || lastPose.d < timeline.push);
+      if (redraw || movingCamera || lastCue !== cueClock || lastX !== px || lastY !== py ||
         airMoves && now - ambienceFrame >= 31) {
         const painted = space.draw(s, gardenSample(cueClock), px, py, ambience);
         outer!.dataset.drawCalls = String(painted.calls);
@@ -118,10 +122,23 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
         button.tabIndex = interactive && selected.current === null ? 0 : -1;
       });
       el!.style.setProperty('--gate', String(s.gate));
-      el!.style.setProperty('--technical', String(s.technical));
       el!.style.setProperty('--room-copy', String(s.typography));
       if (heading.current) heading.current.inert = s.gate > .995;
-      if (gallery.current) gallery.current.inert = s.technical < .999;
+      if (galleryDistance !== s.d) {
+        const next = technicalSample(s.d, interests.length);
+        technicalSurface.style.setProperty('--cover', String(next.cover));
+        technicalSurface.style.setProperty('--cover-curve', `${next.curve}%`);
+        technicalSurface.dataset.cover = next.cover.toFixed(4);
+        for (const [name,value] of Object.entries({label:next.label,title:next.title,description:next.description,link:next.link})) {
+          technicalSurface.style.setProperty(`--interest-${name}`, String(value));
+        }
+        interestCards.forEach((card,i) => card.style.setProperty('--arrival', String(next.cards[i])));
+        if (technicalSurface.inert === next.ready) {
+          technicalSurface.inert = !next.ready;
+          technicalSurface.dispatchEvent(new Event('developer:gallery'));
+        }
+        galleryDistance = s.d;
+      }
       outer!.dataset.developerDistance = s.d.toFixed(3);
       outer!.dataset.gateAngle = (s.gate * 1.58).toFixed(4);
       outer!.dataset.houseAngle = (s.door * 1.58).toFixed(4);
@@ -226,7 +243,7 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
         <small>A space for curiosity, engineering and the ideas that connect them.</small>
       </div>
     </div>
-    <div className={styles.technical} ref={gallery} data-technical-surface inert>
+    <div className={styles.technical} ref={gallery} data-technical-surface aria-label="Technical Interests" inert>
       {technical}
     </div>
   </div>;

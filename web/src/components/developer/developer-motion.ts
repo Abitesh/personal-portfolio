@@ -17,7 +17,8 @@ export const timeline = {
   gardenApproach: 307, gardenNear: 372,
   projectsEnter: 380, projects: 439, projectsExit: 545, projectsGone: 610,
   house: 770, door: 875, threshold: 945, interior: 1015,
-  push: 1100, interiorHold: 1230, technical: 1340, end: 1460,
+  push: 1100, interiorHold: 1230, technical: 1340, galleryRing: 1450,
+  galleryReady: 1500, end: 1640,
 } as const;
 export const houseZ = 22;
 export const oikawaPosition = {x:0, z:8.85, height:1.86} as const;
@@ -62,6 +63,21 @@ export function sceneSample(distance: number) {
   return {d, gate, pass, garden, gardenApproach, approach, door, threshold, inside, hachiman, typography, push, technical, x, z};
 }
 
+export function technicalSample(distance: number, count: number) {
+  const cover = sceneSample(distance).technical;
+  const ring = linear(distance, timeline.technical, timeline.galleryRing);
+  return {
+    cover,
+    curve: 30 * cover * (1 - cover),
+    cards: Array.from({length:count}, (_, index) => ease((ring-index*.065)/.34)),
+    label: between(distance, 1444, 1457),
+    title: between(distance, 1453, 1475),
+    description: between(distance, 1468, 1490),
+    link: between(distance, 1481, timeline.galleryReady),
+    ready: distance >= timeline.galleryReady - .25,
+  };
+}
+
 export function circlePose(index: number, distance: number, retreat: number) {
   const side = index % 2 === 0 ? -1 : 1;
   const row = Math.floor(index / 2);
@@ -77,32 +93,33 @@ export function circlePose(index: number, distance: number, retreat: number) {
 }
 
 export function ringLayout(width: number, height: number, count: number) {
-  const cardWidth = clamp(Math.min(width * .127, height * .143, 112), 35, 112);
-  const rx = Math.max(1, Math.min(width * .385, height * .75, width / 2 - cardWidth * 1.07 - 16));
-  const ry = Math.max(1, Math.min(height * .34, width * (width < 650 ? .57 : .31), height / 2 - cardWidth * 1.07 - 25));
-  const pitch = 2 * Math.sin(Math.PI / count);
-  const cards = Array.from({length:count}, (_, i) => {
-    const angle = -Math.PI / 2 + (i + .5) * 2 * Math.PI / count;
-    const nx = Math.cos(angle), ny = Math.sin(angle);
-    const x = nx * rx, y = ny * ry;
-    const radius = Math.hypot(x,y);
-    return {x,y,nx,ny,dx:x/radius,dy:y/radius,rotation:nx * (ny < 0 ? 25 : -21)};
+  // Keep the rotated and magnified outer corners inside the shorter axis.
+  // The width ratio also leaves breathing room at the inner caption edges.
+  const radius = Math.max(1, (Math.min(width, height - 44) / 2 - 14) / 1.50);
+  const cardWidth = Math.min(128, radius * .34);
+  const step = 2 * Math.PI / count;
+  const cards = Array.from({length:count}, (_, index) => {
+    const theta = index * step;
+    const dx = Math.sin(theta), dy = -Math.cos(theta);
+    return {x:dx*radius,y:dy*radius,dx,dy,rotation:index*360/count};
   });
-  return {cardWidth,rx,ry,pitch,cards};
+  return {cardWidth,radius,step,cards,compact:cardWidth < 34 || height < 410};
 }
 
 export function dockInfluence(layout: ReturnType<typeof ringLayout>, index: number, point: {x:number;y:number} | null) {
-  const {rx,ry,pitch,cards} = layout;
   if (!point) return 0;
-  const nx = point.x/rx, ny = point.y/ry;
-  const card = cards[index];
-  const distance = Math.hypot(nx-card.nx,ny-card.ny)/pitch;
-  const falloff = Math.exp(-.94*distance**1.55) * (1-ease((distance-2.25)/.8));
-  return ease((Math.hypot(nx,ny)-.45)/.33) * falloff;
+  const radial = Math.hypot(point.x,point.y) / layout.radius;
+  const strength = ease((radial-.60)/.22) * (1-ease((radial-1.46)/.28));
+  const angle = Math.atan2(point.x,-point.y);
+  const delta = angle - index * layout.step;
+  const distance = Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta))) / layout.step;
+  const stops = [.35,.15,.05,0] as const;
+  const start = Math.min(2, Math.floor(distance));
+  return strength * mix(stops[start],stops[start+1],ease(distance-start));
 }
 
 export function dockTransform(layout: ReturnType<typeof ringLayout>, index: number, influence: number) {
   const {x,y,dx,dy,rotation} = layout.cards[index];
-  const travel = Math.min(22,layout.cardWidth*.20) * influence;
-  return {x:x+dx*travel,y:y+dy*travel,rotation,scale:1+.42*influence};
+  const travel = layout.cardWidth * .30 * influence;
+  return {x:x+dx*travel,y:y+dy*travel,rotation,scale:1+influence};
 }

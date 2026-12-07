@@ -108,3 +108,9 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 - [x] Connect the entrance shell, ground the genkan, add the second lantern and stage Oikawa and Hachiman through the existing scroll.
 - [x] Replace the interest modal with the radial magnification and centre selection. Isolate the previous homepage navigation failure from Developer.
 - [ ] Owner reviews the private [Refinement 02 evidence](docs/testing/DAY5_2E_REFINEMENT_02.md) and pending final media.
+
+### Refinement 03
+
+- [x] Build the private interior overlay and integrate the detailed genkan layers in the existing enclosure.
+- [x] Replace the technical ellipse with an outward-facing ten-card ring, exact Dock targets and reversible scroll choreography.
+- [ ] Owner reviews the private [Refinement 03 evidence](docs/testing/DAY5_2E_REFINEMENT_03.md).

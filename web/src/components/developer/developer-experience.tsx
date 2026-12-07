@@ -9,11 +9,14 @@ import { ProjectDetail, ProjectText } from './project-detail';
 import { timeline } from './developer-motion';
 import styles from './developer.module.css';
 
-function Fallback({notice}:{notice:string}){
+function Fallback({notice,staticGallery}:{notice:string;staticGallery:boolean}){
   return <div className={styles.fallback} data-developer-fallback data-nav-tone="dark"><section id="projects" className={styles.fallbackSection}>
     <span id="workbench"/><WorldReturn world="developer"/><p className={styles.eyebrow}>開発 / PROJECTS</p><h1 tabIndex={-1}>The Builder’s Lab</h1><p>{notice}</p><p>Explore the documented projects and reserved exhibition positions.</p>
     {exhibitions.map((item,i)=><details key={item.id} id={item.id} open={i===0||undefined}><summary>{item.name}</summary><ProjectText index={i}/></details>)}
-  </section><section id="technical-interests" className={styles.fallbackSection}><h2>Technical Interests</h2><dl>{interests.map(i=><div key={i.title}><dt>{i.title}</dt><dd>{i.description} · {i.tools}</dd></div>)}</dl><a href="https://github.com/Abitesh">GitHub profile ↗</a></section></div>;
+  </section><section id="technical-interests" className={styles.fallbackSection}>{staticGallery
+    ? <InterestGallery staticMode/>
+    : <><h2>Technical Interests</h2><dl>{interests.map(i=><div key={i.title}><dt>{i.title}</dt><dd>{i.description} · {i.tools}</dd></div>)}</dl><a href="https://github.com/Abitesh">GitHub profile ↗</a></>}
+  </section></div>;
 }
 export function DeveloperExperience(){
   const root=useRef<HTMLDivElement>(null),selection=useRef<number|null>(null),trigger=useRef<HTMLButtonElement|null>(null),release=useRef<(restore?:boolean)=>void>(()=>{}),timer=useRef<number|undefined>(undefined);
@@ -21,6 +24,7 @@ export function DeveloperExperience(){
   // Server-render the complete project index. The private loader can replace
   // it after hydration, including on direct links, but never claims the no-JS page.
   const [loading,setLoading]=useState(false);
+  const [staticGallery,setStaticGallery]=useState(false);
   const [assets,setAssets]=useState<Assets|null>(null),[notice,setNotice]=useState('The illustrated cinematic is available in the private review. Project content remains accessible here.'),[active,setActive]=useState<number|null>(null),[closing,setClosing]=useState(false);
   const rejectScene=useCallback(()=>{
     bypass.current=true;setAssets(null);
@@ -31,6 +35,7 @@ export function DeveloperExperience(){
     let controller:AbortController|undefined, owned:Assets|undefined;
     function configure(){
       controller?.abort();owned?.release();owned=undefined;setAssets(null);
+      setStaticGallery(media.matches);
       if(media.matches){setLoading(false);setNotice('Reduced motion · direct project and technical-interest access.');return;}
       if(process.env.NEXT_PUBLIC_DAY3_REVIEW!=='1'||location.hostname!=='127.0.0.1'||bypass.current){setLoading(false);return;}
       controller=new AbortController();const signal=controller.signal;setLoading(true);
@@ -64,11 +69,11 @@ export function DeveloperExperience(){
   useLayoutEffect(()=>{if(!assets&&selection.current!==null)finish(false);},[assets,finish]);
   useEffect(()=>{if(assets||loading)return;const land=()=>{const id=location.hash.slice(1);const el=id&&document.getElementById(id);if(el instanceof HTMLDetailsElement)el.open=true;};land();if(bypass.current&&location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();window.addEventListener('hashchange',land);return()=>window.removeEventListener('hashchange',land);},[assets,loading]);
   if(!assets&&loading)return <div className={styles.loadingScene} data-nav-tone="light"><p role="status">Preparing the private illustrated environment…</p><button onClick={()=>{bypass.current=true;setLoading(false);}}>View accessible project index</button></div>;
-  if(!assets)return <Fallback notice={notice}/>;
+  if(!assets)return <Fallback notice={notice} staticGallery={staticGallery}/>;
   return <div ref={root} className={styles.track} style={{height:`${timeline.end+100}svh`}} data-developer-world data-project-open={String(active!==null)} data-project-closing={String(closing)}>
     <div id="projects" className={styles.anchor} style={{top:0}}/><div id="workbench" className={styles.anchor} style={{top:0}}/>
     {exhibitions.map(item=><div key={item.id} id={item.id} className={styles.anchor} style={{top:`${timeline.projects+25}svh`}}/>)}
-    <div id="technical-interests" className={styles.anchor} style={{top:`${timeline.technical}svh`}}/>
+    <div id="technical-interests" className={styles.anchor} style={{top:`${timeline.galleryReady}svh`}}/>
     <DeveloperScene assets={assets} selected={selection} choose={choose} reject={rejectScene} technical={<InterestGallery/>}/>
     {active!==null&&<ProjectDetail index={active} paper={assets.urls.washi} close={close} closing={closing}/>}
   </div>;

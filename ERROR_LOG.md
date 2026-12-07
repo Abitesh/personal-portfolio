@@ -65,3 +65,9 @@ The first approved-camera inspection showed Jotaro and All Might outside the use
 
 - Removed the mismatched camera-depth cutoffs and moved room texture initialization ahead of the doorway. Both directions now traverse one connected architectural shell.
 - The explicit Home landing race reproduced on a clean export of main, before Developer mounted. The same baseline also has projected spiral links under `Spiral identities`, while the mobile test expects `Spiral stops` and a button. Proposed separate test and navigation synchronization corrections in the review.
+
+## Day 5.2E — Refinement 03
+
+- The source slipper sheet has two pairs that touch. Three contour masks separate the pairs before trimming and export.
+- The first projection trial bent architectural lines near the doorway and exposed a wood fallback below the stone. The lower surfaces now stay registered to the step. A recessed projection stabilizes long upper lines early in the approach, and a matching stone extension covers foreground outside the supplied plate.
+- The private homepage spiral failure remains the clean-baseline issue recorded in Refinement 02.
