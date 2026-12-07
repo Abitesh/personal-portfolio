@@ -92,3 +92,13 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 
 - [x] Inspect the seven owner-supplied sources and prepare separate private posed/placed derivatives.
 - [ ] Owner verifies the full private cinematic, poses, role visibility, navigation, performance and rights. See [Day 5.2D review](docs/testing/DAY5_2D_REVIEW.md). Designer, Editor and Volleyball creative frameworks were accepted; the owner reported 41 unit passes and 101 browser passes with three intentional skips before this milestone.
+
+## Day 5.2E — Developer World
+
+- [x] Prepare the scoped cinematic controller, private image intake, six project positions, detail panels, circular interest exhibition and HTML alternative.
+- [ ] Owner prepares the actual gate, garden, house and pattern artwork, calibrates apertures, runs integrated browser/performance checks and approves the composition. The corrected stone version remains unconfirmed in the assistant environment.
+
+### Refinement 01
+
+- [x] Inspect the installed artwork, measure both apertures, build the private spatial pack and integrate the new Developer scene and exhibitions.
+- [ ] Owner reviews the private browser evidence and confirms the visual composition, final media and release rights. See [Refinement 01](docs/testing/DAY5_2E_REFINEMENT_01.md).

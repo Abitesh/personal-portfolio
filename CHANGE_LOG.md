@@ -75,3 +75,13 @@
 - Verified the owner's clean pushed baseline `fcf9e1623c30bfa31a99b72d9da604637eb5d969`. The owner reported 41 passing unit tests and 101 passing normal browser tests (three intentional skips).
 - Prepared separate private derivatives for the exact seven supplied models; authored Oikawa's airborne deformation, seated Spider-Man and lowered Midoriya arms. Preserved the spiral, role order, labels, camera, existing Designer table and unrelated world routes.
 - Added an optional exact-name, hash-validated miniature pack to the existing localhost service, and scoped loader/disposal plus a fallback comparison. See [the review record](docs/testing/DAY5_2D_REVIEW.md) for measured geometry and genuine verification limitations. Full application and owner visual acceptance remain pending.
+
+## Day 5.2E — Developer creative framework
+
+- Prepared the Developer-only illustrated scene, reversible native scroll timeline, six procedural sphere positions, side-specific project details and circular interest exhibition. Preserve the three verified case studies and three clearly reserved slots; remove the old workstation and Developer-specific ending from the route.
+- Added an ignored runtime image preparation and allowlist pipeline. The full environmental originals and complete integrated review are pending; see [Day 5.2E](docs/testing/DAY5_2E_REVIEW.md). The prior miniature checkpoint is owner accepted and pushed.
+
+## Day 5.2E — Developer spatial reconstruction
+
+- Rebuilt the private Developer scene around one Three.js camera and measured, inward-swinging door assemblies. Retained the original garden, gate, house, interior and two character sources and generated a separate lossless spatial pack.
+- Converted the exhibition to six screen-space circles and mirrored project layouts over the garden. Reworked the room approach, stationary cover transition and circular interests interaction. See [Refinement 01](docs/testing/DAY5_2E_REFINEMENT_01.md) for measurements and review limits.

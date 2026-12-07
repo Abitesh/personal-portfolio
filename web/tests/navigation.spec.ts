@@ -7,7 +7,8 @@ test('reduced-motion home preserves direct world navigation', async ({ page }) =
   await page.getByRole('link', { name: 'Skip intro' }).click();
   await page.locator('#worlds').getByRole('link', { name: /Developer/ }).click();
   await expect(page).toHaveURL(/\/developer$/);
-  await expect(page.getByRole('heading', { name: 'Think. Build. Iterate.' })).toBeVisible();
+  await expect(page.getByRole('heading', {level:1,name:'The Builder’s Lab'})).toBeVisible();
+  await expect(page.locator('#projects details')).toHaveCount(6);
 });
 
 test('recruiter route and direct world URLs work without client JavaScript', async ({ browser, baseURL }) => {

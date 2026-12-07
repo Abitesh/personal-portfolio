@@ -48,3 +48,11 @@ No private assets or cinematic camera data are modified.
 ## Day 5.2D — four miniature identities
 
 Baseline `fcf9e1623c30bfa31a99b72d9da604637eb5d969` independently verified. The owner accepted the Volleyball framework and reported all normal regression tests passing (41 unit tests, 101 browser passes, three intentional skips). The next review is the private miniature pack, not a new world-page redesign. Apply the code patch and install the separate runtime derivatives under ignored `private-assets/day3-assets/miniature-runtime/`. Read [Day 5.2D review](docs/testing/DAY5_2D_REVIEW.md); full cinematic, physical device performance, final pose/composition approval and third-party rights remain pending. Do not stage any private binary assets. Developer world refinement follows owner acceptance.
+
+## Day 5.2E — Developer World review
+
+Verified GitHub main `041a8fd284c62c46679ead7089564540f623eef3`. Both miniature commits are present; the owner approved their visuals and reported 44 units and 101 normal browser passes, three intentional skips. Full private cinematic automation remains open. The Developer creative framework is prepared against this checkpoint. Use [Day 5.2E review](docs/testing/DAY5_2E_REVIEW.md) for local asset preparation, calibration and acceptance gates. Do not begin About until the owner approves Developer; private asset rights and final performance remain release concerns.
+
+## Day 5.2E — Refinement 01
+
+The reconstructed `/developer` route is implemented in the local working tree. Review [the spatial walkthrough, launch instructions and test record](docs/testing/DAY5_2E_REFINEMENT_01.md). The prior runtime and originals remain in their existing directories. The Developer artwork, provisional copy and project media are pending owner review. Keep the reconstruction in the current milestone.

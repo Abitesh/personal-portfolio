@@ -14,7 +14,6 @@ export const chapterLinks: Readonly<Record<string, readonly { label: string; id:
     { label: 'Jersey', id: 'jersey' }, { label: 'My Journey', id: 'volleyball-journey' },
   ],
   '/developer': [
-    { label: 'Workbench', id: 'workbench' }, { label: 'Sneak-Peek', id: 'sneak-peek' },
     { label: 'Projects', id: 'projects' }, { label: 'Technical interests', id: 'technical-interests' },
   ],
 };

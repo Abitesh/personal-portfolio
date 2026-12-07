@@ -52,3 +52,11 @@ The first approved-camera inspection showed Jotaro and All Might outside the use
 
 - Normal browser regression: 100 passes, one Designer native-scroll failure, three skips. Native automatic settling could reclaim a newer scroll because it shared manual ownership; separate native ownership and recheck before committing. The interrupted-settle scenario and forward/reverse sequence passed in an isolated Chromium component fixture. Owner full-suite verification pending.
 - Private cinematic: 150 s test timeout at Inside the mind, second case interrupted, 12 not run. Seven GLBs served successfully. Chapter-jump focus ordering and stale navigation selectors corrected; actual private renderer timeout remains unconfirmed. See DAY5_2D_REVIEW for verification limits. No model or texture quality reduction.
+
+## Day 5.2E — Developer refinement review
+
+- The same registration rectangle was used for visually different doorway sources. Measured the native alpha openings and cropped each leaf independently to eliminate side gaps and padded centre seams.
+- The first spatial test exposed an invalid GLSL identifier in the lawn shader. Renamed it and reviewed the rendered foreground-to-backdrop transition.
+- The project controls initially appeared enabled but did not dispatch clicks because the React disabled prop was constant. A second issue made the garden disappear when locking body overflow changed the sticky scroll container. The stage now remains in the viewport while the dialog is open, covered by a regression test.
+- The earlier private loader hid the semantic index in the server render. The initial HTML now contains the full index, including when JavaScript is disabled. Animated gallery close restores focus after the native dialog releases its background.
+- The exploratory broader regression pass also surfaced the existing private homepage navigation scenario before it reached Developer. Desktop lost the requested 0.62 cinematic progress and mobile timed out waiting on the spiral control. Homepage cinematics are outside this milestone.

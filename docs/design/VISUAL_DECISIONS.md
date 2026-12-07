@@ -65,3 +65,9 @@ Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environment
 - Owner requested a three-line navigation toggle opening a drawer from right to left.
 - All identity hyperlinks should share the existing geometric world-entry effect.
 - Menu styling and transition integration are pending visual approval.
+
+## Day 5.2E — Developer spatial refinement
+
+- Owner specified inward-swinging doors at both thresholds, fixed character artwork, timed garden layers, six 2D project circles and a mirrored media-and-copy exhibition over the live garden.
+- Owner specified a short indoor push followed by a stationary view and a rising Technical Interests surface.
+- Local decisions for review include the camera passing Oikawa on his left, individually positioned stepping stones, smaller framing foliage, a stone threshold and an original spatial gallery with provisional field studies. Final scene, copy, media and publication approval remain open.

@@ -1,18 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-test('Developer case studies and workstation links work without WebGL', async ({ page }) => {
-  await page.goto('/developer');
-  await expect(page.getByRole('heading', { level: 1, name: 'Think. Build. Iterate.' })).toBeVisible();
-  const station = page.locator('figure').filter({ hasText: 'Interactive workstation' });
-  await expect(station.locator('canvas')).toHaveCount(0);
-  const project = station.getByRole('link', { name: /Linkship/ });
-  await project.focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#linkship$/);
+test('Developer case studies and legacy anchors work without WebGL', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/developer#linkship');
+  await expect(page.getByRole('heading', { level: 1, name: 'The Builder’s Lab' })).toBeVisible();
+  await expect(page.locator('[data-developer-fallback] canvas')).toHaveCount(0);
   await expect(page.locator('#linkship')).toHaveAttribute('open', '');
   await expect(page.locator('#linkship').getByText('Credit', { exact: true })).toBeVisible();
-  await page.getByText('Retrieve', { exact: true }).click();
-  await expect(page.getByText('Authorized project and document sources', { exact: false })).toBeVisible();
+  await expect(page.locator('#sneak-peek').getByText('Authorized project and document sources', { exact: false }).first()).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(/#linkship$/);
   await expect(page.locator('#linkship')).toHaveAttribute('open', '');
@@ -48,33 +43,13 @@ test('Designer chapters and artwork inspection support keyboard and touch', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width);
 });
 
-test('Developer raycast opens the project from the monitor', async ({ page }) => {
+test('missing private Developer art leaves all six project entries accessible', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const pageErrors: string[] = [];
-  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.route('http://127.0.0.1:3310/developer/index.json', route => route.abort());
   await page.goto('/developer');
-  const view = page.locator('[data-scene=ready] canvas');
-  await expect(view).toBeVisible({ timeout: 30_000 });
-  // The monitor's project title sits in the same fraction of both preview layouts.
-  const box = await view.boundingBox();
-  if (!box) throw new Error('The workstation has no rendered bounds.');
-  await page.mouse.click(box.x + box.width * .42, box.y + box.height * .27);
-  await expect(page).toHaveURL(/#sneak-peek$/);
-  expect(pageErrors).toEqual([]);
-});
-
-test('failure to create a context leaves workstation links usable', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
-      if (String(args[0]).startsWith('webgl')) return null;
-      return Reflect.apply(getContext, this, args);
-    } as typeof getContext;
-  });
-  await page.goto('/developer');
-  const station = page.locator('figure').filter({ hasText: 'Interactive workstation' });
-  await station.getByRole('link', { name: /Sneak-Peek/ }).click();
-  await expect(page).toHaveURL(/#sneak-peek$/);
-  await expect(station.locator('canvas')).toHaveCount(0);
+  await expect(page.locator('[data-developer-fallback]')).toBeVisible();
+  await expect(page.locator('#projects details')).toHaveCount(6);
+  await page.locator('#linkship summary').click();
+  await expect(page.locator('#linkship').getByRole('link', { name: /Read the public repository/ })).toBeVisible();
+  await expect(page.getByText('Keep exploring.', { exact: true })).toHaveCount(0);
 });
