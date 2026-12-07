@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {circlePose, damp, gardenCue, gardenDuration, gardenSample, hachimanPosition, oikawaPosition, ringPose, sceneSample, timeline} from '../src/components/developer/developer-motion.ts';
+import {circlePose, damp, dockInfluence, dockTransform, gardenCue, gardenDuration, gardenSample, hachimanPosition, lanternPositions, oikawaPosition, ringLayout, sceneSample, timeline} from '../src/components/developer/developer-motion.ts';
 
 test('garden cues use exact linear completion percentages', () => {
   const dependencies = [
@@ -50,38 +50,57 @@ test('all six circles share a viewing hold and retreat without changing opacity'
   }
 });
 
-test('Oikawa is centered during the garden hold and the camera clears his left side', () => {
+test('camera approaches Oikawa on axis before the six-project exhibition', () => {
   const opening = sceneSample(timeline.garden);
+  const near = sceneSample(timeline.gardenNear);
   assert.ok(Math.abs(opening.x - oikawaPosition.x) < .001);
-  const apparentSizeRatio = (10.35 - opening.z) / (oikawaPosition.z - opening.z);
-  assert.ok(apparentSizeRatio >= 1.7 && apparentSizeRatio <= 2);
+  assert.equal(near.x,opening.x);
+  assert.ok(near.z > opening.z+1.5 && near.z < oikawaPosition.z);
+  assert.ok(oikawaPosition.z >= 8.5);
+  for (let d=timeline.garden;d<=timeline.gardenNear;d++) {
+    for(let i=0;i<6;i++) assert.equal(circlePose(i,d,0).opacity,0);
+  }
+  assert.equal(sceneSample(timeline.projectsEnter).z,near.z);
   for (let d=timeline.projectsGone; d<timeline.house; d+=.5) {
     const pose = sceneSample(d);
     if (Math.abs(pose.z-oikawaPosition.z)<.6) assert.ok(pose.x < oikawaPosition.x - .8);
   }
 });
 
-test('both characters occupy roughly half the neutral shot without model scaling', () => {
+test('Hachiman is 125% of the preceding neutral projection without scaling the cutout', () => {
   const height = (character, eye, fov) => character.height /
     (2 * Math.tan(fov * Math.PI / 360) * (character.z - eye.z));
-  const garden = sceneSample(timeline.garden);
   const room = sceneSample(timeline.interior);
+  const preceding = {...hachimanPosition,z:28.14};
   for (const fov of [49,51]) {
-    for (const [character, camera] of [[oikawaPosition,garden],[hachimanPosition,room]]) {
-      const fraction = height(character,camera,fov);
-      assert.ok(fraction >= .45 && fraction <= .55);
-      assert.ok(Math.abs(character.x-camera.x) < .001);
-    }
-    assert.ok(height(hachimanPosition,sceneSample(timeline.push),fov)/height(hachimanPosition,room,fov) < 1.17);
+    assert.ok(Math.abs(height(hachimanPosition,room,fov)/height(preceding,room,fov)-1.25)<1e-9);
+    assert.equal(hachimanPosition.height,1.87);
+    assert.ok(Math.abs(hachimanPosition.x-room.x)<.001);
   }
 });
 
-test('ring is bounded and damping converges without overshoot', () => {
-  for (let i = 0; i < 10; i++) {
-    const pose = ringPose(i, 10, 0, 1280, 720);
-    assert.ok(Math.abs(pose.x) <= 1280 * .38);
-    assert.ok(Math.abs(pose.y) <= 720 * .34);
-    assert.ok(pose.scale >= .78 && pose.scale <= 1);
+test('garden has exactly one grounded lantern on each side of the path', () => {
+  assert.equal(lanternPositions.length,2);
+  assert.ok(lanternPositions[0].x < -1 && lanternPositions[1].x > 1);
+  assert.ok(lanternPositions.every(lantern => lantern.z > oikawaPosition.z));
+});
+
+test('radial Dock decays to neighbors, expands outward, keeps rest rotation and fits narrow screens', () => {
+  for (const [width,height] of [[1320,760],[390,664],[320,568]]) {
+    const layout = ringLayout(width,height,10);
+    const point = layout.cards[1];
+    const scale = i => dockTransform(layout,i,dockInfluence(layout,i,point)).scale;
+    assert.equal(scale(1),1.42);
+    assert.ok(scale(0) > 1.12 && scale(0) < 1.20);
+    assert.ok(scale(3) > 1.03 && scale(3) < 1.08);
+    assert.ok(scale(6) < 1.001);
+    for (let i=0;i<layout.cards.length;i++) {
+      const rest = dockTransform(layout,i,0), expanded = dockTransform(layout,i,1);
+      assert.equal(rest.rotation,expanded.rotation);
+      assert.ok(Math.abs(rest.rotation)<=25);
+      assert.ok(Math.hypot(expanded.x,expanded.y)>Math.hypot(rest.x,rest.y));
+      assert.ok(Math.abs(expanded.x)+layout.cardWidth*.99<width/2);
+    }
   }
   assert.ok(damp(0, 1, 16) > 0 && damp(0, 1, 16) < 1);
 });

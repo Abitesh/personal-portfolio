@@ -71,3 +71,5 @@ Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environment
 - Owner specified inward-swinging doors at both thresholds, fixed character artwork, timed garden layers, six 2D project circles and a mirrored media-and-copy exhibition over the live garden.
 - Owner specified a short indoor push followed by a stationary view and a rising Technical Interests surface.
 - Local decisions for review include the camera passing Oikawa on his left, individually positioned stepping stones, smaller framing foliage, a stone threshold and an original spatial gallery with provisional field studies. Final scene, copy, media and publication approval remain open.
+
+Refinement 02 retains the accepted overall spatial direction and project layout. It adds a connected wooden entrance and genkan, a closer Oikawa with a dedicated camera approach, two lanterns, larger Hachiman framing and radial Dock magnification. The gallery selection stays in the centre. Specific materials, furniture placement and the final composition remain under owner review.

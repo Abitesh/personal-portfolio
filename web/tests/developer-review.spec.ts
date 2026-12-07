@@ -20,7 +20,7 @@ async function angle(page: Page, kind: 'gate' | 'house') {
   return Number(await world(page).getAttribute(`data-${kind}-angle`));
 }
 
-test('both hinges reverse and the fixed interior supports direct gallery navigation', async ({page}) => {
+test('Oikawa approach, two lanterns and the closed room hold on both scroll directions', async ({page}) => {
   await page.goto('/developer');
   await ready(page);
   await at(page, 0);
@@ -30,6 +30,19 @@ test('both hinges reverse and the fixed interior supports direct gallery navigat
   expect(await angle(page, 'gate')).toBeLessThan(1);
   await at(page, 150);
   expect(await angle(page, 'gate')).toBeCloseTo(1.58, 2);
+  await at(page,timeline.garden);
+  await expect(world(page)).toHaveAttribute('data-lantern-count','2');
+  const gardenZ = Number(await world(page).getAttribute('data-camera-z'));
+  await at(page,timeline.gardenNear);
+  expect(Number(await world(page).getAttribute('data-camera-z'))).toBeGreaterThan(gardenZ+1.5);
+  const circles=page.locator('[data-project-circle]');
+  await expect(circles.first()).toBeHidden();
+  await at(page,timeline.projects+20);
+  await expect(circles).toHaveCount(6);
+  for (const label of await circles.locator('span[aria-hidden]').all()) {
+    const box=await label.boundingBox();
+    if(box) {expect(box.x).toBeGreaterThanOrEqual(-1);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize()!.width+1);}
+  }
   await at(page, timeline.house);
   expect(await angle(page, 'house')).toBeCloseTo(0, 2);
   await at(page, 829);
@@ -37,24 +50,50 @@ test('both hinges reverse and the fixed interior supports direct gallery navigat
   expect(await angle(page, 'house')).toBeLessThan(1.2);
   await at(page, timeline.threshold);
   expect(await angle(page, 'house')).toBeCloseTo(1.58, 2);
+  for(const distance of [890,901,915,936,945,936,915,901,890]) {
+    await at(page,distance);
+    await expect(world(page)).toHaveAttribute('data-house-facade','true');
+    await expect(world(page)).toHaveAttribute('data-house-room','true');
+  }
+  await at(page,timeline.interior+1);
+  const height = Number(await world(page).getAttribute('data-hachiman-height'));
+  expect(height).toBeGreaterThan(.57);
+  expect(height).toBeLessThan(.75);
   await at(page, timeline.push + 2);
   const position = await world(page).getAttribute('data-camera-z');
   await at(page, timeline.interiorHold - 5);
   await expect(world(page)).toHaveAttribute('data-camera-z', position!);
+  expect(Number(await world(page).getAttribute('data-hachiman-foot'))).toBeLessThan(1);
   for (const d of [1290, 1230, 1020, 825, 620, 309, 75, 0]) await at(page, d);
   expect(await angle(page, 'gate')).toBeCloseTo(0, 2);
+});
+
+test('Dock selection changes centre text only and magnification leaves resting rotation fixed', async ({page},info) => {
   await page.goto('/developer#technical-interests');
   await ready(page);
   await expect(page.locator('[data-technical-surface]')).not.toHaveAttribute('inert', '');
-  await page.getByRole('button', {name:'AI applications', exact:true}).evaluate(el => el.focus({preventScroll:true}));
-  await page.keyboard.press('Enter');
-  const modal = page.getByRole('dialog', {name:'AI applications'});
-  await expect(modal).toBeVisible();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('dialog', {name:'Retrieval'})).toBeVisible();
-  await page.keyboard.press('Escape');
+  const cards=page.locator('[data-interest-card]');
+  const initial = await cards.nth(1).getAttribute('data-dock-rotation');
+  if(!info.project.use.hasTouch) {
+    const box=(await cards.nth(1).boundingBox())!;
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await expect.poll(async()=>Number(await cards.nth(1).getAttribute('data-dock-scale'))).toBeGreaterThan(1.35);
+    expect(Number(await cards.nth(0).getAttribute('data-dock-scale'))).toBeGreaterThan(1.10);
+    await expect(cards.nth(1)).toHaveAttribute('data-dock-rotation',initial!);
+    await page.mouse.move(page.viewportSize()!.width/2,page.viewportSize()!.height/2);
+    await expect(cards.nth(1)).toHaveAttribute('data-dock-scale','1.000');
+  }
+  if(info.project.use.hasTouch) await cards.nth(1).tap();
+  else {
+    await page.getByRole('button', {name:'AI applications', exact:true}).evaluate(el => el.focus({preventScroll:true}));
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-interest-copy]').getByRole('heading',{name:'AI applications'})).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-interest-copy]').getByRole('heading',{name:'AI applications'})).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button',{name:'Retrieval',exact:true})).toBeFocused();
+  }
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Retrieval',exact:true})).toBeFocused();
   await expect(page.getByRole('heading',{name:'Retrieval',exact:true})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
 });

@@ -33,6 +33,7 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
     try {
       if (!surface.getContext('webgl2', {antialias:true, powerPreference:'high-performance'})) throw Error('WebGL2 unavailable');
       space = buildDeveloperSpace(surface, assets);
+      space.prepareRoom();
     } catch {
       const frame = requestAnimationFrame(reject);
       return () => cancelAnimationFrame(frame);
@@ -43,7 +44,6 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
     let px = 0, py = 0, tx = 0, ty = 0;
     let lastPose: ReturnType<typeof sceneSample> | undefined;
     let lastCue = -1, lastX = 0, lastY = 0, redraw = true;
-    let calls = 0, requestedRoom = false, disposed = false;
     let ambience = 0, ambienceFrame = 0;
     const retreats = Array<number>(6).fill(0);
 
@@ -57,12 +57,6 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
       const dt = last ? Math.min(now - last, 64) : 16;
       last = now;
       const raw = clamp(-outer!.getBoundingClientRect().top / height * 100, 0, timeline.end);
-      if (!requestedRoom && raw >= timeline.gateOpen) {
-        requestedRoom = true;
-        void assets.loadRoom().then(() => {
-          if (!disposed) { space.loadRoomTextures(); redraw = true; wake(); }
-        }, () => { if (!disposed) reject(); });
-      }
       if (selected.current === null) {
         if (raw < timeline.gateOpen) {
           cueClock = 0;
@@ -93,7 +87,13 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
       }
       if (redraw || lastPose?.d !== s.d || lastCue !== cueClock || lastX !== px || lastY !== py ||
         airMoves && now - ambienceFrame >= 31) {
-        calls = space.draw(s, gardenSample(cueClock), px, py, ambience);
+        const painted = space.draw(s, gardenSample(cueClock), px, py, ambience);
+        outer!.dataset.drawCalls = String(painted.calls);
+        outer!.dataset.houseFacade = String(painted.facade);
+        outer!.dataset.houseRoom = String(painted.room);
+        outer!.dataset.lanternCount = String(painted.lanterns);
+        outer!.dataset.hachimanHeight = painted.hachimanHeight.toFixed(4);
+        outer!.dataset.hachimanFoot = painted.hachimanFoot.toFixed(4);
         ambienceFrame = now;
         lastPose = s;
         lastCue = cueClock;
@@ -123,7 +123,6 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
       if (heading.current) heading.current.inert = s.gate > .995;
       if (gallery.current) gallery.current.inert = s.technical < .999;
       outer!.dataset.developerDistance = s.d.toFixed(3);
-      outer!.dataset.drawCalls = String(calls);
       outer!.dataset.gateAngle = (s.gate * 1.58).toFixed(4);
       outer!.dataset.houseAngle = (s.door * 1.58).toFixed(4);
       outer!.dataset.cameraZ = s.z.toFixed(4);
@@ -181,7 +180,6 @@ export function DeveloperScene({assets, selected, choose, reject, technical}: Pr
     measure();
     outer.dataset.developerReady = 'true';
     return () => {
-      disposed = true;
       suspend();
       resize.disconnect();
       observer.disconnect();

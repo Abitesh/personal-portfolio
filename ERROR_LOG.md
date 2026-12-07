@@ -60,3 +60,8 @@ The first approved-camera inspection showed Jotaro and All Might outside the use
 - The project controls initially appeared enabled but did not dispatch clicks because the React disabled prop was constant. A second issue made the garden disappear when locking body overflow changed the sticky scroll container. The stage now remains in the viewport while the dialog is open, covered by a regression test.
 - The earlier private loader hid the semantic index in the server render. The initial HTML now contains the full index, including when JavaScript is disabled. Animated gallery close restores focus after the native dialog releases its background.
 - The exploratory broader regression pass also surfaced the existing private homepage navigation scenario before it reached Developer. Desktop lost the requested 0.62 cinematic progress and mobile timed out waiting on the spiral control. Homepage cinematics are outside this milestone.
+
+## Day 5.2E — Refinement 02
+
+- Removed the mismatched camera-depth cutoffs and moved room texture initialization ahead of the doorway. Both directions now traverse one connected architectural shell.
+- The explicit Home landing race reproduced on a clean export of main, before Developer mounted. The same baseline also has projected spiral links under `Spiral identities`, while the mobile test expects `Spiral stops` and a button. Proposed separate test and navigation synchronization corrections in the review.

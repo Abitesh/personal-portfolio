@@ -56,3 +56,7 @@ Verified GitHub main `041a8fd284c62c46679ead7089564540f623eef3`. Both miniature 
 ## Day 5.2E — Refinement 01
 
 The reconstructed `/developer` route is implemented in the local working tree. Review [the spatial walkthrough, launch instructions and test record](docs/testing/DAY5_2E_REFINEMENT_01.md). The prior runtime and originals remain in their existing directories. The Developer artwork, provisional copy and project media are pending owner review. Keep the reconstruction in the current milestone.
+
+## Day 5.2E — Refinement 02
+
+The scope remains the uncommitted Developer milestone. Review the [doorway, genkan and radial gallery evidence](docs/testing/DAY5_2E_REFINEMENT_02.md) before accepting it. The original art pack can be reused as installed. The separate private homepage navigation reproduction belongs to a future approved scope.

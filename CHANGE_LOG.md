@@ -85,3 +85,8 @@
 
 - Rebuilt the private Developer scene around one Three.js camera and measured, inward-swinging door assemblies. Retained the original garden, gate, house, interior and two character sources and generated a separate lossless spatial pack.
 - Converted the exhibition to six screen-space circles and mirrored project layouts over the garden. Reworked the room approach, stationary cover transition and circular interests interaction. See [Refinement 01](docs/testing/DAY5_2E_REFINEMENT_01.md) for measurements and review limits.
+
+## Day 5.2E — Developer doorway and radial gallery
+
+- Connected the reversible door assembly to a continuous room and furnished the genkan. Added a matched lantern, an on-axis Oikawa approach and larger human-scale Hachiman framing.
+- Replaced the Technical Interests popup with radial Dock magnification and centre-only selection. See [Refinement 02](docs/testing/DAY5_2E_REFINEMENT_02.md) for browser evidence and the separate homepage finding.

@@ -102,3 +102,9 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 
 - [x] Inspect the installed artwork, measure both apertures, build the private spatial pack and integrate the new Developer scene and exhibitions.
 - [ ] Owner reviews the private browser evidence and confirms the visual composition, final media and release rights. See [Refinement 01](docs/testing/DAY5_2E_REFINEMENT_01.md).
+
+### Refinement 02
+
+- [x] Connect the entrance shell, ground the genkan, add the second lantern and stage Oikawa and Hachiman through the existing scroll.
+- [x] Replace the interest modal with the radial magnification and centre selection. Isolate the previous homepage navigation failure from Developer.
+- [ ] Owner reviews the private [Refinement 02 evidence](docs/testing/DAY5_2E_REFINEMENT_02.md) and pending final media.
