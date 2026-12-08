@@ -68,3 +68,7 @@ The furnishing, curved entrance and full radial gallery are implemented in the l
 ## Day 5.3A — About World
 
 The owner accepted and pushed Developer through Refinement 03. Verified starting checkpoint `3e7425bdc6f5e7bbffe328a7fe0d09a3924e6ff0`. About is prepared for local review using provisional content; see [About review](docs/testing/DAY5_3A_ABOUT_REVIEW.md). Do not begin branding until acceptance. The private homepage regression remains open.
+
+## Day 5.3A · Refinement 01
+
+Local implementation is installed on the verified `e9ff9be22028f8b0e565aa80ea0f6ffc39a509a2` baseline. Launch the private preview on port 3200 with the existing launcher and `--no-open`. The [Refinement 01 review](docs/testing/DAY5_3A_REFINEMENT_01.md) records media preparation and pending content. Await the owner's visual review before a milestone commit.

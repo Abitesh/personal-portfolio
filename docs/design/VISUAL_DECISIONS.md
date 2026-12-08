@@ -75,3 +75,7 @@ Evidence: owner approvals in Day 1 Sessions 1–6 (Nov 30, 2026). No environment
 Refinement 02 retains the accepted overall spatial direction and project layout. It adds a connected wooden entrance and genkan, a closer Oikawa with a dedicated camera approach, two lanterns, larger Hachiman framing and radial Dock magnification. The gallery selection stays in the centre. Specific materials, furniture placement and the final composition remain under owner review.
 
 Refinement 03 follows the supplied genkan composition with a single raised threshold and independently placed cabinet, bonsai, hanging lantern and three pairs of slippers. The owner specified a true outward-facing circle, exact Dock scales and a curved rise followed by a clockwise entrance. Furniture framing, spacing and final media remain under review.
+
+## Day 5.3A · About Refinement 01
+
+The owner specified the illustrated countryside and sideways travel with Small Totoro, the physical six-page alternating scrapbook, continuous travel to the Memory Tree and removal of the doorway. The connected school transitions use the existing rising curved cover language. BTech uses finite depth travel, and the finale starts with the mascot and dot before the four branches. Review the local composition and final personal media before publication.

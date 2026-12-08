@@ -71,3 +71,11 @@ The first approved-camera inspection showed Jotaro and All Might outside the use
 - The source slipper sheet has two pairs that touch. Three contour masks separate the pairs before trimming and export.
 - The first projection trial bent architectural lines near the doorway and exposed a wood fallback below the stone. The lower surfaces now stay registered to the step. A recessed projection stabilizes long upper lines early in the approach, and a matching stone extension covers foreground outside the supplied plate.
 - The private homepage spiral failure remains the clean-baseline issue recorded in Refinement 02.
+
+## Day 5.3A · About Refinement 01
+
+- Initial private browser passes exposed a visible closed-book backboard, a turning leaf that exceeded the frame, and incomplete SVG dashes under nonuniform viewBox scaling. The cover now shares the book's binding, the leaf fits through the perspective turn, and finale strokes use consistent SVG coordinates.
+- The reduced-motion 320 px layout initially extended 42 px past the viewport through an oversized decorative gradient. Its bounds now stay inside the content. The prior private homepage spiral race remains open.
+- A synthetic populated BTech collection exposed unstable browser hit testing on overlapping 3D planes. The camera now projects its Z positions onto the same DOM frames that receive interaction. The fixture passed zero, one, two and seventeen-photo cases afterward.
+- The initial hanging print sway animated the button bounding box. Sway now runs on the printed surface inside its fixed button.
+- The first complete rerun still exposed phone route-entry timing. Register the shared transition listener before the page can receive input and continue navigation after a bounded wait if a suspended animation has not resolved. The focused desktop and tap-enabled phone route checks passed after that change.

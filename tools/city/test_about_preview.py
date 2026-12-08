@@ -28,6 +28,16 @@ class AboutMediaTests(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(),before)
         self.assertEqual(set(about_routes(self.root)),{'/about-media/photo.webp'})
         with self.assertRaises(ValueError): self.pack()
+    def test_mood_derivative_is_small_and_source_stays_intact(self):
+        Image.new('RGB', (530, 330), (182, 128, 88)).save(self.source)
+        before = self.source.read_bytes()
+        prepare(self.root, {'cover.webp': 'photo.png', 'cover-mood.webp': 'photo.png'})
+        with Image.open(self.root / REL / 'cover-mood.webp') as mood:
+            self.assertEqual(mood.size, (128, 80))
+        with Image.open(self.root / REL / 'cover.webp') as photo:
+            self.assertEqual(photo.size, (530, 330))
+        self.assertEqual(self.source.read_bytes(), before)
+
     def test_tamper(self):
         self.pack(); (self.root/REL/'photo.webp').write_bytes(b'bad')
         with self.assertRaises(ValueError): about_routes(self.root)

@@ -6,7 +6,7 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 from about_preview import REL, NAME, MAX_TOTAL, about_routes, valid_signature
 from developer_environment import safe_file
 
@@ -40,8 +40,12 @@ def prepare(root: Path, mapping: dict):
                 from io import BytesIO
                 with Image.open(BytesIO(original)) as image:
                     image = ImageOps.exif_transpose(image).convert('RGBA' if 'A' in image.getbands() or 'transparency' in image.info else 'RGB')
-                    image.thumbnail((2400,2400), Image.Resampling.LANCZOS)
-                    image.save(target, 'WEBP', quality=88, method=6)
+                    if name.endswith('-mood.webp'):
+                        image.thumbnail((128, 128), Image.Resampling.LANCZOS)
+                        image = image.filter(ImageFilter.GaussianBlur(13))
+                    else:
+                        image.thumbnail((2400,2400), Image.Resampling.LANCZOS)
+                    image.save(target, 'WEBP', quality=93 if name.startswith('journey-') else 88, method=6)
             else:
                 if not valid_signature(name,original): raise ValueError(f'audio format mismatch: {name}')
                 target.write_bytes(original)

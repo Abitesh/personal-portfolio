@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { worlds } from '@/content/portfolio';
 import { hubStart } from '@/experience/cinematic';
 import { markWorldArrival, recordHubEntry } from '@/experience/hub-navigation';
@@ -13,7 +13,7 @@ export function WorldTransition() {
   const panelRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const panelNode = panelRef.current;
     const labelNode = labelRef.current;
     if (!panelNode || !labelNode) return;
@@ -23,10 +23,12 @@ export function WorldTransition() {
 
     let animation: Animation | null = null;
     let pending = false;
+    let navigating = false;
     let timeout: number | undefined;
 
     function reset() {
       pending = false;
+      navigating = false;
       window.clearTimeout(timeout);
       animation?.cancel();
       animation = null;
@@ -59,7 +61,8 @@ export function WorldTransition() {
       const world = worlds.find(
         item => url.pathname === '/' + item.slug
       );
-      if (!world) return;
+      const aboutEntry = url.pathname === '/about' && link.hasAttribute('data-about-entry');
+      if (!world && !aboutEntry) return;
 
       event.preventDefault();
       event.stopPropagation();
@@ -67,10 +70,11 @@ export function WorldTransition() {
       pending = true;
 
       const bounds = link.getBoundingClientRect();
+      if (aboutEntry) window.dispatchEvent(new Event('portfolio:about-entry'));
 
       // Only overwrite a remembered hub position when the
       // visitor is actually leaving the visible spiral.
-      if (pathname === '/') {
+      if (pathname === '/' && world) {
         const region = document.querySelector<HTMLElement>(
           '[data-cinematic-state="ready"]'
         );
@@ -97,9 +101,11 @@ export function WorldTransition() {
       ).forEach(dialog => dialog.close());
 
       const move = () => {
-        if (!pending) return;
+        if (!pending || navigating) return;
+        navigating = true;
+        window.clearTimeout(timeout);
 
-        markWorldArrival(world.slug);
+        if (world) markWorldArrival(world.slug);
 
         try {
           router.push(
@@ -121,8 +127,8 @@ export function WorldTransition() {
 
       const { x, y, width: w, height: h } = bounds;
 
-      label.textContent = world.name;
-      panel.dataset.world = world.slug;
+      label.textContent = world?.name ?? 'About Me';
+      panel.dataset.world = world?.slug ?? 'about';
       panel.dataset.active = 'true';
 
       try {
@@ -146,7 +152,8 @@ export function WorldTransition() {
         });
 
         animation = expansion;
-
+        // A suspended animation must not leave the selected route behind the overlay.
+        timeout = window.setTimeout(move, 1200);
         void expansion.finished.then(() => {
           if (animation === expansion) move();
         }, () => {});
@@ -156,12 +163,14 @@ export function WorldTransition() {
     }
 
     document.addEventListener('click', enter, true);
+    panel.dataset.ready = 'true';
     window.addEventListener('pageshow', reset);
     window.addEventListener('popstate', reset);
     window.addEventListener('keydown', cancel);
 
     return () => {
       document.removeEventListener('click', enter, true);
+      delete panel.dataset.ready;
       window.removeEventListener('pageshow', reset);
       window.removeEventListener('popstate', reset);
       window.removeEventListener('keydown', cancel);

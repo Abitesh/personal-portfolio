@@ -116,7 +116,8 @@ test('Designer chapter menu bypasses book, visits every section and resets Poste
   const entries = [['The Designer', 'the-designer'], ['Posters', 'posters'], ['UI/UX', 'interfaces'], ['Branding', 'identity'], ['Leadership', 'leadership'], ['Process', 'process']];
   for (const [label, id] of entries) {
     await toggle.click();
-    await expect(menu.getByRole('link')).toHaveText(['Home', 'Worlds', ...entries.map(([name]) => name)]);
+    await expect(menu.getByRole('link')).toHaveText(['Home', 'Worlds', ...entries.map(([name]) => name), 'About Me']);
+    await expect(menu.getByRole('link').last()).toHaveAttribute('href', '/about');
     await expect(menu.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', `/designer#${id}`);
     await menu.getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
@@ -144,9 +145,9 @@ test('Designer chapter menu bypasses book, visits every section and resets Poste
 
 test('all other world menus use real anchors and fit the viewport', async ({ page }) => {
   const configurations = [
-    ['/editor', ['Home', 'Worlds', 'Studio', 'Editing Journey', 'Workflow']],
-    ['/volleyball', ['Home', 'Worlds', 'Volleyball', 'Positions', 'Jersey', 'My Journey']],
-    ['/developer', ['Home', 'Worlds', 'Projects', 'Technical interests']],
+    ['/editor', ['Home', 'Worlds', 'Studio', 'Editing Journey', 'Workflow', 'About Me']],
+    ['/volleyball', ['Home', 'Worlds', 'Volleyball', 'Positions', 'Jersey', 'My Journey', 'About Me']],
+    ['/developer', ['Home', 'Worlds', 'Projects', 'Technical interests', 'About Me']],
   ] as const;
   for (const [route, labels] of configurations) {
     await page.goto(route);
@@ -155,6 +156,7 @@ test('all other world menus use real anchors and fit the viewport', async ({ pag
     const toggle = nav.getByRole('button');
     await toggle.click();
     await expect(menu.getByRole('link')).toHaveText([...labels]);
+    await expect(menu.getByRole('link').last()).toHaveAttribute('href', '/about');
     const links = await menu.getByRole('link').evaluateAll(els => els.map(el => el as HTMLAnchorElement).filter(el => el.pathname === location.pathname).map(el => el.hash).filter(Boolean));
     for (const hash of links) await expect(page.locator(hash)).toHaveCount(1);
     const bounds = (await menu.boundingBox())!;

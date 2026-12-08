@@ -96,6 +96,7 @@
 .transition[data-world='designer'] { background: #f7f3ea; color: #171717; }
 .transition[data-world='developer'] { background: #eaf4ff; color: #152848; }
 .transition[data-world='volleyball'] { background: #fff4df; color: #182e4e; }
+.transition[data-world='about'] { background: #f4eee0; color: #243a2e; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) {
   .enhanced .caption { top: auto; bottom: 5.4rem; transform: none; max-width: min(86%, 24rem); }

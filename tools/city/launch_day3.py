@@ -61,7 +61,7 @@ def stop(process: subprocess.Popen):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, choices=[3000, 3100], help="Use an allowed website port.")
+    parser.add_argument("--port", type=int, choices=[3000, 3100, 3200], help="Use an allowed website port.")
     parser.add_argument("--no-open", action="store_true", help="Print the address without opening a browser.")
     args = parser.parse_args()
     web = ROOT / "web"
@@ -70,7 +70,7 @@ def main() -> int:
         parser.exit(1, "Install dependencies first with npm --prefix web ci.\n")
     if not free(ASSET_PORT):
         parser.exit(1, "Port 3310 is occupied. Stop the other asset service from its own terminal and retry.\n")
-    ports = [args.port] if args.port else [3000, 3100]
+    ports = [args.port] if args.port else [3000, 3100, 3200]
     port = next((candidate for candidate in ports if free(candidate)), None)
     if port is None:
         parser.exit(1, "The selected website ports are occupied. Stop the relevant server from its own terminal and retry.\n")

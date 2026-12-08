@@ -15,7 +15,7 @@ from developer_environment import developer_routes
 from about_preview import about_routes
 
 HOST = "127.0.0.1:3310"
-ORIGINS = {"http://127.0.0.1:3000", "http://127.0.0.1:3100"}
+ORIGINS = {"http://127.0.0.1:3000", "http://127.0.0.1:3100", "http://127.0.0.1:3200"}
 DECODERS = {
     "basis": ("basis_transcoder.js", "basis_transcoder.wasm"),
     "draco/gltf": ("draco_decoder.js", "draco_decoder.wasm", "draco_wasm_wrapper.js"),

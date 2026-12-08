@@ -18,12 +18,17 @@ export function Navigation() {
   const pathname = usePathname();
   const router = useRouter();
   const chapters = chapterLinks[pathname];
-  const links = chapters ? [...generalLinks.slice(0, 2), ...chapters.map(({ id, label }) => ({ href: `${pathname}#${id}`, label }))] : generalLinks;
+  const links = chapters ? [
+    ...generalLinks.slice(0, 2),
+    ...chapters.map(({ id, label }) => ({ href: `${pathname}#${id}`, label })),
+    ...(pathname === '/about' ? [] : [{ href: '/about', label: 'About Me' }]),
+  ] : generalLinks;
   const nav = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
   const chapterFrame = useRef(0);
   const toggle = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
 
   useEffect(() => {
     // Inspect the visible section rather than assuming every world has one palette.
@@ -90,7 +95,7 @@ export function Navigation() {
       if (!destination) return;
       const editor = url.pathname === '/editor';
       const volleyball = url.pathname === '/volleyball';
-      const direct = editor || volleyball || fromBook || id === 'posters' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const direct = editor || volleyball || url.pathname === '/about' || fromBook || id === 'posters' || matchMedia('(prefers-reduced-motion: reduce)').matches;
       // The Studio is sticky within the Editor cover; its wrapper owns the true anchor.
       const landing = editor && id === 'motion-studio' ? destination.closest('[data-editor-cover]') ?? destination :
         volleyball && id === 'jersey' ? destination.closest('[data-volleyball-story]') ?? destination : destination;
@@ -108,27 +113,29 @@ export function Navigation() {
 
     function dismiss(event: PointerEvent) {
       if (event.target instanceof Node && !nav.current?.contains(event.target)) {
-        setOpen(false);
+        setOpenPath(null);
       }
     }
 
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
-      setOpen(false);
+      setOpenPath(null);
       toggle.current?.focus({ preventScroll: true });
     }
 
     function historyChanged() {
-      setOpen(false);
+      setOpenPath(null);
     }
 
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('keydown', escape);
     window.addEventListener('popstate', historyChanged);
+    window.addEventListener('portfolio:about-entry', historyChanged);
     return () => {
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('keydown', escape);
       window.removeEventListener('popstate', historyChanged);
+      window.removeEventListener('portfolio:about-entry', historyChanged);
     };
   }, [open]);
 
@@ -136,7 +143,7 @@ export function Navigation() {
     <header ref={header} className={`site-header ${styles.header}`} data-home={pathname === '/' ? 'true' : undefined}>
       <nav ref={nav} className={chapters ? styles.contextual : undefined} aria-label="Main navigation" onBlur={event => {
         if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
-          setOpen(false);
+          setOpenPath(null);
         }
       }}>
         <button
@@ -146,7 +153,7 @@ export function Navigation() {
           aria-label={open ? 'Close navigation' : 'Open navigation'}
           aria-controls="site-menu"
           aria-expanded={open}
-          onClick={() => setOpen(value => !value)}
+          onClick={() => setOpenPath(value => value === pathname ? null : pathname)}
         >
           <span aria-hidden="true" />
           <span aria-hidden="true" />
@@ -154,7 +161,7 @@ export function Navigation() {
         </button>
         <div id="site-menu" className="site-menu nav-links" hidden={!open}>
           {links.map(({ href, label }) => (
-            <Link key={href} href={href} onClick={event => {
+            <Link key={href} href={href} data-about-entry={label === 'About Me' || undefined} onClick={event => {
               if (isOrdinaryLinkClick(event)) {
                 cancelAnimationFrame(chapterFrame.current);
                 if (href === '/' || href === '/#worlds') {
@@ -164,7 +171,7 @@ export function Navigation() {
                 } else if (chapters && href.startsWith(`${pathname}#`)) {
                   event.preventDefault(); navigateChapter(href);
                 } else cancelHomepageNavigation();
-                setOpen(false);
+                setOpenPath(null);
               }
             }}>{label}</Link>
           ))}

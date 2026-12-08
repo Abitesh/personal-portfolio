@@ -1,37 +1,99 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {geometry,sample,portraitPair,tagline,trackFor,wrap,carouselOffset,carouselScale,branchProgress,chapters} from '../src/components/about/about-motion.ts';
+import {
+  bookArrival, bookPosition, bookReturn, branchStem, chapters, sample, geometry, spreadStops, portraitPair,
+  tagline, trackFor, wrap, carouselOffset, carouselScale, depthEnvelope, roadHeight,
+} from '../src/components/about/about-motion.ts';
 import {pages,treePhotos,schoolPortraits,secondary,intermediate,btech,identityPosters,music} from '../src/content/about.ts';
 import {resolveSource} from '../src/components/about/about-source.ts';
 
-test('chronological chapter geometry and direct chapter anchors',()=>{
- const g=geometry();assert.deepEqual([g.school,g.secondary,g.intermediate,g.btech,g.finale,g.end],[10.8,17.8,23.4,30.2,39,42.5]);
- assert.deepEqual([0,11,18,24,31,40].map(d=>sample(d).phase),['landscape','school','secondary','intermediate','btech','finale']);
- assert.equal(chapters.length,7);assert.ok(Math.abs(geometry(10).end-geometry(9).end-.95)<1e-9);
- assert.equal(sample(-10).d,0);assert.equal(sample(100).d,g.end);
+test('each direct anchor lands in the intended chapter and additional entries extend the timeline', () => {
+  const g = geometry();
+  assert.deepEqual(chapters().map(({at}) => sample(at).phase),
+    ['landscape','landscape','school','secondary','intermediate','btech','finale']);
+  assert.ok(Math.abs(geometry(10).end - g.end - .95) < 1e-9);
+  assert.equal(sample(-10).d, 0);
+  assert.equal(sample(100).d, g.end);
+  assert.equal(sample(g.btech - .5).phase, 'intermediate');
+  assert.ok(sample(g.btech - .5).btechCover > 0);
+  assert.equal(sample(g.btech).interExit, 1);
 });
-test('childhood spreads and landscape hold are reversible',()=>{
- assert.equal(pages.length,6);assert.deepEqual([2.5,3.7,4.95].map(d=>sample(d).spread),[0,1,2]);
- assert.deepEqual([2.5,3.7,4.95].map(d=>sample(d).bookOpen),[true,true,true]);
- assert.equal(sample(1.8).bookOpen,false);assert.equal(sample(6.2).bookOpen,false);
- assert.equal(sample(2.5).travel,sample(5.9).travel);assert.ok(sample(9.3).travel>sample(6.2).travel);
- assert.equal(sample(10.8).schoolCover,1);assert.equal(treePhotos.length,3);
+
+test('six three-memory pages, two scroll-bound turns and a stationary book return', () => {
+  assert.equal(pages.length, 6);
+  assert.ok(pages.every(page => page.memories.length === 3));
+  assert.equal(new Set(pages.flatMap(page => page.memories.map(({photo}) => photo.id))).size, 18);
+  assert.deepEqual(spreadStops.map(d => sample(d).book.spread), [0, 1, 2]);
+  for (const d of [3.7, 5.05]) assert.ok(sample(d).book.turn > 0 && sample(d).book.turn < 1);
+  assert.equal(sample(bookArrival).travel, bookPosition);
+  assert.equal(sample(bookReturn).travel, bookPosition);
+  assert.equal(sample(bookReturn).book.closing, 1);
+  assert.ok(sample(8.6).travel > bookPosition);
+  assert.ok(!Object.hasOwn(sample(8), 'door'));
+  assert.equal(treePhotos.length, 3);
 });
-test('school cross dissolve pairs and all six sequential memories',()=>{
- assert.equal(schoolPortraits.length,6);const g=geometry();
- for(let i=0;i<6;i++)assert.ok(Math.abs(sample(g.school+.8+i*1.05).portrait-i)<1e-9);
- assert.deepEqual(portraitPair(1.5),{i:1,j:2,t:.5});assert.deepEqual(portraitPair(5),{i:5,j:5,t:0});
- assert.equal(secondary.length,3);assert.equal(intermediate.length,10);assert.equal(tagline(.45),0);assert.ok(Math.abs(tagline(.5)-.5)<1e-9);assert.equal(tagline(.56),1);
+
+test('the painted road profile stays continuous at the mirrored turn', () => {
+  const viewport = 1440, height = 900, unit = 1395;
+  const tile = Math.max(1.75 * unit, 2.5 * height) - 1;
+  const travel = (tile - viewport * .75) / unit;
+  const left = roadHeight(viewport * .5 - 1, viewport, height, unit, travel);
+  const right = roadHeight(viewport * .5 + 1, viewport, height, unit, travel);
+  assert.ok(Math.abs(left - right) < .001);
+  assert.ok(left > height * .79 && left < height * .87);
 });
-test('BTech chronology, circular viewer geometry, branch reveal',()=>{
- assert.deepEqual(btech.map(e=>e.title),['Semester 01','Winter Break 01','Semester 02','Summer Break 01','Semester 03','Winter Break 02','Semester 04','Summer Break 02','Semester 05']);
- assert.ok(btech.every(e=>e.photos.length===15));assert.equal(wrap(-1,15),14);assert.equal(wrap(15,15),0);
- assert.equal(carouselOffset(14,0,15),-1);assert.equal(carouselOffset(0,14,15),1);assert.equal(carouselScale(0),1.2);assert.equal(carouselScale(1),1);assert.equal(carouselScale(-.5),1.1);
- assert.deepEqual(Object.keys(identityPosters),['editor','designer','developer','volleyball']);assert.deepEqual(branchProgress(1),{stem:1,branches:1});assert.deepEqual(branchProgress(0),{stem:0,branches:0});
+
+test('all six school memories retain the portrait dissolve and chapter overlap', () => {
+  const g = geometry();
+  assert.equal(schoolPortraits.length, 6);
+  for (let i = 0; i < 6; i++) assert.ok(Math.abs(sample(g.school + .8 + i * 1.04).portrait - i) < 1e-9);
+  assert.deepEqual(portraitPair(1.5), {i:1,j:2,t:.5});
+  assert.equal(secondary.length, 3);
+  assert.equal(intermediate.length, 10);
+  assert.equal(tagline(.45), 0);
+  for (const [at, key] of [[g.school,'schoolCover'],[g.secondary,'secondaryCover'],[g.intermediate,'intermediateCover']]) {
+    const sequence = [at - .81, at - .38, at - .07, at].map(d => sample(d)[key]);
+    assert.ok(sequence.every((x,i) => !i || x >= sequence[i - 1]));
+    assert.equal(sequence.at(-1), 1);
+  }
 });
-test('five music slots and early school continuity; media sources fail closed',()=>{
- assert.equal(music.length,5);assert.deepEqual([0,9.3,12,18,24,31,42].map(d=>trackFor(d)),[0,1,1,2,3,4,4]);
- assert.equal(resolveSource('private:photo.webp',false),undefined);assert.equal(resolveSource('private:photo.webp',true),'http://127.0.0.1:3310/about-media/photo.webp');
- for(const url of ['private:../photo.webp','private:photo.html','https://example.com/photo.jpg','//example.com/a','/../private','/\\evil'])assert.equal(resolveSource(url,true),undefined);
- assert.equal(resolveSource('/approved/photo.webp',false),'/approved/photo.webp');
+
+test('BTech begins with one plane, exits past the last entry and leaves the dot before the stem', () => {
+  const g = geometry();
+  assert.deepEqual(btech.map(e => e.title), ['Semester 01','Winter Break 01','Semester 02','Summer Break 01','Semester 03','Winter Break 02','Semester 04','Summer Break 02','Semester 05']);
+  assert.equal(sample(g.first).depth, 0);
+  assert.equal(depthEnvelope(0, 1), 1);
+  assert.equal(depthEnvelope(1, 0), 0);
+  assert.ok(depthEnvelope(.5, 1) > 0);
+  assert.ok(sample(g.finale).depth > btech.length - 1);
+  assert.equal(sample(g.finale - .7).finaleMix, 0);
+  assert.equal(sample(g.finale + 1.1).finaleDot, 1);
+  assert.equal(sample(g.finale + 1.1).finaleDraw, 0);
+  assert.match(branchStem, /^M500 24 .* 500 126$/);
+  assert.deepEqual(Object.keys(identityPosters), ['editor','designer','developer','volleyball']);
+});
+
+test('zero, one, two and large collection geometry uses unique neighbors', () => {
+  assert.ok(btech.every(entry => entry.photos.length === 0));
+  assert.equal(wrap(-1, 0), 0);
+  assert.equal(carouselOffset(0, 0, 1), 0);
+  assert.equal(carouselOffset(1, 0, 2), 1);
+  assert.equal(carouselOffset(0, 1, 2), -1);
+  assert.equal(carouselOffset(1, .25, 2), .75);
+  assert.equal(carouselOffset(14, 0, 15), -1);
+  assert.equal(carouselOffset(0, 14, 15), 1);
+  assert.equal(carouselScale(0), 1.2);
+  assert.equal(carouselScale(1), 1);
+});
+
+test('five music slots and early school continuity; media sources fail closed', () => {
+  const g = geometry();
+  assert.equal(music.length, 5);
+  assert.deepEqual([0,9.3,g.school+1,g.secondary+1,g.intermediate+1,g.btech+1,g.end].map(d => trackFor(d)), [0,1,1,2,3,4,4]);
+  assert.equal(resolveSource('private:photo.webp', false), undefined);
+  assert.equal(resolveSource('private:photo.webp', true), 'http://127.0.0.1:3310/about-media/photo.webp');
+  for (const url of ['private:../photo.webp','private:photo.html','https://example.com/photo.jpg','//example.com/a','/../private','/\\evil']) {
+    assert.equal(resolveSource(url, true), undefined);
+  }
+  assert.equal(resolveSource('/approved/photo.webp', false), '/approved/photo.webp');
 });

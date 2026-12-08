@@ -119,3 +119,9 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 
 - [x] Prepare the chronological About framework, replaceable media configuration and private intake.
 - [ ] Owner completes integrated regression checks, visual approval, personal content and publication rights. See [About review](docs/testing/DAY5_3A_ABOUT_REVIEW.md).
+
+### Refinement 01
+
+- [x] Integrate the private countryside, six scrapbook pages, same-road return and Memory Tree, and remove the doorway.
+- [x] Rebuild About chapter overlaps, BTech chronology and connected finale. Add the identity menu entries.
+- [ ] Owner reviews the local preview and supplies personal photographs, text, final posters and music. See [Refinement 01](docs/testing/DAY5_3A_REFINEMENT_01.md).

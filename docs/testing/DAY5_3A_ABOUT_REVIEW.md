@@ -1,5 +1,7 @@
 # Day 5.3A — About World: creative framework review
 
+The installed follow-up is documented in [About World Refinement 01](DAY5_3A_REFINEMENT_01.md). This report preserves the earlier baseline and verification record.
+
 Baseline: `3e7425bdc6f5e7bbffe328a7fe0d09a3924e6ff0` (GitHub main independently read). Developer through Refinement 03 is owner-accepted. About is a new provisional implementation, not accepted or release-ready. No remote writes. The local repository index and private sources were not accessible here; the delivered verifier requires the exact clean baseline before application.
 
 ## Scope and implementation
