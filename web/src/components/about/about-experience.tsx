@@ -32,7 +32,7 @@ export function AboutExperience(){
   const layers=elements('land-layer'),phrases=elements('floating-phrase'),portraits=elements('portrait-photo'),passages=elements('portrait-text'),panels=elements('secondary-panel'),archive=elements('archive-photo'),floating=elements('inter-photo'),tags=elements('inter-tag'),depthPlanes=elements('depth-plane'),moods=elements('depth-mood'),depthLabels=elements('depth-label'),branches=elements('branch-line'),posters=elements('identity-poster');
   const tree=frame.querySelector<HTMLElement>('[data-memory-tree]')!,door=frame.querySelector<HTMLElement>('[data-memory-door]')!,book=frame.querySelector<HTMLElement>('[data-book-open]')!,intro=frame.querySelector<HTMLElement>('[data-land-intro]')!;
   let raf=0,previous=0,last=0,velocity=0,snapNext=true,height=Math.max(1,frame.clientHeight),width=frame.clientWidth;
-  let pointer={x:0,y:0},mouse={x:0,y:0};let stateKey='';let pendingHistory=false;
+  let pointer={x:0,y:0};const mouse={x:0,y:0};let stateKey='';let pendingHistory=false;
   const schedule=()=>{if(!raf&&!document.hidden)raf=requestAnimationFrame(paint);};
   const resize=()=>{height=Math.max(1,frame.clientHeight);width=frame.clientWidth;node.style.setProperty('--about-height',`${height}px`);snapNext=true;schedule();};
   function jump(n:number){snapNext=true;window.scrollTo({top:scrollY+node!.getBoundingClientRect().top+Math.max(0,Math.min(g.end,n))*height,behavior:'instant'});schedule();}

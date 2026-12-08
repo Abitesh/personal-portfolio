@@ -33,6 +33,15 @@ test('About chapter sequence, three spreads, portrait synchronization and collec
   await cover.click(); const viewer=page.getByRole('dialog'); await expect(viewer).toBeVisible();
   await viewer.getByRole('button',{name:'Previous photograph'}).click(); await expect(viewer.locator('[data-index="14"]')).toHaveAttribute('data-scale','1.200');
   await viewer.getByRole('button',{name:'Next photograph'}).click(); await expect(viewer.locator('[data-index="0"]')).toHaveAttribute('data-scale','1.200');
+  // A real pointer drag uses the same event clock for down and move.
+  const rail = viewer.locator('[data-index="0"]').locator('..');
+  const bounds = await rail.boundingBox(); expect(bounds).not.toBeNull();
+  const {x,y,width,height} = bounds!;
+  await page.mouse.move(x+width*.65,y+height*.5); await page.mouse.down();
+  await page.mouse.move(x+width*.35,y+height*.5,{steps:8}); await page.mouse.up();
+  await expect(viewer.locator('[data-index="1"]')).toHaveAttribute('data-scale','1.200');
+  await viewer.getByRole('button',{name:'Previous photograph'}).click();
+  await expect(viewer.locator('[data-index="0"]')).toHaveAttribute('data-scale','1.200');
   await page.keyboard.press('Escape'); await expect(viewer).toHaveCount(0); await expect(cover).toBeFocused();
   await at(page,42.2); await expect(world(page)).toHaveAttribute('data-about-phase','finale');
   for(const slug of ['editor','designer','developer','volleyball']) await expect(page.locator(`[data-identity-poster][href="/${slug}"]`)).toBeVisible();
@@ -43,6 +52,18 @@ test('About direct anchors and reduced-motion content remain usable',async ({pag
   await page.goto('/about#btech'); await expect(world(page)).toHaveAttribute('data-about-enhanced','false');
   await expect(page.getByRole('heading',{name:'Semester 05',exact:true}).last()).toBeVisible();
   await expect(page.locator('#childhood')).toHaveCount(1);
+  // Assert actual content geometry, not simply a clipped document.
+  for (const [width,height] of [[320,568],[390,844],[320,620]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    const bounds=await page.locator('[data-memory-tree]').evaluate(el=>{
+      const tree=el.getBoundingClientRect();
+      const card=el.querySelector('button')!.parentElement!.getBoundingClientRect();
+      return {left:card.left-tree.left,right:tree.right-card.right};
+    });
+    expect(bounds.left).toBeGreaterThanOrEqual(-.5);
+    expect(bounds.right).toBeGreaterThanOrEqual(-.5);
+  }
   await page.locator('#btech').getByRole('button',{name:/Open collection/}).first().click();
   await expect(page.getByRole('dialog')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

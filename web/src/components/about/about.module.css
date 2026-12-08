@@ -194,7 +194,9 @@
  .albumPage > small { font-size:.6rem; }
  .pagePhotos .photo { border:3px solid #fff9ea; }
  .bookControls { gap:.3rem; width:95%; }
- .treeComposition { width:min(96vw,80svh); }
+ /* The static narrative has inline section padding; keep the tree inside that content box. */
+ .treeScene { grid-template-columns:minmax(0,1fr); }
+ .treeComposition { width:min(100%,96vw,80svh); }
  .treeScene .sceneTitle { left:5%; }
  .about[data-about-enhanced='true'] .portraitFrame { left:23%; width:54%; top:19%; height:48%; border:5px solid #f7f1e4; }
  .about[data-about-enhanced='true'] .passages article { top:72%; width:82%; padding:0 .5rem; text-align:center; background:#eee9dcec; }
