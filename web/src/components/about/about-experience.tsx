@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {CSSProperties,PointerEvent} from 'react';
 import Link from 'next/link';
 import {profile,worlds} from '@/content/portfolio';
-import {aboutCopy,btech,environment,identityPosters,intermediate,schoolPortraits,secondary,treePhotos,type MemoryPhoto} from '@/content/about';
+import {aboutCopy,btech,environment,identityPosters,intermediate,schoolPortraits,secondary,treeCollections,type MemoryPhoto} from '@/content/about';
 import { branchStem, mobileStem, desktopEnds, mobileEnds, depthStep } from './about-motion';
 import { useAboutCinematic, anchors, timeline as g } from './about-cinematic';
 import {Artwork,Landscape,Mascot,MemoryTreeArt,Photo} from './about-art';
@@ -20,18 +20,27 @@ function tilt(e:PointerEvent<HTMLElement>){if(e.pointerType!=='mouse')return;con
 function untilt(e:PointerEvent<HTMLElement>){e.currentTarget.style.setProperty('--tilt-x','0deg');e.currentTarget.style.setProperty('--tilt-y','0deg');}
 export function AboutExperience(){
  const paper=useSource(environment.paper);const enhanced=useSyncExternalStore(subscribe,snap,()=>false);const root=useRef<HTMLDivElement>(null),stage=useRef<HTMLDivElement>(null),frozen=useRef(false),requestJump=useRef<(n:number, animated?: boolean)=>void>(()=>{});
- const state = useAboutCinematic(enhanced, root, stage, frozen, requestJump);
+ const advanceBook=useRef<(direction:-1|1)=>void>(()=>{});
+ const state = useAboutCinematic(enhanced, root, stage, frozen, advanceBook, requestJump);
  const [viewer,setViewer]=useState<ViewerRequest|null>(null);
- function open(title:string,photos:MemoryPhoto[],origin:HTMLElement){if(!photos.length)return;frozen.current=true;setViewer({title,photos,origin});}
- function close(){frozen.current=false;setViewer(null);}
+ function open(entry:{title:string;cover:MemoryPhoto;photos:MemoryPhoto[]}, origin:HTMLElement, theme:ViewerRequest['theme']){
+   if(!entry.photos.length)return;
+   frozen.current=true;
+   setViewer({title:entry.title,photos:entry.photos,cover:entry.cover,origin,theme});
+ }
+ function resumeCinematic(){stage.current?.dispatchEvent(new Event('about:resume'));}
+ function close(){frozen.current=false;setViewer(null);resumeCinematic();}
  const anchor=(id:string)=>enhanced?undefined:id;
- return <div ref={root} className={styles.about} data-about-world data-about-enhanced={String(enhanced)} style={{'--about-travel':g.end+1,...(paper?{'--paper-art':`url("${paper}")`}:{})} as CSSProperties}>
+ return <div ref={root} className={styles.about} data-about-world data-about-enhanced={String(enhanced)} data-collection-open={viewer ? true : undefined} style={{'--about-travel':g.end+1,...(paper?{'--paper-art':`url("${paper}")`}:{})} as CSSProperties}>
   {enhanced&&anchors.map(ch=><div key={ch.id} id={ch.id} className={styles.anchor} style={{top:`calc(var(--about-height, 100svh) * ${ch.at})`}} aria-label={ch.label} tabIndex={-1}/>)}
   <div ref={stage} className={styles.stage} data-about-stage data-nav-tone="dark">
    <section className={styles.landScene} data-about-scene="landscape" aria-label="Countryside and early memories"><Landscape/><div className={styles.landDim} aria-hidden="true"/><div className={styles.landIntro} data-land-intro><p className={styles.kicker}><span lang="ja">{aboutCopy.japanese}</span> / MY STORY</p><h1>{aboutCopy.title}</h1><p>{aboutCopy.subtitle}</p><small>ABITESH PABBULATE · SCROLL TO EXPLORE</small></div><div className={styles.landGuide} data-land-guide><span className={styles.roadShadow} aria-hidden="true"/><Mascot chapter="opening"/></div>
      {aboutCopy.floating.map((text,i)=><p key={text} className={styles.floatingPhrase} data-floating-phrase={i}>{text}</p>)}
-     <div id={anchor('childhood')} className={styles.childhood}><h2 className={styles.staticHeading}>Childhood</h2><Book open={state.bookOpen} spread={state.spread} turningFrom={state.turningFrom} enhanced={enhanced} jump={n=>requestJump.current(n,true)}/></div>
-     <div id={anchor('school')} className={styles.treeScene} data-memory-tree><SceneTitle number="02" title="The Memory Tree">CLASSES 1–3</SceneTitle><div className={styles.treeComposition}><MemoryTreeArt/>{treePhotos.map((photo,i)=><button key={photo.id} className={styles.hangingPhoto} style={{'--tree-x':[23,53,78][i]+'%','--tree-y':[40,29,43][i]+'%','--cord': [29,44,38][i]+'%','--photo-angle':[-9,5,-4][i]+'deg'} as CSSProperties} onPointerMove={tilt} onPointerLeave={untilt} onClick={e=>open(`Class ${i+1}`,[photo],e.currentTarget)} aria-label={`View Class ${i+1} photograph`}><span className={styles.suspendedPrint}><Photo photo={photo}/><span>Class {i+1}</span></span></button>)}</div><Mascot chapter="tree"/></div>
+     <div id={anchor('childhood')} className={styles.childhood}><h2 className={styles.staticHeading}>Childhood</h2><Book open={state.bookOpen} busy={state.bookBusy} spread={state.spread} turningFrom={state.turningFrom} enhanced={enhanced} advance={direction=>advanceBook.current(direction)}/></div>
+     <div id={anchor('school')} className={styles.treeScene} data-memory-tree><SceneTitle number="02" title="The Memory Tree">CLASSES 1–3</SceneTitle><div className={styles.treeComposition}><MemoryTreeArt/>{treeCollections.map((entry,i)=><button key={entry.id} className={styles.hangingPhoto}
+       style={{'--tree-x':[23,53,78][i]+'%','--tree-y':[40,29,43][i]+'%','--cord':[29,44,38][i]+'%','--photo-angle':[-9,5,-4][i]+'deg'} as CSSProperties}
+       onPointerMove={tilt} onPointerLeave={untilt} onClick={e=>open(entry,e.currentTarget,'tree')}
+       aria-label={`Open ${entry.title} collection`}><span className={styles.suspendedPrint} data-viewer-origin><Photo photo={entry.cover}/><span>{entry.title}</span></span></button>)}</div><Mascot chapter="tree"/></div>
    </section>
    <section id={anchor('classes-04-07')} className={styles.schoolScene} data-about-scene="school"><SceneTitle number="03" title="Growing years.">CLASSES 4–7</SceneTitle><div className={styles.portraitFrame}>{schoolPortraits.map((item,i)=><div key={item.photo.id} data-portrait-photo={i}><Photo photo={item.photo}/></div>)}</div><div className={styles.passages}>{schoolPortraits.map((item,i)=><article key={item.photo.id} data-portrait-text={i} data-side={i%2?'left':'right'}><small>0{i+1} / MEMORY</small><h3>{item.title}</h3><p>{item.text}</p><div className={styles.staticPortrait}><Photo photo={item.photo}/></div></article>)}</div><Mascot chapter="school"/></section>
    <section id={anchor('classes-08-10')} className={styles.secondaryScene} data-about-scene="secondary" aria-label="Classes 8–10"><div className={styles.secondaryTrack}>{secondary.map((item,i)=><article className={styles.secondaryPanel} data-secondary-panel={i} key={item.title}><SceneTitle number="04" title={item.title}>CLASSES 8–10</SceneTitle>{item.photos.map((photo,j)=><figure key={photo.id} data-secondary-photo={j}><Photo photo={photo}/></figure>)}<p>{item.text}</p></article>)}<article className={styles.archivePanel} data-secondary-panel={3}><SceneTitle number="04 / ARCHIVE" title="The years between.">CLASSES 8–10</SceneTitle>{secondary.map((item,i)=><figure key={item.title} data-archive-photo={i}><Photo photo={item.photos[0]}/></figure>)}</article></div><Mascot chapter="secondary"/></section>
@@ -49,21 +58,21 @@ export function AboutExperience(){
        </div>)}</div>
      <div className={styles.depthHeader} data-depth-header><p className={styles.kicker}>06 / BTECH · A CHRONOLOGY</p><span>{state.depth+1} / {btech.length}</span></div>
      {enhanced ? <>
-       <div className={styles.depthSpace}>{btech.map((entry,i) => {
+       <div className={styles.depthCanvas} data-depth-canvas aria-hidden="true"/><div className={styles.depthSpace}>{btech.map((entry,i) => {
          const nearby = Math.abs(i - state.depth) <= 2 && ['intermediate','btech','finale'].includes(state.phase);
-         const image = <span className={styles.depthInner}><Photo photo={nearby ? entry.cover : {...entry.cover, src:undefined}} eager={nearby}/></span>;
+         const image = <span className={styles.depthInner} data-viewer-origin><Photo photo={nearby ? entry.cover : {...entry.cover, src:undefined}} eager={nearby}/></span>;
          return entry.photos.length > 0
            ? <button key={entry.id} data-depth-plane={i} className={styles.depthPlane}
-               onPointerMove={tilt} onPointerLeave={untilt} onClick={event=>open(entry.title,entry.photos,event.currentTarget)}
+               onClick={event=>open(entry,event.currentTarget,'btech')}
                aria-label={`Open ${entry.title} collection`}>{image}<span className={styles.depthOpen}>OPEN COLLECTION ↗</span></button>
-           : <div key={entry.id} data-depth-plane={i} className={styles.depthPlane} onPointerMove={tilt} onPointerLeave={untilt}>{image}</div>;
+           : <div key={entry.id} data-depth-plane={i} className={styles.depthPlane}>{image}</div>;
        })}</div>
        {btech.map((entry,i)=><div key={entry.id} className={styles.depthLabels} data-depth-label={i}>
          <div><small>{entry.year}</small><h2>{entry.title}</h2></div><p>{entry.description}</p>
        </div>)}
      </> : <div className={styles.staticDepth}>{btech.map(entry=><article key={entry.id}>
        <h3>{entry.title}</h3><p>{entry.description}</p>
-       {entry.photos.length ? <button onClick={event=>open(entry.title,entry.photos,event.currentTarget)}>
+       {entry.photos.length ? <button onClick={event=>open(entry,event.currentTarget,'btech')}>
          <Photo photo={entry.cover}/>Open collection
        </button> : <Photo photo={entry.cover}/>}
      </article>)}</div>}

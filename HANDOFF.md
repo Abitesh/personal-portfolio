@@ -72,3 +72,7 @@ The owner accepted and pushed Developer through Refinement 03. Verified starting
 ## Day 5.3A · Refinement 01
 
 Local implementation is installed on the verified `e9ff9be22028f8b0e565aa80ea0f6ffc39a509a2` baseline. Launch the private preview on port 3200 with the existing launcher and `--no-open`. The [Refinement 01 review](docs/testing/DAY5_3A_REFINEMENT_01.md) records media preparation and pending content. Await the owner's visual review before a milestone commit.
+
+## Day 5.3A · About corrections 02
+
+The existing loopback preview is suitable for owner review. The [Corrections 02 review](docs/testing/DAY5_3A_CORRECTIONS_02.md) records the new book choreography, collection controls, camera reference and playback evidence. Final personal photographs and passages are still pending.

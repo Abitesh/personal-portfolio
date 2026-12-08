@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bookArrival, bookPosition, bookReturn, branchStem, chapters, sample, geometry, spreadStops, portraitPair,
+  bookArrival, bookPosition, branchStem, chapters, sample, geometry, depthStep, treeArrival, depthLabelAlpha, portraitPair,
   tagline, trackFor, wrap, carouselOffset, carouselScale, depthEnvelope, roadHeight,
 } from '../src/components/about/about-motion.ts';
-import {pages,treePhotos,schoolPortraits,secondary,intermediate,btech,identityPosters,music} from '../src/content/about.ts';
+import {pages,treeCollections,schoolPortraits,secondary,intermediate,btech,identityPosters,music} from '../src/content/about.ts';
 import {resolveSource} from '../src/components/about/about-source.ts';
 
 test('each direct anchor lands in the intended chapter and additional entries extend the timeline', () => {
   const g = geometry();
   assert.deepEqual(chapters().map(({at}) => sample(at).phase),
     ['landscape','landscape','school','secondary','intermediate','btech','finale']);
-  assert.ok(Math.abs(geometry(10).end - g.end - .95) < 1e-9);
+  assert.ok(Math.abs(geometry(10).end - g.end - depthStep) < 1e-9);
   assert.equal(sample(-10).d, 0);
   assert.equal(sample(100).d, g.end);
   assert.equal(sample(g.btech - .5).phase, 'intermediate');
@@ -19,18 +19,19 @@ test('each direct anchor lands in the intended chapter and additional entries ex
   assert.equal(sample(g.btech).interExit, 1);
 });
 
-test('six three-memory pages, two scroll-bound turns and a stationary book return', () => {
+test('six three-memory pages and independent Memory Tree covers and collections', () => {
   assert.equal(pages.length, 6);
   assert.ok(pages.every(page => page.memories.length === 3));
   assert.equal(new Set(pages.flatMap(page => page.memories.map(({photo}) => photo.id))).size, 18);
-  assert.deepEqual(spreadStops.map(d => sample(d).book.spread), [0, 1, 2]);
-  for (const d of [3.7, 5.05]) assert.ok(sample(d).book.turn > 0 && sample(d).book.turn < 1);
   assert.equal(sample(bookArrival).travel, bookPosition);
-  assert.equal(sample(bookReturn).travel, bookPosition);
-  assert.equal(sample(bookReturn).book.closing, 1);
-  assert.ok(sample(8.6).travel > bookPosition);
-  assert.ok(!Object.hasOwn(sample(8), 'door'));
-  assert.equal(treePhotos.length, 3);
+  assert.ok(sample(treeArrival).travel > bookPosition);
+  assert.equal(sample(treeArrival).travel, sample(geometry().school - .88).travel);
+  assert.equal(treeCollections.length, 3);
+  const ids = treeCollections.flatMap(({cover, photos}) => {
+    assert.equal(photos.length, 5);
+    return [cover.id, ...photos.map(photo => photo.id)];
+  });
+  assert.equal(new Set(ids).size, 18);
 });
 
 test('the painted road profile stays continuous at the mirrored turn', () => {
@@ -62,9 +63,12 @@ test('BTech begins with one plane, exits past the last entry and leaves the dot 
   const g = geometry();
   assert.deepEqual(btech.map(e => e.title), ['Semester 01','Winter Break 01','Semester 02','Summer Break 01','Semester 03','Winter Break 02','Semester 04','Summer Break 02','Semester 05']);
   assert.equal(sample(g.first).depth, 0);
-  assert.equal(depthEnvelope(0, 1), 1);
-  assert.equal(depthEnvelope(1, 0), 0);
-  assert.ok(depthEnvelope(.5, 1) > 0);
+  assert.equal(depthEnvelope(0), 1);
+  assert.equal(depthEnvelope(1), 0);
+  assert.ok(depthEnvelope(.5) > 0);
+  assert.equal(depthEnvelope(-.8), 0);
+  assert.equal(depthLabelAlpha(.5, 0), 0);
+  assert.equal(depthLabelAlpha(.5, 1), 0);
   assert.ok(sample(g.finale).depth > btech.length - 1);
   assert.equal(sample(g.finale - .7).finaleMix, 0);
   assert.equal(sample(g.finale + 1.1).finaleDot, 1);
@@ -89,7 +93,7 @@ test('zero, one, two and large collection geometry uses unique neighbors', () =>
 test('five music slots and early school continuity; media sources fail closed', () => {
   const g = geometry();
   assert.equal(music.length, 5);
-  assert.deepEqual([0,9.3,g.school+1,g.secondary+1,g.intermediate+1,g.btech+1,g.end].map(d => trackFor(d)), [0,1,1,2,3,4,4]);
+  assert.deepEqual([0,treeArrival,g.school+1,g.secondary+1,g.intermediate+1,g.btech+1,g.end].map(d => trackFor(d)), [0,1,1,2,3,4,4]);
   assert.equal(resolveSource('private:photo.webp', false), undefined);
   assert.equal(resolveSource('private:photo.webp', true), 'http://127.0.0.1:3310/about-media/photo.webp');
   for (const url of ['private:../photo.webp','private:photo.html','https://example.com/photo.jpg','//example.com/a','/../private','/\\evil']) {

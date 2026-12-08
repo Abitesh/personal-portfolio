@@ -125,3 +125,10 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 - [x] Integrate the private countryside, six scrapbook pages, same-road return and Memory Tree, and remove the doorway.
 - [x] Rebuild About chapter overlaps, BTech chronology and connected finale. Add the identity menu entries.
 - [ ] Owner reviews the local preview and supplies personal photographs, text, final posters and music. See [Refinement 01](docs/testing/DAY5_3A_REFINEMENT_01.md).
+
+### About corrections 02
+
+- [x] Timed scrapbook arrival, opening, forward and reverse page turns, and exact roadside return.
+- [x] Separate Memory Tree collections and shared viewer controls.
+- [x] Perspective BTech camera, restrained pointer motion, and shorter chapter handoffs.
+- [ ] Owner reviews the new composition and supplies the final autobiographical photographs and text.

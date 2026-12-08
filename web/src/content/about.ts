@@ -25,7 +25,16 @@ export const pages = Array.from({length: 6}, (_, page) => ({
     };
   }),
 }));
-export const treePhotos = Array.from({length:3},(_,i)=>photo(`class-${i+1}`,`Class ${i+1} — photograph pending`,'#c5bd9d'));
+export const treeCollections = [1, 2, 3].map(number => {
+  const id = `class-${number}`;
+  const title = `Class ${number}`;
+  return {
+    id, title,
+    cover: photo(id, `${title} — cover pending`, '#c5bd9d'),
+    photos: Array.from({length: 5}, (_, i) =>
+      photo(`${id}-memory-${i + 1}`, `${title} / Photograph ${i + 1} — pending`, '#cbc7ac')),
+  };
+});
 export const schoolPortraits = Array.from({length:6},(_,i)=>({photo:photo(`school-${i+1}`,`Classes 4–7 portrait ${i+1} — pending`,['#a5ab91','#b9a88d','#92aab0','#c1aab4','#c3bca0','#9caa94'][i]),title:`Memory ${String(i+1).padStart(2,'0')}`,text:'Personal passage and chronological placement awaiting your writing.'}));
 export const secondary = [8,9,10].map((n)=>({title:`Class ${n}`,text:'Photographs and memory notes awaiting owner content.',photos:Array.from({length:3},(_,i)=>photo(`class-${n}-${i+1}`,`Class ${n} / photo ${i+1} — pending`))}));
 export const intermediate = Array.from({length:10},(_,i)=>photo(`intermediate-${i+1}`,`Intermediate photograph ${i+1} — pending`,['#c9af8e','#aeb9a4','#b2c2c6'][i%3]));

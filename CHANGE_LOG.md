@@ -105,3 +105,8 @@
 
 - Integrated supplied illustrated countryside, foreground and mascot layers in the private About preview. Rebuilt the sideways approach, grounded six-page album and uninterrupted route to the Memory Tree.
 - Connected chapter surfaces, finite BTech depth travel and the single-dot finale. Added About Me as the last link in all four identity menus. See [About Refinement 01](docs/testing/DAY5_3A_REFINEMENT_01.md).
+
+## Day 5.3A · About corrections 02
+
+- Made the childhood book open at roadside scale before it moves toward the viewer. Timed book gestures now control the forward and reverse page turns and the return to the same road position.
+- Gave the three Memory Tree covers separate five-slot collections in the shared viewer. Rebuilt the finite BTech sequence with a perspective camera, palette blending and a shorter photo and text handoff. See [Corrections 02](docs/testing/DAY5_3A_CORRECTIONS_02.md).

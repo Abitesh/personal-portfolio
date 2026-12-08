@@ -10,31 +10,20 @@ export const interval = (distance: number, start: number, end: number) => smooth
 // Distances in viewport heights. The scenery and its landmarks share world coordinates.
 export const bookPosition = .94;
 export const treePosition = 2.29;
-export const spreadStops = [2.52, 4.16, 5.53] as const;
 export const bookArrival = 2.35;
-export const bookReturn = 6.67;
-export const depthStep = .95;
+export const treeArrival = 5.08;
+export const depthStep = .76;
 export const branchStem = 'M500 24 C477 59 526 80 500 126';
 export const mobileStem = 'M500 24 C476 47 525 60 500 112';
 export const desktopEnds = [125, 375, 625, 875].map(x => [x, 245] as const);
 export const mobileEnds = [[250, 168], [750, 168], [250, 471], [750, 471]] as const;
 
 export function geometry(entries = 9) {
-  const school = 10.5, secondary = 17.8, intermediate = 23.8, btech = 30.85;
-  const first = btech + 1.28;
+  const school = 6.82, secondary = 14.12, intermediate = 20.12, btech = 26.89;
+  const first = btech + .94;
   const last = first + Math.max(0, entries - 1) * depthStep;
-  const finale = last + 1.83;
+  const finale = last + 1.25;
   return { school, secondary, intermediate, btech, first, last, finale, end: finale + 3.55 };
-}
-
-export function bookSample(distance: number) {
-  const firstTurn = interval(distance, 3.42, 3.98);
-  const secondTurn = interval(distance, 4.78, 5.34);
-  const from = distance >= 4.78 ? 1 : 0;
-  const turn = from ? secondTurn : firstTurn;
-  const spread = from + Number(turn >= .5);
-  const closing = interval(distance, 5.88, bookReturn);
-  return { firstTurn, secondTurn, from, turn, spread, closing };
 }
 
 export function sample(distance: number, entries = 9) {
@@ -43,22 +32,22 @@ export function sample(distance: number, entries = 9) {
   const phase = d < g.school ? 'landscape' : d < g.secondary ? 'school'
     : d < g.intermediate ? 'secondary' : d < g.btech ? 'intermediate' : d < g.finale ? 'btech' : 'finale';
   const travel = mix(0, bookPosition, d / bookArrival) +
-    (treePosition - bookPosition) * interval(d, bookReturn, 9.4);
+    (treePosition - bookPosition) * interval(d, bookArrival, treeArrival);
   const depth = Math.max(0, Math.min(entries - 1 + 1.22, (d - g.first) / depthStep));
   return {
-    d, phase, travel, depth, book: bookSample(d),
+    d, phase, travel, depth,
     schoolCover: interval(d, g.school - .88, g.school),
     secondaryCover: interval(d, g.secondary - .78, g.secondary),
     intermediateCover: interval(d, g.intermediate - .84, g.intermediate),
     btechCover: interval(d, g.btech - .95, g.btech),
-    finaleMix: interval(d, g.finale - .66, g.finale),
+    finaleMix: interval(d, g.finale - .47, g.finale),
     portrait: Math.max(0, Math.min(5, (d - g.school - .8) / 1.04)),
     secondary: interval(d, g.secondary + .22, g.intermediate - 1.34),
     intermediate: clamp((d - g.intermediate - .18) / (g.btech - g.intermediate - 2.34)),
     interExit: clamp((d - (g.btech - 1.82)) / .9),
-    btechIntro: interval(d, g.btech + .05, g.btech + .65),
-    btechPhoto: interval(d, g.btech + .74, g.btech + 1.06),
-    btechExit: interval(d, g.last + .13, g.last + 1.05),
+    btechIntro: interval(d, g.btech + .035, g.btech + .48),
+    btechPhoto: interval(d, g.btech + .49, g.btech + .79),
+    btechExit: interval(d, g.last + .29, g.last + .92),
     finaleMascot: interval(d, g.finale + .05, g.finale + .48),
     finaleTitle: interval(d, g.finale + .46, g.finale + .84),
     finaleDot: interval(d, g.finale + .79, g.finale + 1.0),
@@ -66,9 +55,14 @@ export function sample(distance: number, entries = 9) {
   };
 }
 
-export function depthEnvelope(delta: number, unlocked: number) {
-  return interval(delta, -.98, -.34) * (1 - interval(delta, .18, 1.24)) *
-    mix(unlocked, 1, interval(.62 - delta, 0, .56));
+export function depthEnvelope(delta: number) {
+  // The next plane enters from farther back. Retire the previous one while
+  // there is still camera clearance, before it could fill the whole viewport.
+  return interval(delta, -.64, -.33) * (1 - interval(delta, .47, .78));
+}
+export function depthLabelAlpha(depth: number, index: number) {
+  const relative = depth - index;
+  return interval(relative, -.35, -.12) * (1 - interval(relative, .27, .44));
 }
 export function portraitPair(value: number, count = 6) {
   const i = Math.max(0, Math.min(count - 1, Math.floor(value)));
@@ -77,7 +71,7 @@ export function portraitPair(value: number, count = 6) {
 export const tagline = (value: number) => clamp((value - .45) / .1);
 export function trackFor(d: number, entries = 9) {
   const g = geometry(entries);
-  return d < 8.5 ? 0 : d < g.secondary ? 1 : d < g.intermediate ? 2 : d < g.btech ? 3 : 4;
+  return d < treeArrival - .49 ? 0 : d < g.secondary ? 1 : d < g.intermediate ? 2 : d < g.btech ? 3 : 4;
 }
 export function carouselOffset(index: number, position: number, count: number) {
   // A pair has one neighbor. Keeping it on a bounded rail avoids flipping sides mid-drag.
@@ -88,7 +82,7 @@ export const carouselScale = (offset: number) => 1 + .2 * (1 - clamp(Math.abs(of
 export function chapters(entries = 9) {
   const g = geometry(entries);
   return [
-    {id:'childhood', label:'Childhood', at:spreadStops[0]}, {id:'school', label:'School', at:9.43},
+    {id:'childhood', label:'Childhood', at:bookArrival}, {id:'school', label:'School', at:treeArrival + .04},
     {id:'classes-04-07', label:'Classes 4–7', at:g.school+.8},
     {id:'classes-08-10', label:'Classes 8–10', at:g.secondary+.25},
     {id:'intermediate', label:'Intermediate', at:g.intermediate+.45},

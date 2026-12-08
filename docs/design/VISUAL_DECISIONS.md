@@ -79,3 +79,7 @@ Refinement 03 follows the supplied genkan composition with a single raised thres
 ## Day 5.3A · About Refinement 01
 
 The owner specified the illustrated countryside and sideways travel with Small Totoro, the physical six-page alternating scrapbook, continuous travel to the Memory Tree and removal of the doorway. The connected school transitions use the existing rising curved cover language. BTech uses finite depth travel, and the finale starts with the mascot and dot before the four branches. Review the local composition and final personal media before publication.
+
+## Day 5.3A · About corrections 02
+
+The approved white roadside mascot, Memory Tree and countryside framing carry forward. The book opens at its roadside scale and enlarges once the spine has opened. The Memory Tree photograph flies into a paper-toned shared viewer. BTech uses the reference camera's depth travel with quieter layers, limited pointer motion and one matched title and description at a time. The revised presentation awaits owner review with the final photographs.

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { btech, finaleMusic } from '@/content/about';
+import { bookInteraction, bookWheelGate, roadsideBookScale } from './about-book-motion';
 import { damp } from '../day5/volleyball-motion';
 import {
-  bookArrival, bookPosition, bookReturn, chapters, clamp, depthEnvelope, geometry, interval,
-  mix, portraitPair, roadHeight, sample, tagline, trackFor, treePosition,
+  bookArrival, bookPosition, chapters, clamp, depthEnvelope, depthLabelAlpha, geometry, interval,
+  mix, portraitPair, roadHeight, sample, tagline, trackFor, treeArrival, treePosition,
 } from './about-motion';
 
 export const timeline = geometry(btech.length);
@@ -11,12 +12,13 @@ export const anchors = chapters(btech.length);
 type StageState = {
   phase: string;
   bookOpen: boolean;
+  bookBusy: boolean;
   spread: number;
   turningFrom: number;
   depth: number;
   track: number;
 };
-const initial: StageState = { phase: 'landscape', bookOpen: false, spread: 0, turningFrom: -1, depth: 0, track: 0 };
+const initial: StageState = { phase: 'landscape', bookOpen: false, bookBusy: false, spread: 0, turningFrom: -1, depth: 0, track: 0 };
 const opacity = (element: HTMLElement | SVGElement, value: number) => { element.style.opacity = String(value); };
 const move = (element: HTMLElement, x: number, y: number, z = 0) => {
   element.style.transform = `translate3d(${x}px,${y}px,${z}px)`;
@@ -27,6 +29,7 @@ export function useAboutCinematic(
   root: RefObject<HTMLDivElement | null>,
   stage: RefObject<HTMLDivElement | null>,
   frozen: RefObject<boolean>,
+  advanceBookRef: RefObject<(direction: -1 | 1) => void>,
   requestJumpRef: RefObject<(distance: number, animated?: boolean) => void>,
 ) {
   const [state, setState] = useState(initial);
@@ -42,6 +45,9 @@ export function useAboutCinematic(
     const portraits = items('portrait-photo'), passages = items('portrait-text');
     const panels = items('secondary-panel'), archive = items('archive-photo');
     const floats = items('inter-photo'), tags = items('inter-tag');
+    const depthHost = one('depth-canvas');
+    let live = true, depthRequested = false;
+    let gallery: ReturnType<typeof import('./about-depth-stage')['createDepthStage']>;
     const depthPlanes = items('depth-plane'), moods = items('depth-mood'), depthLabels = items('depth-label');
     const tree = one('memory-tree'), book = one('book-open'), intro = one('land-intro'), guide = one('land-guide');
     const interLetters = items('inter-exit-letter'), interArt = one('inter-content');
@@ -58,7 +64,12 @@ export function useAboutCinematic(
     ));
     let raf = 0, last = 0, current = 0, velocity = 0, stateKey = '';
     let snapNext = true, height = Math.max(1, frame.clientHeight), width = frame.clientWidth, unit = width;
-    let timeOpen = 0, arrived = false, depthEntranceTime = 0;
+    let depthEntranceTime = 0;
+    const bookMotion = bookInteraction(), wheelGate = bookWheelGate();
+    let requestedBook: -1 | 1 | undefined;
+    let touch: { x: number; y: number; start: number; until: number; used: boolean } | undefined;
+    const rawDistance = () => -node!.getBoundingClientRect().top / height;
+    const atBook = () => Math.abs(rawDistance() - bookArrival) * height <= 2;
     let pendingHistory = false;
     const pointer = { x: 0, y: 0 }, mouse = { x: 0, y: 0 };
 
@@ -84,7 +95,107 @@ export function useAboutCinematic(
       });
       schedule();
     }
-    requestJumpRef.current = jump;
+    requestJumpRef.current = (distance, animated) => {
+      requestedBook = undefined;
+      bookMotion.reset(distance > bookArrival ? 'after' : 'before');
+      jump(distance, animated);
+    };
+    advanceBookRef.current = direction => {
+      const now = performance.now();
+      bookMotion.read(now);
+      const side = bookMotion.side();
+      if (side && direction === 1) {
+        requestedBook = side === 'before' ? 1 : -1;
+        if (!atBook()) jump(bookArrival, true);
+      } else {
+        bookMotion.advance(direction, now);
+      }
+      schedule();
+    };
+
+    function bookGesture(delta: number, intentional: boolean, now: number) {
+      const distance = rawDistance();
+      if (frozen.current || delta === 0) return false;
+      bookMotion.read(now);
+      const side = bookMotion.side();
+      const direction = delta > 0 ? 1 : -1;
+      if (!side) {
+        if (intentional) bookMotion.advance(direction, now);
+        schedule();
+        return true;
+      }
+      if (atBook()) {
+        const entering = direction === (side === 'before' ? 1 : -1);
+        if (!intentional) return true;
+        if (!entering) return false;
+        requestedBook = direction;
+        schedule();
+        return true;
+      }
+      const next = distance + delta / height;
+      if ((distance < bookArrival && next >= bookArrival) || (distance > bookArrival && next <= bookArrival)) {
+        arriveAtBook(distance, now);
+        return true;
+      }
+      return false;
+    }
+
+    function arriveAtBook(from: number, now: number) {
+      bookMotion.reset(from < bookArrival ? 'before' : 'after');
+      wheelGate.hold(now);
+      jump(bookArrival);
+      snapNext = false;
+    }
+
+    function scrolled() {
+      const now = performance.now();
+      if (touch && !touch.used && touch.until >= now && !frozen.current && !requestedBook) {
+        const distance = rawDistance(), before = touch.start < bookArrival;
+        // Native touch inertia can cross the stop after touchmove has ended.
+        if (Math.abs(touch.start - bookArrival) * height > 2 &&
+            (before ? distance >= bookArrival : distance <= bookArrival)) {
+          touch.used = true;
+          arriveAtBook(touch.start, now);
+        }
+      }
+      schedule();
+    }
+
+    function wheel(event: WheelEvent) {
+      if (event.defaultPrevented || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
+      const delta = event.deltaY * scale;
+      const intentional = wheelGate.consume(delta, event.timeStamp) !== undefined;
+      if (event.cancelable && bookGesture(delta, intentional, performance.now())) event.preventDefault();
+    }
+
+    function touchStart(event: TouchEvent) {
+      const point = event.touches[0];
+      touch = event.touches.length === 1 ? {
+        x: point.clientX, y: point.clientY, start: rawDistance(), until: Infinity, used: false,
+      } : undefined;
+    }
+
+    function touchMove(event: TouchEvent) {
+      if (!touch || !event.cancelable || event.touches.length !== 1) return;
+      const point = event.touches[0], delta = touch.y - point.clientY;
+      if (!touch.used && (Math.abs(delta) <= (atBook() ? 5 : 10) || Math.abs(delta) < Math.abs(touch.x - point.clientX))) return;
+      if (bookGesture(delta, !touch.used, performance.now())) {
+        touch.used = true;
+        event.preventDefault();
+      }
+    }
+
+    function touchEnd() {
+      if (touch) touch.until = performance.now() + 420;
+    }
+
+    function keyBook(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      const direction = ['PageDown', 'ArrowDown'].includes(event.key) ? 1
+        : ['PageUp', 'ArrowUp'].includes(event.key) ? -1 : 0;
+      if (direction && bookGesture(direction * height * .85, !event.repeat, performance.now())) event.preventDefault();
+    }
 
     function visible(el: HTMLElement, active: boolean, show: boolean, z: number) {
       el.style.visibility = show ? 'visible' : 'hidden';
@@ -105,7 +216,10 @@ export function useAboutCinematic(
       const dt = last ? Math.max(1, Math.min(64, now - last)) : 16;
       const old = current;
       const snapping = snapNext;
-      current = snapping ? goal : damp(current, goal, dt);
+      const targetDistance = goal / height;
+      const traversingDepth = targetDistance >= g.btech && targetDistance < g.finale &&
+        Math.max(current / height, targetDistance) >= g.first - .08;
+      current = snapping ? goal : damp(current, goal, dt, traversingDepth ? 196 : 85);
       velocity = snapping ? 0 : damp(velocity, (current - old) / dt, dt, 112);
       mouse.x = damp(mouse.x, pointer.x, dt, 125);
       mouse.y = damp(mouse.y, pointer.y, dt, 125);
@@ -115,31 +229,28 @@ export function useAboutCinematic(
       const depth = Math.min(btech.length - 1, Math.round(s.depth)), portrait = Math.round(s.portrait);
       const track = s.phase === 'finale' && finaleMusic === 'fade' ? -1 : trackFor(s.d, btech.length);
 
-      if (s.d >= bookArrival) {
-        arrived = true;
-        timeOpen = s.d >= 3.40 ? 1530 : Math.min(1530, timeOpen + dt);
-      } else if (s.d < 2.12) {
-        arrived = false;
-        timeOpen = 0;
+      if (Math.abs(goal / height - bookArrival) > .032 && !requestedBook) {
+        bookMotion.reset(goal / height < bookArrival ? 'before' : 'after');
       }
-      const arrivalWindow = arrived ? interval(s.d, 2.12, bookArrival) : 0;
-      const bookAmount = interval(timeOpen, 110, 715) * arrivalWindow * (1 - interval(s.book.closing, .27, 1));
-      const hinge = interval(timeOpen, 245, 990) * arrivalWindow * (1 - interval(s.book.closing, 0, .73));
-      const bookOpen = hinge > .985 && bookAmount > .97;
-      const turningFrom = s.book.turn > 0 && s.book.turn < 1 ? s.book.from : -1;
-      const key = [s.phase, bookOpen, s.book.spread, turningFrom, depth, track].join('/');
+      if (requestedBook && atBook() && Math.abs(current - goal) <= 2) {
+        bookMotion.advance(requestedBook, now);
+        requestedBook = undefined;
+      }
+      const bookPose = bookMotion.read(now);
+      const {open: bookOpen, turningFrom, hinge, zoom: bookAmount, spread} = bookPose;
+      const key = [s.phase, bookPose.phase, spread, turningFrom, depth, track].join('/');
       if (key !== stateKey) {
         stateKey = key;
-        setState({phase: s.phase, bookOpen, spread: s.book.spread, turningFrom, depth, track});
+        setState({phase: s.phase, bookOpen, bookBusy: bookPose.busy, spread, turningFrom, depth, track});
       }
       node!.dataset.aboutPhase = s.phase;
       node!.dataset.aboutDistance = s.d.toFixed(4);
       node!.dataset.aboutTravel = s.travel.toFixed(4);
       node!.dataset.aboutActivePortrait = String(portrait + 1);
       node!.dataset.aboutActiveDepth = String(depth + 1);
-      if (s.d >= g.btech + .64) depthEntranceTime = Math.min(750, depthEntranceTime + dt);
-      else if (s.d < g.btech + .44) depthEntranceTime = 0;
-      const firstPhoto = Math.max(s.btechPhoto, interval(depthEntranceTime, 105, 750) * interval(s.d, g.btech + .44, g.btech + .64));
+      if (s.d >= g.btech + .48) depthEntranceTime = Math.min(650, depthEntranceTime + dt);
+      else depthEntranceTime = 0;
+      const firstPhoto = Math.max(s.btechPhoto, interval(depthEntranceTime, 110, 650));
 
       const covering = s.d >= g.school - .88 && s.d < g.school ? school
         : s.d >= g.secondary - .78 && s.d < g.secondary ? secondary
@@ -162,9 +273,10 @@ export function useAboutCinematic(
 
       if (s.phase === 'landscape') {
         // A parked camera holds the exact composition throughout the reading interval.
-        const parallax = 1 - interval(s.d, 1.86, bookArrival) * (1 - interval(s.d, bookReturn, 7.12));
-        const parked = String(s.d >= bookArrival && s.d <= bookReturn);
+        const parallax = interval(Math.abs(s.d - bookArrival), 0, .49);
+        const parked = String(atBook() || bookPose.parked);
         if (land.dataset.bookParked !== parked) land.dataset.bookParked = parked;
+        land.toggleAttribute('data-book-hold', bookPose.parked);
         for (const layer of layers) {
           const k = Number(layer.dataset.landDepth);
           move(layer, -s.travel * unit * k + mouse.x * k * 8 * parallax, mouse.y * k * 5 * parallax);
@@ -175,21 +287,20 @@ export function useAboutCinematic(
         phrases.forEach((el, i) => {
           const delta = [.59, 1.52, 2.03][i] - s.travel;
           move(el, delta * unit, 0);
-          opacity(el, (1 - interval(Math.abs(delta), .16, .66)) * (1 - bookAmount) * (1 - interval(s.d, 8.61, 9.04)));
+          opacity(el, (1 - interval(Math.abs(delta), .16, .66)) * (1 - bookAmount) * (1 - interval(s.d, treeArrival - .62, treeArrival - .22)));
         });
-        const guideX = (mix(.58, .26, interval(s.d, .4, 2.18)) + .17 * interval(s.d, bookReturn, 8.8)) * width;
+        const guideX = (mix(.58, .26, interval(s.d, .4, 2.18)) + .17 * interval(s.d, bookArrival, treeArrival - .07)) * width;
         const speed = clamp(Math.abs(velocity) * 2);
         const guideY = roadHeight(guideX, width, height, unit, s.travel);
         const cadence = (guideX / unit + s.travel) * 68;
         move(guide, guideX, guideY);
         guide.style.setProperty('--hop', `${-speed * Math.abs(Math.sin(cadence)) * 3.4}px`);
         guide.style.setProperty('--step-lean', `${speed * Math.sin(cadence) * 2.2}deg`);
-        opacity(guide, (1 - bookAmount) * (1 - interval(s.d, 8.16, 9.06)));
+        opacity(guide, (1 - bookAmount) * (1 - interval(s.d, treeArrival - .70, treeArrival - .2)));
         const bookX = (bookPosition - s.travel) * unit;
         const road = roadHeight(width * .5 + bookX, width, height, unit, s.travel);
-        const bookY = mix(road - height * (.145 + .007 * Math.sin(now / 810)), .495 * height, bookAmount);
-        const approach = 1 - interval(Math.abs(bookPosition - s.travel), 0, .8);
-        const size = mix(mix(.16, .32, approach), 1, bookAmount);
+        const bookY = mix(road - height * (.145 + .008 * Math.sin(now / 810) * (1 - hinge)), .495 * height, bookAmount);
+        const size = mix(roadsideBookScale, 1, bookAmount);
         const coverAngle = -178 * hinge;
         book.style.setProperty('--book-x', `${bookX}px`);
         book.style.setProperty('--book-y', `${bookY}px`);
@@ -204,26 +315,25 @@ export function useAboutCinematic(
         book.style.setProperty('--book-road', `${road}px`);
         book.dataset.hinge = hinge.toFixed(4);
         book.style.setProperty('--book-flat', String(bookAmount));
-        const canRead = bookOpen && turningFrom < 0;
-        const revealTime = interval(timeOpen, 990, 1530);
-        const revealed = turningFrom < 0 ? (s.book.spread > 0 ? interval(
-          s.d, s.book.spread === 1 ? 3.98 : 5.34, s.book.spread === 1 ? 4.13 : 5.49,
-        ) : revealTime) : 1;
-        book.style.setProperty('--page-left', String(interval(revealed, 0, .62)));
-        book.style.setProperty('--page-right', String(interval(revealed, .36, 1)));
-        const curl = Math.sin(s.book.turn * Math.PI);
-        book.style.setProperty('--leaf-angle', `${-180 * s.book.turn - curl * 9}deg`);
+        book.dataset.aboutBookPhase = bookPose.phase;
+        book.dataset.bookScale = size.toFixed(4);
+        book.style.setProperty('--book-wiggle', `${1.35 * Math.sin(now / 960) * (1 - hinge)}deg`);
+        const canRead = bookOpen;
+        book.style.setProperty('--page-left', String(bookPose.left));
+        book.style.setProperty('--page-right', String(bookPose.right));
+        const curl = Math.sin(bookPose.turn * Math.PI);
+        book.style.setProperty('--leaf-angle', `${-180 * bookPose.turn - curl * 9}deg`);
         book.style.setProperty('--leaf-bend', `${curl * 17}deg`);
-        book.style.setProperty('--leaf-height', String(1 - .10 * Math.sin(s.book.turn * Math.PI)));
-        book.style.setProperty('--leaf-shade', String(.22 * Math.sin(s.book.turn * Math.PI)));
+        book.style.setProperty('--leaf-height', String(1 - .10 * curl));
+        book.style.setProperty('--leaf-shade', String(.22 * curl));
         book.inert = Math.abs(bookX) > width * .66;
         book.dataset.readable = String(canRead);
         land.style.setProperty('--book-dim', String(.17 * bookAmount));
         const treeX = (treePosition - s.travel) * unit;
         move(tree, treeX, 0);
-        tree.inert = s.d < 8.84;
-        tree.style.setProperty('--tree-title', String(interval(s.d, 9.03, 9.42)));
-        tree.style.setProperty('--tree-mascot', String(interval(s.d, 9.14, 9.39)));
+        tree.inert = s.d < treeArrival - .29;
+        tree.style.setProperty('--tree-title', String(interval(s.d, treeArrival - .23, treeArrival + .08)));
+        tree.style.setProperty('--tree-mascot', String(interval(s.d, treeArrival - .12, treeArrival + .09)));
       }
 
       if (s.phase === 'school' || covering === school) {
@@ -284,23 +394,38 @@ export function useAboutCinematic(
       }
 
       if (s.phase === 'btech' || covering === btechScene) {
-        const available = interval(s.d, g.first + .02, g.first + .42);
+        if (!depthRequested) {
+          depthRequested = true;
+          void import('./about-depth-stage').then(({createDepthStage}) => {
+            if (!live) return;
+            gallery = createDepthStage(depthHost, btech, schedule);
+            schedule();
+          }, () => { if (live) depthHost.dataset.depthRenderer = 'unavailable'; });
+        }
         const small = width < 700;
-        const perspective = Math.max(540, height * .92);
         const exit = s.btechExit;
+        const visibility = firstPhoto * (1 - exit);
+        const boxes = gallery?.draw({width, height, depth:s.depth, alpha:visibility, pointer:mouse, time:now});
         for (const [i, el] of depthPlanes.entries()) {
           const delta = i - s.depth;
-          const alpha = depthEnvelope(delta, i === 0 ? 1 : available) * firstPhoto;
-          const side = i % 2 ? 1 : -1;
-          const x = side * width * (small ? .044 : .067) + mouse.x * (6 + 5 * delta) + side * width * .13 * interval(delta, -.22, -.93);
-          const y = -velocity * 12 * (1.1 - clamp(delta)) + mouse.y * (6 + 3 * delta);
-          // Project each plane from its actual Z coordinate. Apply the projection
-          // to the same DOM box that receives focus and pointer input.
-          const z = -delta * perspective * .47;
-          const projection = perspective / Math.max(perspective * .22, perspective - z);
-          const offsetFromOpticalCentre = height * (small ? -.084 : -.020);
-          el.style.transform = `translate3d(${x * projection}px,${y * projection + offsetFromOpticalCentre * (projection - 1)}px,0) scale(${projection})`;
-          el.style.zIndex = String(Math.round(1000 - delta * 100));
+          const box = boxes?.[i];
+          const alpha = box?.alpha ?? depthEnvelope(delta) * visibility;
+          if (box) {
+            el.style.left = `${box.x}px`;
+            el.style.top = `${box.y}px`;
+            el.style.width = `${box.width}px`;
+            el.style.height = `${box.height}px`;
+            el.style.transform = 'none';
+          } else {
+            el.style.removeProperty('left');
+            el.style.removeProperty('top');
+            el.style.removeProperty('width');
+            el.style.removeProperty('height');
+            const projection = 1 / Math.max(.25, 1 + delta);
+            const x = (i % 2 ? 1 : -1) * width * (small ? .045 : .082) + mouse.x * 13;
+            el.style.transform = `translate3d(${x * projection}px,${mouse.y * 9 * projection}px,0) scale(${projection})`;
+          }
+          el.style.zIndex = String(depthPlanes.length - i);
           opacity(el, alpha);
           el.style.visibility = alpha > .004 ? 'visible' : 'hidden';
           const selectable = alpha >= .5 && depth === i && exit <= .45;
@@ -313,7 +438,7 @@ export function useAboutCinematic(
         });
         btechScene.style.setProperty('--depth-brightness', String(1 + Math.min(.085, Math.abs(velocity) * .064)));
         depthLabels.forEach((el, i) => {
-          const alpha = (1 - interval(Math.abs(s.depth - i), .1, .7)) * s.btechIntro * (1 - exit);
+          const alpha = depthLabelAlpha(s.depth, i) * s.btechIntro * (1 - exit);
           opacity(el, alpha);
           el.inert = i !== depth;
           const label = el.querySelector<HTMLElement>('div');
@@ -360,21 +485,21 @@ export function useAboutCinematic(
 
       const tone = s.phase === 'secondary' && s.secondary < .81 ? 'light' : 'dark';
       if (frame!.dataset.navTone !== tone) frame!.dataset.navTone = tone;
-      const bookBreath = s.phase === 'landscape' && ((s.d > .16 && s.d < 2.33) || (s.d > 6.63 && s.d < 8.8));
+      const bookBreath = s.phase === 'landscape' && Math.abs(bookPosition - s.travel) * unit < width * .65 && bookPose.phase === 'road';
       if (current !== goal || Math.abs(velocity) > .08 || mouse.x !== pointer.x || mouse.y !== pointer.y ||
-          (arrived && s.d >= bookArrival && timeOpen < 1530) ||
-          (s.d >= g.btech + .64 && depthEntranceTime < 750) || bookBreath) schedule();
+          bookPose.busy || requestedBook ||
+          (s.d >= g.btech + .48 && depthEntranceTime < 650) || bookBreath || (gallery && s.phase === 'btech')) schedule();
     }
 
     function chapter(event: Event) {
       const id = (event as CustomEvent<string>).detail;
       const anchor = anchors.find(item => item.id === id);
-      if (anchor) jump(anchor.at);
+      if (anchor) requestJumpRef.current(anchor.at);
     }
     function hash() {
       if (pendingHistory) return;
       const anchor = anchors.find(item => `#${item.id}` === location.hash);
-      if (anchor) jump(anchor.at);
+      if (anchor) requestJumpRef.current(anchor.at);
     }
     function history() {
       pendingHistory = true;
@@ -393,11 +518,18 @@ export function useAboutCinematic(
     const observer = new ResizeObserver(resize);
     observer.observe(frame);
     resize();
-    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('scroll', scrolled, { passive: true });
     window.addEventListener('portfolio:chapter', chapter);
     window.addEventListener('hashchange', hash);
     window.addEventListener('popstate', history);
     document.addEventListener('visibilitychange', schedule);
+    frame.addEventListener('about:resume', schedule);
+    frame.addEventListener('wheel', wheel, { passive: false });
+    frame.addEventListener('touchstart', touchStart, { passive: true });
+    frame.addEventListener('touchmove', touchMove, { passive: false });
+    frame.addEventListener('touchend', touchEnd);
+    frame.addEventListener('touchcancel', touchEnd);
+    frame.addEventListener('keydown', keyBook);
     frame.addEventListener('pointermove', pointerMove);
     frame.addEventListener('pointerleave', pointerLeave);
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -406,13 +538,22 @@ export function useAboutCinematic(
     paint(performance.now());
 
     return () => {
+      live = false;
+      gallery?.dispose();
       cancelAnimationFrame(raf);
       observer.disconnect();
-      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('scroll', scrolled);
       window.removeEventListener('portfolio:chapter', chapter);
       window.removeEventListener('hashchange', hash);
       window.removeEventListener('popstate', history);
       document.removeEventListener('visibilitychange', schedule);
+      frame.removeEventListener('about:resume', schedule);
+      frame.removeEventListener('wheel', wheel);
+      frame.removeEventListener('touchstart', touchStart);
+      frame.removeEventListener('touchmove', touchMove);
+      frame.removeEventListener('touchend', touchEnd);
+      frame.removeEventListener('touchcancel', touchEnd);
+      frame.removeEventListener('keydown', keyBook);
       frame.removeEventListener('pointermove', pointerMove);
       frame.removeEventListener('pointerleave', pointerLeave);
       for (const [element, [style, inert]] of original) {
@@ -421,7 +562,8 @@ export function useAboutCinematic(
         element.toggleAttribute('inert', inert);
       }
       requestJumpRef.current = () => {};
+      advanceBookRef.current = () => {};
     };
-  }, [enhanced, frozen, requestJumpRef, root, stage]);
+  }, [advanceBookRef, enhanced, frozen, requestJumpRef, root, stage]);
   return state;
 }

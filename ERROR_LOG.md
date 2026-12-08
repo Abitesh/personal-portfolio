@@ -79,3 +79,7 @@ The first approved-camera inspection showed Jotaro and All Might outside the use
 - A synthetic populated BTech collection exposed unstable browser hit testing on overlapping 3D planes. The camera now projects its Z positions onto the same DOM frames that receive interaction. The fixture passed zero, one, two and seventeen-photo cases afterward.
 - The initial hanging print sway animated the button bounding box. Sway now runs on the printed surface inside its fixed button.
 - The first complete rerun still exposed phone route-entry timing. Register the shared transition listener before the page can receive input and continue navigation after a bounded wait if a suspended animation has not resolved. The focused desktop and tap-enabled phone route checks passed after that change.
+
+## Day 5.3A · About corrections 02
+
+- The first local recording caught a global Designer book selector applying overflow locking to About. The About book now exposes a chapter-specific state attribute. Desktop wheel navigation was reproduced with the updated selector.
