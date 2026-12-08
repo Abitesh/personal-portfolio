@@ -4,12 +4,14 @@ import { personal } from '@/content/day5';
 import { ProjectList } from '@/components/project-list';
 import { PrintResume } from '@/components/day5/print-resume';
 import styles from '@/components/day5/shared.module.css';
+import { BrandMark } from '@/components/branding/brand';
 
 export const metadata = { title: 'Resume' };
 export default function Resume() {
   return (
     <article className={`editorial-section resume-page ${styles.resume}`}>
       <header>
+        <BrandMark mark="signature" variant="black" placement="resume" />
         <p className="eyebrow">Resume</p>
         <h1 className="display">{profile.name}</h1>
         <p>{profile.interests}</p>

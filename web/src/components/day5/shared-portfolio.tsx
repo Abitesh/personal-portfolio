@@ -3,6 +3,7 @@ import { personal } from '@/content/day5';
 import { profile, worlds } from '@/content/portfolio';
 import { MediaGallery } from './media';
 import styles from './shared.module.css';
+import { AnimatedBrand } from '@/components/branding/brand';
 
 export function PortfolioFooter() {
   return (
@@ -11,6 +12,7 @@ export function PortfolioFooter() {
         <p className="eyebrow"><span lang="ja">次の章</span> / The next chapter</p>
         <p className={styles.footerTitle}>{profile.name}</p>
         <p>{profile.tagline}</p>
+        <AnimatedBrand mark="signature" placement="footer" />
       </div>
       <nav aria-label="Portfolio footer worlds">
         {worlds.map(world => <Link href={'/' + world.slug} prefetch={false} key={world.slug}>{world.name}</Link>)}

@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { cancelHomepageNavigation, isOrdinaryLinkClick, navigateHomepage } from '@/experience/homepage-navigation';
 import { chapterLinks } from './world-navigation';
 import styles from './navigation-context.module.css';
+import { BrandMark, brandingEnabled } from './branding/brand';
+import brandStyles from './branding/brand.module.css';
 import { useEffect, useRef, useState } from 'react';
 
 const generalLinks = [
@@ -176,6 +178,13 @@ export function Navigation() {
             }}>{label}</Link>
           ))}
         </div>
+        {brandingEnabled && <Link href="/" aria-label="Abitesh home" className={brandStyles.navLogo} data-brand-nav data-brand-default={pathname === '/editor' ? 'white' : 'black'} onClick={event => {
+          if (!isOrdinaryLinkClick(event)) return;
+          event.preventDefault();
+          cancelAnimationFrame(chapterFrame.current);
+          navigateHomepage('home', url => router.push(url, { scroll: false }));
+          setOpenPath(null);
+        }}><BrandMark mark="clover" variant="contrast" placement="nav" /></Link>}
         <noscript>
           <div className="nav-links">
             {links.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}

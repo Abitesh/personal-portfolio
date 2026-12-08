@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { editorContact } from '@/content/editor-journey';
 import { inquiryURL } from './journey-motion';
 import styles from './editing-journey.module.css';
+import { BrandMark } from '@/components/branding/brand';
 
 export function EditorContact() {
   const [notice, setNotice] = useState('');
@@ -21,6 +22,7 @@ export function EditorContact() {
       <form onSubmit={submit}><label htmlFor="editor-email">Your email address</label><div className={styles.contactForm}><input id="editor-email" type="email" name="email" required autoComplete="email" placeholder="you@example.com"/><button type="submit">Get Started</button></div></form>
       <p role="status">{notice || (!editorContact.email ? 'Recipient pending approval. No message will be sent.' : 'Opens a draft in your email app.')}</p>
       <div className={styles.contactLinks}>{editorContact.email ? <a href={`mailto:${editorContact.email}`}>Email</a> : <span>Email · pending</span>}{editorContact.phone ? <a href={`tel:${editorContact.phone}`}>Phone</a> : <span>Phone · pending</span>}</div>
+      <BrandMark mark="signature" variant="white" placement="editor" />
     </div>
   </section>;
 }

@@ -132,3 +132,8 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 - [x] Separate Memory Tree collections and shared viewer controls.
 - [x] Perspective BTech camera, restrained pointer motion, and shorter chapter handoffs.
 - [ ] Owner reviews the new composition and supplies the final autobiographical photographs and text.
+
+## Day 5.3B.1 — Global branding
+
+- [x] Prepare scoped logo placements, private preparation and same-origin asset validation.
+- [ ] Verify the installed kit, full browser behavior, visual collisions, performance and owner acceptance before final asset integration. See [Branding review](docs/testing/DAY5_3B1_BRANDING_REVIEW.md).

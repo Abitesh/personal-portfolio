@@ -6,6 +6,8 @@ import { worlds } from '@/content/portfolio';
 import { hubStart } from '@/experience/cinematic';
 import { markWorldArrival, recordHubEntry } from '@/experience/hub-navigation';
 import styles from '@/experience/opening.module.css';
+import { brandingEnabled } from './branding/brand';
+import brandStyles from './branding/brand.module.css';
 
 export function WorldTransition() {
   const router = useRouter();
@@ -187,6 +189,7 @@ export function WorldTransition() {
       aria-hidden="true"
     >
       <span ref={labelRef} />
+      {brandingEnabled && <i aria-hidden="true" className={brandStyles.transitionLeaf} data-brand-transition />}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import styles from './designer-exhibits.module.css';
+import { BrandMark } from '@/components/branding/brand';
 import '../world-fullscreen.css';
 import { damp, posterPose, resist, settlePoster, travelIndex, releaseVelocity, settlePosition, posterSpacing } from './poster-motion';
 
@@ -173,7 +174,7 @@ export function BookOpening({ children }: { children: ReactNode }) {
           <span className={styles.spread}>
             <span className={styles.blankPage} />
             <span className={styles.bookLeaf}>
-              <span className={styles.bookFront}><PosterArt art={bookCover} index={0} /></span>
+              <span className={styles.bookFront}><PosterArt art={bookCover} index={0} /><BrandMark mark="signature" variant="white" placement="book" /></span>
               <span className={styles.bookBack} />
             </span>
           </span>

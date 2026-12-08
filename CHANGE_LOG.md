@@ -110,3 +110,7 @@
 
 - Made the childhood book open at roadside scale before it moves toward the viewer. Timed book gestures now control the forward and reverse page turns and the return to the same road position.
 - Gave the three Memory Tree covers separate five-slot collections in the shared viewer. Rebuilt the finite BTech sequence with a perspective camera, palette blending and a shorter photo and text handoff. See [Corrections 02](docs/testing/DAY5_3A_CORRECTIONS_02.md).
+
+## Day 5.3B.1 — Global branding review
+
+- Prepared opt-in private Clover and Signature integration, exact-vector variants, source-film derivatives and a same-origin asset gate. See [Branding review](docs/testing/DAY5_3B1_BRANDING_REVIEW.md). Integrated local verification and visual approval remain pending.

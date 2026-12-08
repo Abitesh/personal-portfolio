@@ -76,3 +76,7 @@ Local implementation is installed on the verified `e9ff9be22028f8b0e565aa80ea0f6
 ## Day 5.3A · About corrections 02
 
 The existing loopback preview is suitable for owner review. The [Corrections 02 review](docs/testing/DAY5_3A_CORRECTIONS_02.md) records the new book choreography, collection controls, camera reference and playback evidence. Final personal photographs and passages are still pending.
+
+## Day 5.3B.1 — Global branding review
+
+Owner authorized branding after About acceptance. The source patch targets verified main `5c5725528a882c8eaa9c2d3fb4c08f0fe556de8c`. Prepare the ignored branding runtime and launch with both branding review flags; see [Branding review](docs/testing/DAY5_3B1_BRANDING_REVIEW.md). Do not publish originals or runtime assets. Integrated tests and owner visual acceptance remain pending.

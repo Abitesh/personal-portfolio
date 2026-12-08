@@ -12,6 +12,7 @@ import {useSource} from './about-media';
 import {AboutAudio} from './about-audio';
 import {Viewer,type ViewerRequest} from './about-viewer';
 import styles from './about.module.css';
+import { BrandMark } from '@/components/branding/brand';
 const media='(min-height: 461px) and (prefers-reduced-motion: no-preference)';
 function subscribe(callback:()=>void){const m=matchMedia(media);m.addEventListener('change',callback);return()=>m.removeEventListener('change',callback);}
 const snap=()=>matchMedia(media).matches;
@@ -34,7 +35,7 @@ export function AboutExperience(){
  return <div ref={root} className={styles.about} data-about-world data-about-enhanced={String(enhanced)} data-collection-open={viewer ? true : undefined} style={{'--about-travel':g.end+1,...(paper?{'--paper-art':`url("${paper}")`}:{})} as CSSProperties}>
   {enhanced&&anchors.map(ch=><div key={ch.id} id={ch.id} className={styles.anchor} style={{top:`calc(var(--about-height, 100svh) * ${ch.at})`}} aria-label={ch.label} tabIndex={-1}/>)}
   <div ref={stage} className={styles.stage} data-about-stage data-nav-tone="dark">
-   <section className={styles.landScene} data-about-scene="landscape" aria-label="Countryside and early memories"><Landscape/><div className={styles.landDim} aria-hidden="true"/><div className={styles.landIntro} data-land-intro><p className={styles.kicker}><span lang="ja">{aboutCopy.japanese}</span> / MY STORY</p><h1>{aboutCopy.title}</h1><p>{aboutCopy.subtitle}</p><small>ABITESH PABBULATE · SCROLL TO EXPLORE</small></div><div className={styles.landGuide} data-land-guide><span className={styles.roadShadow} aria-hidden="true"/><Mascot chapter="opening"/></div>
+   <section className={styles.landScene} data-about-scene="landscape" aria-label="Countryside and early memories"><Landscape/><div className={styles.landDim} aria-hidden="true"/><div className={styles.landIntro} data-land-intro><p className={styles.kicker}><span lang="ja">{aboutCopy.japanese}</span> / MY STORY</p><h1>{aboutCopy.title}</h1><p>{aboutCopy.subtitle}</p><small>ABITESH PABBULATE · SCROLL TO EXPLORE<BrandMark mark="signature" variant="black" placement="about" /></small></div><div className={styles.landGuide} data-land-guide><span className={styles.roadShadow} aria-hidden="true"/><Mascot chapter="opening"/></div>
      {aboutCopy.floating.map((text,i)=><p key={text} className={styles.floatingPhrase} data-floating-phrase={i}>{text}</p>)}
      <div id={anchor('childhood')} className={styles.childhood}><h2 className={styles.staticHeading}>Childhood</h2><Book open={state.bookOpen} busy={state.bookBusy} spread={state.spread} turningFrom={state.turningFrom} enhanced={enhanced} advance={direction=>advanceBook.current(direction)}/></div>
      <div id={anchor('school')} className={styles.treeScene} data-memory-tree><SceneTitle number="02" title="The Memory Tree">CLASSES 1–3</SceneTitle><div className={styles.treeComposition}><MemoryTreeArt/>{treeCollections.map((entry,i)=><button key={entry.id} className={styles.hangingPhoto}
@@ -80,7 +81,7 @@ export function AboutExperience(){
    </section>
    <section id={anchor('four-worlds')} className={styles.finaleScene} data-about-scene="finale">
      <Mascot chapter="finale"/>
-     <div data-finale-title><SceneTitle number="07" title="One Mind. Four Worlds.">THE STORY CONTINUES</SceneTitle></div>
+     <div data-finale-title><BrandMark mark="clover" variant="primary" placement="finale" /><SceneTitle number="07" title="One Mind. Four Worlds.">THE STORY CONTINUES</SceneTitle></div>
      <div className={styles.branching}>
        <Branching mobile={false}/><Branching mobile/>
        <div className={styles.posters}>{worlds.map((world,i)=><div key={world.slug} className={styles.posterSlot} data-poster-slot={i}>

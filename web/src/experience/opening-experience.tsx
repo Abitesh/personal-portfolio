@@ -8,6 +8,8 @@ import { chapters, hubOrbitStart, hubStart, mindFrame, portrait, spiral, unit } 
 import { readEntry, readSessionEntry, type HubEntry } from './hub-navigation';
 import { homepageNavigationEvent, isOrdinaryLinkClick, landHomepageDestination, matchesHomepageDestination, navigateHomepage, takeHomepageNavigation, type HomepageDestination } from './homepage-navigation';
 import styles from './opening.module.css';
+import { AnimatedBrand, brandingEnabled } from '@/components/branding/brand';
+import brandStyles from '@/components/branding/brand.module.css';
 import './homepage-navigation.css';
 
 const CinematicCanvas = dynamic(() => import('./cinematic-canvas'), { ssr: false });
@@ -272,7 +274,7 @@ export function OpeningExperience() {
         <div className={styles.hud}>
           <a href="#worlds" onClick={openWorlds} data-hub-obstacle>Skip intro</a>
         </div>
-        {state === 'loading' && <p role="status" className={styles.loading}>Loading the private city preview…</p>}
+        {state === 'loading' && (brandingEnabled ? <div className={brandStyles.loaderOverlay} role="status" aria-label="Loading the private city preview"><AnimatedBrand mark="clover" placement="loader" /></div> : <p role="status" className={styles.loading}>Loading the private city preview…</p>)}
         {portraitVisible ? (
           <div className={styles.caption}>
             {!active && <p className="eyebrow">One mind. Four worlds.</p>}
