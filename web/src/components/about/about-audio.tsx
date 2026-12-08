@@ -1,0 +1,13 @@
+'use client';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {localSource} from './about-media';
+import {music} from '@/content/about';
+import styles from './about.module.css';
+export function AboutAudio({track}:{track:number}){
+ const [enabled,setEnabled]=useState(false),[volume,setVolume]=useState(.25),[unavailable,setUnavailable]=useState(false);const audio=useRef<HTMLAudioElement[]>([]),active=useRef(-1),frame=useRef(0),generation=useRef(0);
+ useEffect(()=>{const nodes=[new Audio(),new Audio()];nodes.forEach(node=>{node.loop=true;node.crossOrigin='anonymous';node.preload='none';node.volume=0;});audio.current=nodes;return()=>{generation.current++;cancelAnimationFrame(frame.current);nodes.forEach(node=>{node.pause();node.removeAttribute('src');node.load();});audio.current=[];active.current=-1;};},[]);
+ const update=useCallback((next:{enabled:boolean;volume:number;track:number})=>{const nodes=audio.current;if(!nodes.length)return;const serial=++generation.current;cancelAnimationFrame(frame.current);if(document.hidden){nodes.forEach(node=>node.pause());return;}const src=next.enabled?localSource(music[next.track]):undefined;let slot=nodes.findIndex(node=>src&&node.getAttribute('src')===src);if(src&&slot<0){slot=active.current===0?1:0;nodes[slot].pause();nodes[slot].src=src;nodes[slot].volume=0;}if(src&&slot>=0){void nodes[slot].play().then(()=>{if(serial===generation.current)setUnavailable(false);},()=>{if(serial===generation.current)setUnavailable(true);});}active.current=slot;const start=performance.now(),from=nodes.map(node=>node.volume);function fade(now:number){const t=Math.min(1,(now-start)/700);nodes.forEach((node,i)=>{node.volume=from[i]+((src&&i===slot?next.volume:0)-from[i])*t;});if(t<1)frame.current=requestAnimationFrame(fade);else nodes.forEach((node,i)=>{if(!src||i!==slot)node.pause();});}frame.current=requestAnimationFrame(fade);},[]);
+ // Chapter changes use the same track index across both early school sections.
+ useEffect(()=>{const next={enabled,volume,track};const timer=window.setTimeout(()=>update(next),180);const visibility=()=>update(next);document.addEventListener('visibilitychange',visibility);return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',visibility);};},[enabled,volume,track,update]);
+ return <div className={styles.sound}><button disabled={!music.some(Boolean)} onClick={()=>{const next=!enabled;setEnabled(next);update({enabled:next,volume,track});}} aria-pressed={enabled}>{!music.some(Boolean)?'Music pending':unavailable?'Retry sound':enabled?'Sound on':'Sound off'}</button>{music.some(Boolean)&&<label>Volume <input type="range" min="0" max="1" step=".05" value={volume} onChange={e=>setVolume(Number(e.target.value))}/></label>}</div>;
+}

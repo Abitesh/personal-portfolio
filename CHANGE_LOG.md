@@ -95,3 +95,8 @@
 
 - Integrated the supplied genkan artwork and seven private derivatives, including all three slipper pairs. The indoor camera now moves through a room with a registered stone floor, single wooden step, separate furniture and a hanging lantern.
 - Added a reversible curved cover, a clockwise card entrance, a stationary gallery hold and a circular Dock curve with exact magnification targets. See the [Refinement 03 review](docs/testing/DAY5_2E_REFINEMENT_03.md).
+
+## Day 5.3A — About creative framework
+
+- Introduce the chronological landscape, book, school exhibitions, depth gallery, collection viewer, branching identity links and opt-in chapter audio. Add private media preparation without changing original assets.
+- See [About review](docs/testing/DAY5_3A_ABOUT_REVIEW.md) for actual checks and limitations; integrated verification and final art are pending.

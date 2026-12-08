@@ -64,3 +64,7 @@ The scope remains the uncommitted Developer milestone. Review the [doorway, genk
 ## Day 5.2E — Refinement 03
 
 The furnishing, curved entrance and full radial gallery are implemented in the local Developer tree. The [Refinement 03 review](docs/testing/DAY5_2E_REFINEMENT_03.md) records preparation and launch commands, visual evidence and test scope. The existing private spatial assets and new hash-checked interior overlay are required for the cinematic. The art, reference recordings and generated media remain in the private review folders.
+
+## Day 5.3A — About World
+
+The owner accepted and pushed Developer through Refinement 03. Verified starting checkpoint `3e7425bdc6f5e7bbffe328a7fe0d09a3924e6ff0`. About is prepared for local review using provisional content; see [About review](docs/testing/DAY5_3A_ABOUT_REVIEW.md). Do not begin branding until acceptance. The private homepage regression remains open.

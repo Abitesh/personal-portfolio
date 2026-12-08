@@ -1,0 +1,29 @@
+import Image from 'next/image';
+import {useState} from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import {useSource} from './about-media';
+import { environment, mascots, type MemoryPhoto } from '@/content/about';
+import styles from './about.module.css';
+
+export function Photo({photo, eager=false}: {photo:MemoryPhoto;eager?:boolean}) {
+  const src=useSource(photo.src);const [failed,setFailed]=useState<string>();
+  return <span className={styles.photo} style={{'--photo-tone':photo.palette??'#c5c1ab',aspectRatio:photo.width&&photo.height?`${photo.width}/${photo.height}`:undefined} as CSSProperties}>
+    {src&&src!==failed?<Image src={src} onError={()=>setFailed(src)} crossOrigin={src.startsWith('http')?'anonymous':undefined} alt={photo.alt} fill unoptimized sizes="(max-width: 600px) 90vw, 45vw" loading={eager?'eager':'lazy'} style={{objectFit:'contain',objectPosition:photo.focal??'center'}}/>:<span className={styles.photoPlaceholder} role="img" aria-label={photo.alt}><svg viewBox="0 0 100 64" aria-hidden="true"><rect x="1" y="1" width="98" height="62" rx="2" fill="none" stroke="currentColor" strokeOpacity=".35"/><circle cx="72" cy="17" r="7" fill="currentColor" opacity=".25"/><path d="M4 58 35 25 58 49 72 34 96 58Z" fill="currentColor" opacity=".24"/></svg><small>PHOTO SLOT</small><strong>{photo.alt.split(' — ')[0]}</strong><small>Awaiting personal artwork</small></span>}
+  </span>;
+}
+export function Artwork({source,alt='',children,fit='contain'}:{source?:string;alt?:string;children?:ReactNode;fit?:'contain'|'cover'}){const src=useSource(source);const [failed,setFailed]=useState<string>();return src&&src!==failed?<Image src={src} alt={alt} fill unoptimized sizes="200vw" crossOrigin={src.startsWith('http')?'anonymous':undefined} onError={()=>setFailed(src)} style={{objectFit:fit}}/>:<>{children}</>;}
+export function Mascot({chapter}: {chapter:string}) {
+  const src=mascots[chapter];
+  return <span className={styles.mascot} aria-label={src?'Chapter mascot':'Mascot artwork pending'}><Artwork source={src} alt="Chapter mascot"><><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 67Q10 52 20 29Q30 9 55 13Q64 29 57 44Q52 58 40 67Z" fill="#a5b778" stroke="#456645" strokeWidth="2"/><path d="M40 67 48 25M45 45 28 35M44 49 60 37" stroke="#456645" strokeWidth="2" fill="none"/></svg><small>MASCOT SLOT</small></></Artwork></span>;
+}
+export function Landscape() {
+  const layers=['sky','hills','trees','path','foreground'];
+  return <div className={styles.landscape} aria-hidden="true">{layers.map((id,i)=><div className={styles.layer} key={id} data-land-layer={i} style={{'--layer-depth':[.06,.16,.43,.65,1][i]} as CSSProperties}><Artwork source={environment[id]} fit="cover"><svg viewBox="0 0 2400 800" preserveAspectRatio="xMidYMid slice">
+    {id==='sky'&&<><defs><linearGradient id="aboutSky" x2="0" y2="1"><stop stopColor="#8fbed0"/><stop offset="1" stopColor="#f0e6bd"/></linearGradient></defs><rect width="2400" height="800" fill="url(#aboutSky)"/><circle cx="650" cy="130" r="78" fill="#fff3cd" opacity=".8"/>{[200,850,1380,2010].map(x=><g key={x} fill="#fdf4db" opacity=".75"><ellipse cx={x} cy="178" rx="126" ry="32"/><ellipse cx={x-52} cy="158" rx="65" ry="43"/><ellipse cx={x+38} cy="150" rx="70" ry="51"/></g>)}</>}
+    {id==='hills'&&<><path d="M0 390 190 218 375 344 600 160 770 308 990 207 1190 349 1470 180 1730 350 1990 210 2400 392V800H0Z" fill="#9bb6ad"/><path d="M0 436Q270 242 530 407T1050 413T1580 387T2100 392T2600 410V800H0Z" fill="#75997d"/><path d="M0 497Q300 350 640 490T1200 478T1770 439T2400 465V800H0Z" fill="#93ae74"/><path d="M0 570Q400 427 800 558T1600 532T2400 500V800H0Z" fill="#7e9e55"/></>}
+    {id==='trees'&&<>{[110,410,740,1180,1500,1860,2220].map((x,n)=><g key={x} transform={`translate(${x} ${465+n%3*27}) scale(${.65+n%3*.17})`}><path d="M-14 100-8-66 17-60 22 100Z" fill="#665842"/><path d="M-3 10-75-67M8-10 67-86" stroke="#665842" strokeWidth="11" fill="none"/><g fill={['#587c4d','#4d714a','#6e9250'][n%3]}><ellipse cy="-115" rx="100" ry="89"/><ellipse cx="-64" cy="-65" rx="73" ry="61"/><ellipse cx="62" cy="-79" rx="78" ry="74"/></g><ellipse cx="-36" cy="-138" rx="63" ry="42" fill="#a8be77" opacity=".6"/></g>)}</>}
+    {id==='path'&&<><path d="M-50 800Q250 538 540 600T1000 581T1450 605T1980 545T2470 590L2470 675Q2230 640 1980 640T1450 711T980 690T550 694T225 800Z" fill="#d3c2a0"/><path d="M0 794Q270 555 540 620T1000 604T1450 632T1980 570T2400 610" fill="none" stroke="#e7d7ae" strokeWidth="14" opacity=".6"/></>}
+    {id==='foreground'&&<>{Array.from({length:95},(_,n)=>{const x=n*26,y=770+(n*29%43);return <g key={n} transform={`translate(${x} ${y})`}><path d="M0 25Q-10-6-19-28Q0-19 5 5Q12-26 24-43Q20-6 10 25" fill={['#496e44','#76994f','#375c3d'][n%3]}/>{n%6===0&&<><path d="M8 14V-35" stroke="#385c38" strokeWidth="2"/><circle cx="8" cy="-35" r="4" fill={n%12?'#e9d9b8':'#f5efc5'}/></>}</g>})}<path d="M0 0H350Q185 35 90 120L0 190ZM2400 0H2160Q2300 54 2400 180Z" fill="#466849"/></>}
+  </svg></Artwork></div>)}</div>;
+}
+export function MemoryTreeArt(){return <Artwork source={environment.tree} alt="Memory tree"><svg viewBox="0 0 700 700" className={styles.treeArt} aria-hidden="true"><path d="M293 650Q340 520 308 382L260 246 303 234 357 350 424 224 454 251 377 404Q364 520 426 650Z" fill="#6d5942"/><path d="M320 405 152 250M367 361 555 230M333 330 325 100" fill="none" stroke="#6d5942" strokeWidth="26" strokeLinecap="round"/><g fill="#729457"><ellipse cx="180" cy="190" rx="147" ry="115"/><ellipse cx="340" cy="125" rx="166" ry="118"/><ellipse cx="519" cy="178" rx="150" ry="111"/><ellipse cx="355" cy="243" rx="200" ry="110"/></g><g fill="#a1b878" opacity=".9"><ellipse cx="122" cy="144" rx="76" ry="50"/><ellipse cx="320" cy="88" rx="102" ry="56"/><ellipse cx="501" cy="119" rx="85" ry="54"/></g></svg></Artwork>}

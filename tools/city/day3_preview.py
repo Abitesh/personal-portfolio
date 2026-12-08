@@ -12,6 +12,7 @@ from npc_preview import npc_review_routes
 from living_city_preview import living_city_routes
 from miniature_preview import miniature_routes
 from developer_environment import developer_routes
+from about_preview import about_routes
 
 HOST = "127.0.0.1:3310"
 ORIGINS = {"http://127.0.0.1:3000", "http://127.0.0.1:3100"}
@@ -55,6 +56,10 @@ def review_routes():
         routes.update(developer_routes(ROOT))
     except (OSError, ValueError, KeyError, TypeError):
         print("Private Developer environment unavailable. Using the HTML-first project exhibition.", file=sys.stderr)
+    try:
+        routes.update(about_routes(ROOT))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        print("Private About media unavailable. Retaining labeled memory placeholders.", file=sys.stderr)
     return routes
 
 

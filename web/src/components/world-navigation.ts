@@ -13,6 +13,10 @@ export const chapterLinks: Readonly<Record<string, readonly { label: string; id:
     { label: 'Volleyball', id: 'volleyball-intro' }, { label: 'Positions', id: 'positions' },
     { label: 'Jersey', id: 'jersey' }, { label: 'My Journey', id: 'volleyball-journey' },
   ],
+  '/about': [
+    { label: 'Childhood', id: 'childhood' }, { label: 'School', id: 'school' },
+    { label: 'Intermediate', id: 'intermediate' }, { label: 'BTech', id: 'btech' }, { label: 'Four Worlds', id: 'four-worlds' },
+  ],
   '/developer': [
     { label: 'Projects', id: 'projects' }, { label: 'Technical interests', id: 'technical-interests' },
   ],
