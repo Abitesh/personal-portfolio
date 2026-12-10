@@ -82,3 +82,14 @@ test('five exact artwork IDs and readable palette endpoints; nine apparel and re
   assert.deepEqual(apparelArtwork.map(art => art.id), Array.from({ length: 9 }, (_, i) => `apparel-0${i + 1}.webp`));
   assert.deepEqual(processArtwork.map(art => art.asset), ['process-before.webp', 'process-after.webp']);
 });
+
+
+test('native front-face dimensions remain distinct and match the owner originals', () => {
+  assert.deepEqual(posterArtwork.map(art => [art.sourceWidth, art.sourceHeight]), [
+    [2245, 3179], [2244, 2044], [2208, 2942], [2245, 3179], [2245, 3179],
+  ]);
+  assert.ok(posterArtwork[1].sourceWidth > posterArtwork[1].sourceHeight);
+  assert.notEqual(posterArtwork[2].sourceWidth / posterArtwork[2].sourceHeight, posterArtwork[0].sourceWidth / posterArtwork[0].sourceHeight);
+  assert.notEqual(posterArtwork[1].background, posterArtwork[2].background);
+  for (const art of posterArtwork) assert.match(art.edge, /^#[0-9a-f]{6}$/);
+});

@@ -6,7 +6,7 @@
   background: var(--paper-manga);
   color: var(--ink-manga);
 }
-.hero, .contents, .archive, .leadership, .process, .ending { padding-inline: var(--edge); }
+.hero, .contents, .archive, .leadership, .process { padding-inline: var(--edge); }
 .hero {
   display: grid;
   grid-template-columns: minmax(330px, 1fr) minmax(0, 1.04fr);
@@ -62,7 +62,7 @@
   border-top: 2px solid; padding: 1.65rem 0 2rem;
 }
 .chapterNumber { font: 700 clamp(2.5rem, 6.3vw, 6.8rem)/.9 var(--font-display), sans-serif; color: #ad1826; }
-.chapter h2, .leadership h2, .process h2, .ending h2 { font-size: clamp(2.6rem, 6.3vw, 6.9rem); }
+.chapter h2, .leadership h2, .process h2 { font-size: clamp(2.6rem, 6.3vw, 6.9rem); }
 .chapter h2 { margin: 0 0 .45rem; }
 .pending { margin: .9rem 0 0; color: #59504c; font-size: .9rem; }
 .leadership {
@@ -87,10 +87,6 @@
 .dialogArt { margin: 1rem 0; }
 .dialogArt img { max-height: 65dvh; object-fit: contain; }
 .dialogArt .study { max-height: 59dvh; }
-.ending { padding-block: 2.7rem 4rem; border-top: 2px solid; }
-.ending nav { display: flex; flex-wrap: wrap; gap: .3rem 1.55rem; }
-.ending nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; }
-.ending :global(.back-link) { margin: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   .cover { animation: open-panel .52s cubic-bezier(.24,.72,.34,1) both; }

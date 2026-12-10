@@ -84,3 +84,7 @@ Owner authorized branding after About acceptance. The source patch targets verif
 ## Day 5.3B.2 — Designer artwork review
 
 The owner visually approved and pushed global branding. Verified starting checkpoint `9fa09c8aec1c75eac763cb94ad1036aef06d4dc5`. Prepare the ignored Designer artwork runtime, then run the existing launcher with both Designer review flags in addition to the branding flags. See [Designer artwork review](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md). Actual local PNGs, Creative Process pair, integrated motion and visual acceptance remain owner-side checks. UI/UX, NovaGRID event media and public publication rights remain pending.
+
+## Day 5.3B.2 · Fix 01
+
+The previous artwork patch passed owner verification and remains uncommitted against `9fa09c8aec1c75eac763cb94ad1036aef06d4dc5`. Apply the incremental correction only over the verified 17-file installed state, then review the five native surfaces and direct global footer. Do not rebuild or publish the private pack. See the [review record](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md); full updated application checks and owner acceptance remain pending.

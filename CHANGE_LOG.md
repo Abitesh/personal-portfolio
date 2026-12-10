@@ -118,3 +118,7 @@
 ## Day 5.3B.2 — Designer artwork review
 
 - Prepared the owner's final cover, introductory image, five sampled poster palettes, nine apparel slots and the Dream Bigger before/after pair through a restricted, hash-validated local artwork pack. Preserved the existing animation and gallery controllers. See [Designer artwork review](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md) for actual intake evidence and pending integrated verification.
+
+## Day 5.3B.2 · Fix 01
+
+- Corrected individual poster proportions and artwork-toned edges, distinguished the two blue palettes, removed the redundant Designer ending and replaced unconfirmed club tenure. The prior owner suite passed; see the appended [review evidence](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md) for the correction checks and remaining local gates.

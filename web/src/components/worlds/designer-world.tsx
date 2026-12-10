@@ -1,7 +1,6 @@
 import { clubCases, designChapters, editorialStudies, type DesignCase } from '@/content/day4';
 import { WorldReturn } from '@/components/world-return';
 import { Gallery, InkStudy } from './gallery';
-import { WorldEnd } from './world-end';
 import { BookOpening, PosterShowcase, InterfacePreview, ShirtShowcase } from './designer-exhibits';
 import styles from './designer.module.css';
 import exhibits from './designer-exhibits.module.css';
@@ -56,7 +55,7 @@ export async function DesignerWorld() {
 
         <section className={styles.leadership} id="leadership">
           <div><p className={styles.kicker}>05 / Creative leadership</p><h2>Design Head<br />at 3D Club.</h2></div>
-          <div><p className={styles.duration}>2025–2027</p><p>NIT Rourkela · Figma, Canva and Adobe Photoshop.</p>
+          <div><p className={styles.duration}>3D Club</p><p>NIT Rourkela · Figma, Canva and Adobe Photoshop.</p>
             {clubCases.length ? clubCases.map(entry => <DesignCaseStudy entry={entry} key={entry.name} />)
               : <p>I designed the NovaGRID promotional poster for the November 15 event, which had more than 200 participants (self-reported). Design Forge is an upcoming flagship design event planned for February. Event artwork and photographs are pending.</p>}</div>
         </section>
@@ -67,7 +66,6 @@ export async function DesignerWorld() {
           <p>{before && after ? 'Dream Bigger — from the unfinished draft to the developed composition.' : 'Two original illustrations for this site explore panel composition and print texture. The exhibition above will house the portfolio work.'}</p>
           <Gallery items={studies} name="Editorial studies" />
         </section>
-        <div className={styles.ending}><WorldEnd world="designer" index="#the-designer" title="Turn the page." /></div>
       </BookOpening>
     </div>
   );

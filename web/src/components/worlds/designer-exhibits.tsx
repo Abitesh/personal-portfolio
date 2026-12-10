@@ -234,6 +234,7 @@ export function PosterShowcase({ assets }: { assets: DesignerAssets }) {
     if (!deck || !viewport) return;
     if (reduce) manual.current = false;
     let frame = 0, time = 0, width = 1, step = 1;
+    let cardWidths: number[] = [];
     let visible = true;
     let idleAt = Infinity;
     let expectedScroll: number | null = null;
@@ -290,8 +291,13 @@ export function PosterShowcase({ assets }: { assets: DesignerAssets }) {
     const last = count - 1;
 
     function measure() {
-      width = buttons.current[0]?.offsetWidth || 1;
+      cardWidths = buttons.current.map(button => button?.offsetWidth || 1);
+      width = cardWidths[0] || 1;
       step = posterSpacing(deck!.querySelector<HTMLElement>('[data-poster-step]')?.offsetWidth || width * .85);
+      // Widen only if the native adjacent faces need room for the existing hover pose.
+      if (posters.some(art => art.src)) {
+        step = Math.max(step, ...cardWidths.slice(1).map((w, i) => (w + cardWidths[i]) / 2 + 52));
+      }
       viewport!.style.setProperty('--arrival-y', `${deck!.offsetTop + deck!.offsetHeight / 2}px`);
     }
     function setPhase(next: typeof phase.current) {
@@ -479,8 +485,9 @@ export function PosterShowcase({ assets }: { assets: DesignerAssets }) {
       if (phase.current === 'arrived' && now - arrivalAt >= 1200) viewport!.dataset.posterTransition = 'false';
       buttons.current.forEach((button, i) => {
         if (!button) return;
-        const base = posterPose(i, p, width, step, 0, 0, false);
-        const nextPose = posterPose(i, p, width, step, pointer.current.x, pointer.current.y, !reduce && pointer.current.hover);
+        const cardWidth = cardWidths[i] || width;
+        const base = posterPose(i, p, cardWidth, step, 0, 0, false);
+        const nextPose = posterPose(i, p, cardWidth, step, pointer.current.x, pointer.current.y, !reduce && pointer.current.hover);
         const old = poses[i];
         // Hold the local hover pose between press and release so the hit
         // target cannot move out from under a stationary click.
@@ -551,7 +558,7 @@ export function PosterShowcase({ assets }: { assets: DesignerAssets }) {
     select(settlePoster(target.current, velocity, last));
   }
   return <section ref={section} id="posters" className={styles.posterSection} aria-labelledby="poster-category">
-    <div ref={stage} className={styles.posterStage} data-poster-index={index} data-poster-state="arrived" data-nav-tone="light" style={{ '--arrival-base': posters[index].background, '--arrival-accent': posters[index].accent, backgroundColor: posters[0].background } as CSSProperties}>
+    <div ref={stage} className={styles.posterStage} data-poster-index={index} data-poster-state="arrived" data-native-posters={posters.every(art => art.src) ? 'true' : undefined} data-nav-tone="light" style={{ '--arrival-base': posters[index].background, '--arrival-accent': posters[index].accent, backgroundColor: posters[0].background } as CSSProperties}>
       <div className={styles.arrivalGradient} data-poster-gradient aria-hidden="true" />
       <div className={styles.arrivalCircle} data-poster-circle aria-hidden="true" />
       <header className={styles.posterHeading}>
@@ -610,7 +617,7 @@ export function PosterShowcase({ assets }: { assets: DesignerAssets }) {
         onPointerLeave={event => { pointer.current.hover = false; if (event.pointerType === 'mouse' && !drag.current?.moved) drag.current = null; wakeFrame.current(); }}
         onClickCapture={event => { if (swallowClick.current && event.detail > 0) { swallowClick.current = false; event.preventDefault(); event.stopPropagation(); } }}>
         <span data-poster-step className={styles.stepProbe} aria-hidden="true" />
-        {posters.map((art, i) => <button ref={node => { buttons.current[i] = node; }} type="button" key={art.title} className={styles.posterCard} aria-label={`Select Poster 0${i + 1}: ${art.title}`} aria-pressed={i === index} tabIndex={i === index ? 0 : -1} data-poster-card={i} data-current={i === index} onClick={() => select(i)} style={{ '--offset': i, '--distance': i, '--angle': `${i * -13}deg`, '--order': count - i, '--float-delay': `${i * -.63}s` } as CSSProperties}>
+        {posters.map((art, i) => <button ref={node => { buttons.current[i] = node; }} type="button" key={art.title} className={styles.posterCard} aria-label={`Select Poster 0${i + 1}: ${art.title}`} aria-pressed={i === index} tabIndex={i === index ? 0 : -1} data-poster-card={i} data-native-poster={art.src ? 'true' : undefined} data-current={i === index} onClick={() => select(i)} style={{ '--offset': i, '--distance': i, '--angle': `${i * -13}deg`, '--order': count - i, '--float-delay': `${i * -.63}s`, ...(art.src ? { '--poster-ratio': posterArtwork[i].sourceWidth / posterArtwork[i].sourceHeight, '--poster-edge': posterArtwork[i].edge } : {}) } as CSSProperties}>
           <span className={styles.posterFloat}><PosterArt art={art} index={i} /></span>
         </button>)}
       </div>

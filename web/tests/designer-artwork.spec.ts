@@ -57,7 +57,41 @@ test('five filled posters retain reversible native arrival and palette geometry'
     await expect(stage.locator('[data-poster-gradient]')).toHaveCSS('opacity', '1');
     await expect.poll(() => stage.evaluate(el => getComputedStyle(el).getPropertyValue('--arrival-base').trim())).toBe(art.background);
     await expect.poll(() => stage.evaluate(el => getComputedStyle(el).getPropertyValue('--arrival-accent').trim())).toBe(art.accent);
-    await decoded(stage.locator(`[data-poster-card="${i}"] img`));
+    const card = stage.locator(`[data-poster-card="${i}"]`);
+    const image = card.locator('img');
+    await decoded(image);
+    await expect(card).toHaveAttribute('data-native-poster', 'true');
+    const nativeRatio = art.sourceWidth / art.sourceHeight;
+    await expect.poll(() => card.evaluate(el => {
+      const style = getComputedStyle(el);
+      return parseFloat(style.width) / parseFloat(style.height);
+    })).toBeCloseTo(nativeRatio, 3);
+    const face = await image.evaluate(el => {
+      const img = el as HTMLImageElement, surface = img.parentElement!;
+      const css = getComputedStyle(surface), cardCss = getComputedStyle(surface.parentElement!);
+      return { ratio: img.naturalWidth / img.naturalHeight, backing: css.backgroundColor,
+        padding: cardCss.padding, border: cardCss.borderTopWidth,
+        imageWidth: parseFloat(getComputedStyle(img).width), imageHeight: parseFloat(getComputedStyle(img).height),
+        width: parseFloat(css.width), height: parseFloat(css.height) };
+    });
+    expect(Math.abs(face.ratio / nativeRatio - 1)).toBeLessThan(.001);
+    expect(face.backing).toBe('rgba(0, 0, 0, 0)');
+    expect(face.padding).toBe('0px'); expect(face.border).toBe('0px');
+    expect(face.imageWidth).toBeCloseTo(face.width, 1);
+    expect(face.imageHeight).toBeCloseTo(face.height, 1);
+    await expect.poll(() => image.evaluate(el => {
+      const deck = el.closest('[data-poster-deck]')!.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return Math.min(rect.top - deck.top, deck.bottom - rect.bottom, rect.left, innerWidth - rect.right);
+    })).toBeGreaterThanOrEqual(-1);
+    await expect.poll(() => card.evaluate((el, index) => {
+      const cards = Array.from(el.closest('[data-poster-deck]')!.querySelectorAll('[data-poster-card]'));
+      const rect = el.firstElementChild!.getBoundingClientRect();
+      return Math.max(0, ...[index - 1, index + 1].filter(n => n >= 0 && n < cards.length).map(n => {
+        const other = cards[n].firstElementChild!.getBoundingClientRect();
+        return Math.min(rect.right, other.right) - Math.max(rect.left, other.left);
+      }));
+    }, i)).toBeLessThanOrEqual(2);
     await expect(stage).toHaveAttribute('data-nav-tone', 'light');
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width);
@@ -105,4 +139,32 @@ test('apparel slot mapping, complete process pair, keyboard/touch inspection and
   expect(response.headers()['content-type']).toBe('image/webp');
   expect((await request.get('/designer-media/manifest.json')).status()).toBe(404);
   expect((await request.get('/designer-media/book.webp', { headers: { Origin: 'https://other.example' } })).status()).toBe(404);
+});
+
+
+test('Creative Process ends directly at the existing global footer', async ({ page }) => {
+  await page.goto('/designer#process');
+  await expect(page.locator('[data-book-hydrated]')).toHaveAttribute('data-book-hydrated', 'true');
+  await expect(page.locator('main').getByRole('heading', { name: 'Turn the page.', exact: true })).toHaveCount(0);
+  await expect(page.locator('main').getByRole('link', { name: 'Explore this world again', exact: false })).toHaveCount(0);
+  const process = page.locator('#process');
+  await expect(process.locator('figure')).toHaveCount(2);
+  const footer = page.locator('body > footer');
+  await expect(footer.getByText('The next chapter', { exact: false })).toBeAttached();
+  await expect(footer.getByRole('navigation', { name: 'Portfolio footer worlds' }).getByRole('link')).toHaveCount(4);
+  for (const name of ['About', 'Recruiter mode', 'Contact', 'GitHub', 'Back to top']) {
+    await expect(footer.getByRole('link', { name, exact: false })).toHaveCount(1);
+  }
+  await expect.poll(() => process.evaluate(el => {
+    const end = el.getBoundingClientRect().bottom;
+    const footerTop = document.querySelector('body > footer')!.getBoundingClientRect().top;
+    return Math.abs(footerTop - end);
+  })).toBeLessThanOrEqual(1);
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer).toBeInViewport();
+  await expect(page.locator('#leadership')).not.toContainText('2025–2027');
+  await expect(page.locator('#leadership')).toContainText('Design Head');
+  for (const id of ['the-designer', 'posters', 'interfaces', 'identity', 'leadership', 'process']) {
+    await expect(page.locator('#' + id)).toHaveCount(1);
+  }
 });
