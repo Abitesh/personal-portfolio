@@ -30,6 +30,9 @@
 .cover > span { position: absolute; top: 9%; right: 8%; color: #fff; font-weight: 900; font-size: clamp(2rem, 6vw, 6rem); line-height: 1; text-shadow: 2px 2px #171717; }
 .study { position: relative; isolation: isolate; width: 100%; aspect-ratio: 1.45; overflow: hidden; background: var(--paper-manga); }
 .cover .study { height: 100%; aspect-ratio: auto; position: absolute; inset: 0; }
+.introArtwork { object-fit: contain; background: var(--paper-manga); }
+.processArtwork { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1.45; overflow: hidden; background: var(--paper-manga); }
+.dialogArt .processArtwork { max-height: 59dvh; }
 .study i { display: block; position: absolute; inset: 0; }
 .rhythm i:nth-child(1) { background: #171717; clip-path: polygon(0 0, 100% 0, 100% 62%, 29% 99%, 0 88%); }
 .rhythm i:nth-child(2) {

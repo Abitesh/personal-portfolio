@@ -80,3 +80,7 @@ The existing loopback preview is suitable for owner review. The [Corrections 02 
 ## Day 5.3B.1 — Global branding review
 
 Owner authorized branding after About acceptance. The source patch targets verified main `5c5725528a882c8eaa9c2d3fb4c08f0fe556de8c`. Prepare the ignored branding runtime and launch with both branding review flags; see [Branding review](docs/testing/DAY5_3B1_BRANDING_REVIEW.md). Do not publish originals or runtime assets. Integrated tests and owner visual acceptance remain pending.
+
+## Day 5.3B.2 — Designer artwork review
+
+The owner visually approved and pushed global branding. Verified starting checkpoint `9fa09c8aec1c75eac763cb94ad1036aef06d4dc5`. Prepare the ignored Designer artwork runtime, then run the existing launcher with both Designer review flags in addition to the branding flags. See [Designer artwork review](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md). Actual local PNGs, Creative Process pair, integrated motion and visual acceptance remain owner-side checks. UI/UX, NovaGRID event media and public publication rights remain pending.

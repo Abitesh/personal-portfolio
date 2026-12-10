@@ -71,7 +71,7 @@
 .art4 .artShape { transform: rotate(-40deg); }
 .art4 .artShape i:nth-child(2) { clip-path: polygon(0 0,100% 0,50% 100%); }
 .artImage { object-fit: contain; }
-.bookFront .artImage { object-fit: cover; }
+.bookFront .artImage { object-fit: contain; background: #f7f3ea; }
 .bookFront .posterArt strong { font-size: clamp(1.25rem, 3.1vw, 3rem); }
 
 /* Native, reversible scrolling. Full viewport artwork with edge-only controls. */

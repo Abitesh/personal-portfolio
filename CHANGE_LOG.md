@@ -114,3 +114,7 @@
 ## Day 5.3B.1 — Global branding review
 
 - Prepared opt-in private Clover and Signature integration, exact-vector variants, source-film derivatives and a same-origin asset gate. See [Branding review](docs/testing/DAY5_3B1_BRANDING_REVIEW.md). Integrated local verification and visual approval remain pending.
+
+## Day 5.3B.2 — Designer artwork review
+
+- Prepared the owner's final cover, introductory image, five sampled poster palettes, nine apparel slots and the Dream Bigger before/after pair through a restricted, hash-validated local artwork pack. Preserved the existing animation and gallery controllers. See [Designer artwork review](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md) for actual intake evidence and pending integrated verification.

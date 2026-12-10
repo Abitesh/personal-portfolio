@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useId, useRef, useState } from 'react';
 import type { DesignMedia } from '@/content/day4';
 import styles from './designer.module.css';
+import { DesignerImage } from './designer-image';
 
 export function InkStudy({ study }: { study: 'rhythm' | 'halftone' }) {
   return (
@@ -14,6 +15,7 @@ export function InkStudy({ study }: { study: 'rhythm' | 'halftone' }) {
 }
 
 function Artwork({ item }: { item: DesignMedia }) {
+  if (!item.study && item.src.startsWith('/designer-media/')) return <div className={styles.processArtwork}><DesignerImage src={item.src} alt={item.alt} className={styles.introArtwork} fallback={<span>Artwork unavailable</span>} /></div>;
   return item.study ? <InkStudy study={item.study} /> : <Image src={item.src} width={item.width} height={item.height}
     alt={item.alt} sizes="(max-width: 700px) 90vw, 760px" />;
 }

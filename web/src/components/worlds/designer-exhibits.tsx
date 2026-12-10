@@ -1,7 +1,8 @@
 'use client';
 
-import Image from 'next/image';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { DesignerImage } from './designer-image';
+import { posterArtwork, apparelArtwork, type DesignerAssets } from './designer-assets';
 import styles from './designer-exhibits.module.css';
 import { BrandMark } from '@/components/branding/brand';
 import '../world-fullscreen.css';
@@ -10,15 +11,15 @@ import { damp, posterPose, resist, settlePoster, travelIndex, releaseVelocity, s
 // Replace these local, approved image paths when the owner supplies the artwork.
 // Null means an original, explicitly labelled layout placeholder, not portfolio work.
 type Artwork = { title: string; src: string | null; alt: string; background: string; ink: string; accent: string; description: string };
-const posters: readonly Artwork[] = [
+const placeholderPosters: readonly Artwork[] = [
   { title: 'Visual Rhythm', description: 'An exploration of movement, geometry and visual balance.', accent: '#f7f3ea', src: null, alt: 'Poster 01', background: '#d62937', ink: '#f7f3ea' },
   { title: 'Form & Type', description: 'Where typography meets expressive graphic composition.', accent: '#d62937', src: null, alt: 'Poster 02', background: '#f7f3ea', ink: '#171717' },
   { title: 'Ink Study', description: 'Bold contrasts and a restrained visual language.', accent: '#d62937', src: null, alt: 'Poster 03', background: '#171717', ink: '#f7f3ea' },
   { title: 'Negative Space', description: 'Exploring balance through simplicity and absence.', accent: '#f7f3ea', src: null, alt: 'Poster 04', background: '#b0aaa4', ink: '#171717' },
   { title: 'Print Study', description: 'An experiment in texture, print and graphic form.', accent: '#f7f3ea', src: null, alt: 'Poster 05', background: '#851f2c', ink: '#ffffff' },
 ];
-const bookCover: Artwork = { ...posters[0], title: 'The visual chapters', alt: 'Designer book cover' };
-const shirts = [
+const placeholderBook: Artwork = { ...placeholderPosters[0], title: 'The visual chapters', alt: 'Designer book cover' };
+const placeholderShirts = [
   { title: 'T-shirt 01', src: null as string | null, color: '#e8e3d9', print: '#171717' },
   { title: 'T-shirt 02', src: null as string | null, color: '#292929', print: '#f7f3ea' },
   { title: 'T-shirt 03', src: null as string | null, color: '#d62937', print: '#f7f3ea' },
@@ -30,7 +31,7 @@ const shirts = [
   { title: 'T-shirt 09', src: null as string | null, color: '#171717', print: '#d62937' },
 ];
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-const count = posters.length;
+const count = placeholderPosters.length;
 const motionQuery = '(prefers-reduced-motion: reduce)';
 function subscribeMotion(callback: () => void) {
   const media = window.matchMedia(motionQuery);
@@ -47,17 +48,18 @@ function subscribeHash(callback: () => void) {
   return () => { window.removeEventListener('hashchange', callback); window.removeEventListener('popstate', callback); };
 }
 
-function PosterArt({ art, index }: { art: Artwork; index: number }) {
-  if (art.src) return <Image src={art.src} alt={art.alt} fill sizes="(max-width: 700px) 58vw, 32vw" className={styles.artImage} />;
-  return <span aria-hidden="true" className={`${styles.posterArt} ${styles['art' + index] ?? ''}`} style={{ '--art-paper': art.background, '--art-ink': art.ink } as CSSProperties}>
+function PosterArt({ art, index, cover = false }: { art: Artwork; index: number; cover?: boolean }) {
+  const fallback = <><span aria-hidden="true" className={`${styles.posterArt} ${styles['art' + index] ?? ''}`} style={{ '--art-paper': art.background, '--art-ink': art.ink } as CSSProperties}>
     <span className={styles.artTop}>THE VISUAL CHAPTERS <span>創造</span></span>
     <span className={styles.artShape}><i /><i /><i /></span>
     <strong>{index === 0 ? <>VISUAL<br />RHYTHM</> : index === 1 ? <>FORM<br />& TYPE</> : index === 2 ? <>INK<br />STUDY</> : index === 3 ? <>NEGATIVE<br />SPACE</> : <>PRINT<br />STUDY</>}</strong>
     <span className={styles.artFoot}>LAYOUT PLACEHOLDER <span>0{index + 1}</span></span>
-  </span>;
+  </span>{cover && <BrandMark mark="signature" variant="white" placement="book" />}</>;
+  return art.src ? <DesignerImage src={art.src} alt={art.alt} eager={cover} className={styles.artImage} fallback={fallback} /> : fallback;
 }
 
-export function BookOpening({ children }: { children: ReactNode }) {
+export function BookOpening({ children, coverSource }: { children: ReactNode; coverSource?: string }) {
+  const bookCover = { ...placeholderBook, src: coverSource ?? null };
   const reduce = useReducedMotion();
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => '');
   const hasHash = Boolean(hash);
@@ -174,7 +176,7 @@ export function BookOpening({ children }: { children: ReactNode }) {
           <span className={styles.spread}>
             <span className={styles.blankPage} />
             <span className={styles.bookLeaf}>
-              <span className={styles.bookFront}><PosterArt art={bookCover} index={0} /><BrandMark mark="signature" variant="white" placement="book" /></span>
+              <span className={styles.bookFront}><PosterArt art={bookCover} index={0} cover /></span>
               <span className={styles.bookBack} />
             </span>
           </span>
@@ -185,7 +187,11 @@ export function BookOpening({ children }: { children: ReactNode }) {
   </div>;
 }
 
-export function PosterShowcase() {
+export function PosterShowcase({ assets }: { assets: DesignerAssets }) {
+  const posters = useMemo(() => placeholderPosters.map((art, i) => {
+    const { id, ...details } = posterArtwork[i];
+    return assets[id] ? { ...art, ...details, alt: details.title, src: assets[id].src } : art;
+  }), [assets]);
   const reduce = useReducedMotion();
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -468,7 +474,7 @@ export function PosterShowcase() {
         viewport!.dataset.travelIndex = String(baseIndex);
         viewport!.style.backgroundColor = posters[baseIndex].background;
       }
-      const tone = baseIndex === 1 || baseIndex === 3 ? 'dark' : 'light';
+      const tone = posters[baseIndex].ink === '#171717' ? 'dark' : 'light';
       if (viewport!.dataset.navTone !== tone) viewport!.dataset.navTone = tone;
       if (phase.current === 'arrived' && now - arrivalAt >= 1200) viewport!.dataset.posterTransition = 'false';
       buttons.current.forEach((button, i) => {
@@ -517,7 +523,7 @@ export function PosterShowcase() {
     window.addEventListener('keydown', scrollKey);
     viewport.dataset.posterReady = 'true';
     return () => { delete viewport.dataset.posterReady; wakeFrame.current = beginTravel.current = () => {}; startSettle.current = () => {}; observer.disconnect(); resize.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll); window.removeEventListener('wheel', interrupt); window.removeEventListener('touchstart', touchStart); window.removeEventListener('touchmove', touchMove); window.removeEventListener('pointerdown', scrollbarDown); window.removeEventListener('portfolio:chapter', chapter); window.removeEventListener('keydown', scrollKey); };
-  }, [reduce, geometry]);
+  }, [reduce, geometry, posters]);
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
@@ -545,7 +551,7 @@ export function PosterShowcase() {
     select(settlePoster(target.current, velocity, last));
   }
   return <section ref={section} id="posters" className={styles.posterSection} aria-labelledby="poster-category">
-    <div ref={stage} className={styles.posterStage} data-poster-index={index} data-poster-state="arrived" data-nav-tone="light" style={{ '--arrival-base': posters[index].background, '--arrival-accent': posters[index].accent } as CSSProperties}>
+    <div ref={stage} className={styles.posterStage} data-poster-index={index} data-poster-state="arrived" data-nav-tone="light" style={{ '--arrival-base': posters[index].background, '--arrival-accent': posters[index].accent, backgroundColor: posters[0].background } as CSSProperties}>
       <div className={styles.arrivalGradient} data-poster-gradient aria-hidden="true" />
       <div className={styles.arrivalCircle} data-poster-circle aria-hidden="true" />
       <header className={styles.posterHeading}>
@@ -631,19 +637,23 @@ export function InterfacePreview() {
   </div>;
 }
 
-function ShirtArt({ shirt }: { shirt: (typeof shirts)[number] }) {
+function ShirtArt({ shirt }: { shirt: (typeof placeholderShirts)[number] }) {
   const gradient = useId();
-  if (shirt.src) return <span className={styles.shirtImageWrap}><Image src={shirt.src} alt={shirt.title} fill sizes="(max-width: 700px) 60vw, 28vw" className={styles.shirtImage} /></span>;
-  return <svg viewBox="0 0 260 300" aria-hidden="true" className={styles.shirtSvg}>
+  const fallback = <svg viewBox="0 0 260 300" aria-hidden="true" className={styles.shirtSvg}>
     <defs><linearGradient id={gradient} x1="0" x2="1" y1="0" y2="0"><stop stopColor="#000" stopOpacity=".2"/><stop offset=".28" stopColor="#fff" stopOpacity=".08"/><stop offset=".65" stopColor="#000" stopOpacity=".025"/><stop offset="1" stopColor="#000" stopOpacity=".22"/></linearGradient></defs>
     <path d="M92 31 62 42 15 82 43 134 72 114 65 270 Q130 282 195 270 L188 114 217 134 245 82 198 42 168 31 Q130 67 92 31Z" fill={shirt.color} stroke="#171717" strokeOpacity=".32" strokeWidth="1.2"/>
     <path d="M92 31 Q130 83 168 31 M72 114 82 80 M188 114 178 80 M66 263 Q130 276 194 263" fill="none" stroke="#171717" strokeOpacity=".22" strokeWidth="2"/>
     <path d="M92 31 62 42 15 82 43 134 72 114 65 270 Q130 282 195 270 L188 114 217 134 245 82 198 42 168 31 Q130 67 92 31Z" fill={`url(#${gradient})`}/>
     <circle cx="130" cy="138" r="28" fill="none" stroke={shirt.print} strokeWidth="2"/><path d="M110 158 150 118 M107 136H153 M130 114V162" stroke={shirt.print} strokeWidth="2"/><text x="130" y="183" textAnchor="middle" fontSize="9" letterSpacing="2" fill={shirt.print}>PRINT STUDY</text>
   </svg>;
+  return shirt.src ? <span className={styles.shirtImageWrap}><DesignerImage src={shirt.src} alt={shirt.title} className={styles.shirtImage} fallback={<span>Artwork unavailable</span>} /></span> : fallback;
 }
 
-export function ShirtShowcase() {
+export function ShirtShowcase({ assets }: { assets: DesignerAssets }) {
+  const shirts = placeholderShirts.map((shirt, i) => {
+    const { id, title } = apparelArtwork[i];
+    return assets[id] ? { ...shirt, title, src: assets[id].src } : shirt;
+  });
   const [paused, setPaused] = useState(false);
   const sides = [[0, 1, 3, 4], [5, 6, 7, 8]] as const;
   return <section id="identity" className={styles.shirtShowcase} aria-labelledby="shirt-title" data-shirts-paused={paused} data-nav-tone="light">

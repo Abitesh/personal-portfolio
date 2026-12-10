@@ -137,3 +137,9 @@ See the [NPC review](docs/testing/NPC_ASSET_REVIEW.md).
 
 - [x] Prepare scoped logo placements, private preparation and same-origin asset validation.
 - [ ] Verify the installed kit, full browser behavior, visual collisions, performance and owner acceptance before final asset integration. See [Branding review](docs/testing/DAY5_3B1_BRANDING_REVIEW.md).
+
+## Day 5.3B.2 — Designer final artwork
+
+- [x] Prepare scoped artwork bindings, source mapping, complementary poster palettes and validated private intake.
+- [ ] Verify the installed local originals, Dream Bigger registration, full browser interaction and owner visual acceptance. See [Designer artwork review](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md).
+- [ ] Await approved UI/UX case content, NovaGRID artwork and event photographs, and publication rights.
