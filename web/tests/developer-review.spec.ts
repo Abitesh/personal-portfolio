@@ -104,16 +104,16 @@ test('Dock selection changes centre text only and magnification leaves resting r
   }
   if(info.project.use.hasTouch) await cards.nth(1).tap();
   else {
-    await page.getByRole('button', {name:'AI applications', exact:true}).evaluate(el => el.focus({preventScroll:true}));
+    await page.getByRole('button', {name:'Backend Engineering', exact:true}).evaluate(el => el.focus({preventScroll:true}));
     await page.keyboard.press('Enter');
-    await expect(page.locator('[data-interest-copy]').getByRole('heading',{name:'AI applications'})).toBeVisible();
+    await expect(page.locator('[data-interest-copy]').getByRole('heading',{name:'Backend Engineering'})).toBeVisible();
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('[data-interest-copy]').getByRole('heading',{name:'AI applications'})).toBeVisible();
+    await expect(page.locator('[data-interest-copy]').getByRole('heading',{name:'Backend Engineering'})).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('button',{name:'Retrieval',exact:true})).toBeFocused();
+    await expect(page.getByRole('button',{name:'Large Language Models',exact:true})).toBeFocused();
   }
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await expect(page.getByRole('heading',{name:'Retrieval',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Large Language Models',exact:true})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
 });
 
@@ -165,8 +165,8 @@ test('reduced motion offers a static selectable compact gallery on a narrow view
   const gallery = page.locator('[data-static-gallery]');
   await expect(gallery).toHaveAttribute('data-gallery-compact','true');
   await expect(gallery.getByRole('heading',{name:'Technical Interests'})).toBeVisible();
-  await gallery.getByRole('button',{name:'Data systems'}).click();
-  await expect(gallery.getByRole('heading',{name:'Data systems'})).toBeVisible();
+  await gallery.getByRole('button',{name:'Database Engineering'}).click();
+  await expect(gallery.getByRole('heading',{name:'Database Engineering'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 

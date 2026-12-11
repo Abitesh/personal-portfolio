@@ -2,22 +2,25 @@
 
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { exhibitions } from './developer-content';
+import { DeveloperArtwork, useDeveloperMedia } from './developer-media';
 import styles from './developer.module.css';
 
 function ProjectMedia({index}: {index: number}) {
-  const {entry, media} = exhibitions[index];
+  const {entry, name} = exhibitions[index];
+  const media = useDeveloperMedia()[`project-0${index + 1}.webp`];
   if (!entry) return <div className={styles.mediaRail}><figure data-media-kind="text">
     <strong>Exhibition reserved</strong><figcaption>Project media pending.</figcaption>
   </figure></div>;
-  return <div className={styles.mediaRail}>{media.length ? media.map((item, i) =>
-    <figure key={item.src} data-media-kind="image" style={{'--media': i} as CSSProperties}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- media keeps its individual aspect ratio. */}
-      <img src={item.src} alt={item.alt} loading="lazy"/><figcaption>{item.caption}</figcaption>
-    </figure>) : entry.architecture.slice(0, 3).map((step, i) =>
-    <figure key={step.name} data-media-kind="text" style={{'--media': i} as CSSProperties} className={styles.mediaStudy}>
-      <span>DOCUMENTED FLOW / 0{i + 1}</span><strong>{step.name}</strong><p>{step.description}</p>
-      <figcaption>Editorial diagram · approved screenshot pending</figcaption>
-    </figure>)}</div>;
+  return <div className={styles.mediaRail} data-project-media={index}>
+    <figure data-media-kind={media ? 'image' : 'text'} data-architecture-diagram style={{'--media': 0} as CSSProperties} className={media ? styles.architectureFigure : styles.mediaStudy}>
+      <DeveloperArtwork asset={media} alt={`${name} architecture diagram`} enlarge fallback={<><span>ARCHITECTURE / 01</span><strong>Architecture diagram</strong><p>Approved illustration unavailable in this preview.</p></>}/>
+      <figcaption>Architecture study · GitDiagram · private review</figcaption>
+    </figure>
+    {entry.architecture.map((step, i) =>
+    <figure key={step.name} data-media-kind="text" style={{'--media': i+1} as CSSProperties} className={styles.mediaStudy}>
+      <span>TECHNICAL STUDY / 0{i + 2}</span><strong>{step.name}</strong><p>{step.description}</p>
+    </figure>)}
+  </div>;
 }
 
 function ProjectNotes({index}: {index: number}) {
@@ -29,7 +32,7 @@ function ProjectNotes({index}: {index: number}) {
     <dl>{[
       ['Stack', entry.project.stack], ['Status', entry.status], ['Engineering decision', entry.decision],
       ['Challenge', entry.challenge], ['Evidence', entry.evidence],
-      ['Credit', 'Individual contribution and collaboration credits are pending owner confirmation.'],
+      ['Credit', entry.credit],
     ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
   </div>;
 }
@@ -46,7 +49,7 @@ function ProjectCopy({index, animated=false}: {index: number; animated?: boolean
     </h2>
     <div className={styles.projectDescription}>
       <p>{entry?.project.description ?? 'Reserved exhibition position. Final project content is pending owner confirmation.'}</p>
-      {entry && <a href={entry.project.repo}>Read the public repository ↗</a>}
+      {entry?.project.repo && <a href={entry.project.repo}>Read the public repository ↗</a>}
     </div>
   </>;
 }

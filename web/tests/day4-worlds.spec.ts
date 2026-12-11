@@ -8,6 +8,8 @@ test('Developer case studies and legacy anchors work without WebGL', async ({ pa
   await expect(page.locator('#linkship')).toHaveAttribute('open', '');
   await expect(page.locator('#linkship').getByText('Credit', { exact: true })).toBeVisible();
   await expect(page.locator('#sneak-peek').getByText('Authorized project and document sources', { exact: false }).first()).toBeVisible();
+  await expect(page.locator('#sneak-peek a[href*="github.com/Abitesh/Sneak-Peek"]')).toHaveCount(0);
+  await expect(page.locator('#sneak-peek-web summary')).toHaveText('Sneak-Peek Web');
   await page.reload();
   await expect(page).toHaveURL(/#linkship$/);
   await expect(page.locator('#linkship')).toHaveAttribute('open', '');

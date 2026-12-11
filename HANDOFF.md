@@ -88,3 +88,7 @@ The owner visually approved and pushed global branding. Verified starting checkp
 ## Day 5.3B.2 · Fix 01
 
 The previous artwork patch passed owner verification and remains uncommitted against `9fa09c8aec1c75eac763cb94ad1036aef06d4dc5`. Apply the incremental correction only over the verified 17-file installed state, then review the five native surfaces and direct global footer. Do not rebuild or publish the private pack. See the [review record](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md); full updated application checks and owner acceptance remain pending.
+
+## Day 5.3C — Developer content review
+
+The owner pushed and accepted Designer artwork and geometry corrections at `b0e20fad233cd2ea525add0989d61e1dee0473a5`; the owner reported 64 JavaScript, 89 Python and 61 browser passes, with three intentional browser skips. Developer content intake and bindings are prepared against that checkpoint. Inspect and prepare the fourteen originals locally, then launch the existing private preview with the additional Developer content flags. See [Developer content review](docs/testing/DAY5_3C_DEVELOPER_CONTENT_REVIEW.md). Private artwork, both private Sneak-Peek projects, attribution and integrated visual acceptance remain release gates.

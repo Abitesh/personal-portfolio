@@ -342,3 +342,35 @@ html:has([data-developer-world]) { scroll-padding-top: 0; }
   .projectDialog, .projectDialog *, .interestCurrent *, .interestPrevious { animation: none !important; transition: none !important; }
   .interestPrevious { display:none; }
 }
+
+/* Content surfaces only: the project and Dock transform controllers are unchanged. */
+.mediaRail .architectureFigure { padding: 0; min-width: 0; }
+.diagramLink { display: grid; justify-items: center; width: 100%; min-width: 0; text-align: center; }
+.mediaRail figure[data-architecture-diagram] .diagramLink .architectureImage { display: block; width: auto; max-width: 100%; height: auto; max-height: 34svh; object-fit: contain; object-position: center; }
+.diagramLink > span { padding: .35rem .65rem; font-size: .75rem; }
+.diagramLink:focus-visible { outline: 2px solid #79553c; outline-offset: -3px; }
+.detailLayout .mediaRail figure { min-width: 0; overflow-wrap: anywhere; }
+.interestMagnify .interestArtwork, .interestUnavailable { display: block; width: 100%; aspect-ratio: 1; height: auto; flex: none; object-fit: contain; }
+.interestUnavailable { display: grid; place-items: center; background: #e5d8c4; color: #293d34; font-size: .6rem; }
+.interestCaption { overflow-wrap: anywhere; font-size: clamp(.33rem, calc(var(--dock-card-width, 44px) * .082), .66rem); }
+.interestCaption small { display: block; font-size: .72em; font-weight: 650; }
+.interestCenter h2[data-long-title='true'] { font-size: clamp(1.05rem, 2.15vw, 2.15rem); overflow-wrap: anywhere; }
+.interestInformation { height: auto; min-height: clamp(7.6rem, 19svh, 9.5rem); }
+.interestCenter > p, .interestInformation p { margin-block: .3rem; }
+[data-gallery-compact='true'] .interestMagnify :is(.interestArtwork,.interestUnavailable) { width: min(100%, 54px); align-self: center; }
+[data-gallery-compact='true'] .interestCaption { font-size: clamp(.55rem, 2.8vw, .76rem); }
+[data-gallery-compact='true'] .interestInformation { min-height: 6.6rem; }
+.interestComposition[data-static-gallery='true'][data-gallery-compact='true'] { height: auto; min-height: 34rem; padding-block: 1rem; }
+@media (max-width: 700px) {
+  [data-gallery-compact='false'] .interestInformation { min-height: 6.2rem; }
+  [data-gallery-compact='false'] .interestCenter h2 { font-size: clamp(.95rem, 4vw, 1.35rem); margin-block: .15rem .2rem; }
+  [data-gallery-compact='false'] .interestCenter h2[data-long-title='true'] { font-size: clamp(.86rem, 3.55vw, 1.1rem); }
+  [data-gallery-compact='false'] .interestCenter p { font-size: clamp(.69rem, 2.75vw, .78rem); line-height: 1.27; }
+  [data-gallery-compact='false'] .interestInformation small { display: none; }
+  [data-gallery-compact='false'] .interestCenter > p, [data-gallery-compact='false'] .interestInformation p { margin-block: .15rem; }
+  [data-gallery-compact='false'] .interestCenter > a { margin-block: .1rem; line-height: 1.2; }
+}
+@media (max-height: 410px) {
+  [data-gallery-compact='true']:not([data-static-gallery='true']) .interestMagnify :is(.interestArtwork,.interestUnavailable) { display: none; }
+  [data-gallery-compact='true'] .interestInformation { min-height: 4.2rem; }
+}

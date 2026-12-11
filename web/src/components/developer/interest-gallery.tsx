@@ -3,26 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { damp, dockInfluence, dockTransform, ringLayout } from './developer-motion';
 import { interests } from './developer-content';
+import { DeveloperArtwork, useDeveloperMedia } from './developer-media';
 import styles from './developer.module.css';
 
-// Replaceable, original field-study placeholders.
 function Study({index}: {index: number}) {
-  return <svg viewBox="0 0 100 128" aria-hidden="true">
-    <rect width="100" height="128" fill={['#293d34','#79553c','#536a66','#344a55','#766e53'][index % 5]}/>
-    <g stroke="#f3ebdd" fill="none" strokeWidth=".7" opacity=".85">
-      {Array.from({length:7}, (_, j) => <rect key={j} x={12 + j * 3} y={22 + j * 4}
-        width={76 - j * 6} height={78 - j * 8} rx={index % 3 === 0 ? 15 : 0}
-        transform={`rotate(${(index % 2 ? 1 : -1) * j * 5} 50 61)`}/>)}
-      <path d="M12 100L87 25M12 25L87 100" opacity=".4"/>
-    </g>
-    <text x="10" y="15" fontSize="8" fill="#f3ebdd">FIELD STUDY / {String(index+1).padStart(2,'0')}</text>
-  </svg>;
+  const asset = useDeveloperMedia()[`interest-${String(index+1).padStart(2,'0')}.webp`];
+  return <DeveloperArtwork asset={asset} alt={`${interests[index].title} field study illustration`} fallback={<span className={styles.interestUnavailable}>Illustration pending</span>}/>;
 }
 
 function InterestCopy({index}: {index:number | null}) {
   const item = index === null ? null : interests[index];
   return <>
-    <h2>{item?.title ?? 'Technical Interests'}</h2>
+    <h2 data-long-title={item && item.title.length > 23 ? 'true' : undefined}>{item?.title ?? 'Technical Interests'}</h2>
     <p>{item?.description ?? 'Select a field study to explore the techniques behind the projects.'}</p>
     {item && <small>{item.tools}</small>}
   </>;
@@ -167,7 +159,7 @@ export function InterestGallery({staticMode = false}: {staticMode?:boolean}) {
         }}>
         <span className={styles.interestArrival}>
           <span className={styles.interestMagnify}>
-            <Study index={i}/><span className={styles.interestCaption}>{interest.title}</span>
+            <Study index={i}/><span className={styles.interestCaption}><small>FIELD STUDY / {String(i+1).padStart(2,'0')}</small>{interest.card}</span>
           </span>
         </span>
       </button>)}

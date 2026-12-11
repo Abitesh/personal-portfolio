@@ -122,3 +122,7 @@
 ## Day 5.3B.2 · Fix 01
 
 - Corrected individual poster proportions and artwork-toned edges, distinguished the two blue palettes, removed the redundant Designer ending and replaced unconfirmed club tenure. The prior owner suite passed; see the appended [review evidence](docs/testing/DAY5_3B2_DESIGNER_ARTWORK_REVIEW.md) for the correction checks and remaining local gates.
+
+## Day 5.3C — Developer project and field-study content
+
+- Prepare four project case studies and fourteen private image bindings; retain six circles, the existing project rail, radial motion and the reserved positions. See [Developer content review](docs/testing/DAY5_3C_DEVELOPER_CONTENT_REVIEW.md) for repository findings, actual verification and outstanding local artwork checks.
